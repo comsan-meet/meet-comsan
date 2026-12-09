@@ -91,8 +91,7 @@
 
         // Persist to Supabase and broadcast state to all clients
         if (shouldPersist && this.supabase) {
-          const immediateEvents = new Set([
-            'file:upload',
+          const accountEvents = new Set([
             'account:register',
             'admin:approveAccount',
             'admin:rejectAccount',
@@ -102,7 +101,10 @@
             'admin:toggleAccountStatus',
             'admin:deleteAccount'
           ]);
-          if (immediateEvents.has(event)) {
+          if (accountEvents.has(event)) {
+            this.saveAccountsRegistryFromState(window.appState);
+            this.scheduleSaveToSupabase(window.appState, true);
+          } else if (event === 'file:upload') {
             this.scheduleSaveToSupabase(window.appState, true);
           } else {
             this.scheduleSaveToSupabase(window.appState);
@@ -312,6 +314,8 @@
       if (this.isPolling || this.isSaving || !this.supabase) return;
       this.isPolling = true;
       try {
+        await this.syncAccountsRegistry(false);
+
         const { data, error } = await this.supabase
           .from(this.tableName)
           .select('updated_at')
@@ -413,6 +417,7 @@
           }
           if (typeof window.saveLocalState === 'function') window.saveLocalState();
           this.triggerLocal('state:update', window.appState);
+          await this.syncAccountsRegistry(true);
           if (typeof window.renderAll === 'function') window.renderAll();
         } else {
           // If no state exists in database yet, seed with current local state
@@ -426,6 +431,97 @@
         }
       } catch (err) {
         console.error('Sync initial state failed:', err);
+      }
+    }
+
+    applyAccountsRegistryToState(reg) {
+      if (!reg || typeof reg !== 'object' || !window.appState) return false;
+      const state = window.appState;
+      const deletedSet = new Set([
+        ...(Array.isArray(state.deletedUserIds) ? state.deletedUserIds : []),
+        ...(Array.isArray(reg.deletedAccountIds) ? reg.deletedAccountIds : [])
+      ].map(String));
+
+      const userMap = new Map();
+      (Array.isArray(state.users) ? state.users : []).forEach(u => {
+        if (u && u.id && !deletedSet.has(String(u.id))) userMap.set(String(u.id), { ...u });
+      });
+      (Array.isArray(reg.approvedAccounts) ? reg.approvedAccounts : []).forEach(acc => {
+        if (!acc || !acc.id || deletedSet.has(String(acc.id))) return;
+        const existing = userMap.get(String(acc.id));
+        if (!existing || Number(acc.accountUpdatedAt || 0) >= Number(existing.accountUpdatedAt || 0)) {
+          userMap.set(String(acc.id), { ...(existing || {}), ...acc });
+        }
+      });
+
+      const mergedUsers = Array.from(userMap.values());
+      const approvedEmails = new Set(mergedUsers.map(u => String(u.email || '').trim().toLowerCase()).filter(Boolean));
+      const pendingList = (Array.isArray(reg.pendingAccounts) ? reg.pendingAccounts : []).filter(p => {
+        if (!p || !p.id || deletedSet.has(String(p.id))) return false;
+        const em = String(p.email || '').trim().toLowerCase();
+        if (em && approvedEmails.has(em)) return false;
+        return true;
+      });
+
+      state.users = mergedUsers;
+      state.pendingAccounts = pendingList;
+      state.deletedUserIds = Array.from(deletedSet).slice(-300);
+      try { localStorage.setItem('comsan_deleted_user_ids', JSON.stringify(state.deletedUserIds)); } catch (e) {}
+      if (typeof window.updateAdminSidebarBadges === 'function') window.updateAdminSidebarBadges(state);
+      return true;
+    }
+
+    async syncAccountsRegistry(force = false) {
+      if (!this.supabase) return;
+      try {
+        const { data, error } = await this.supabase
+          .from(this.tableName)
+          .select('state, updated_at')
+          .eq('id', 'accounts_registry')
+          .maybeSingle();
+        if (!error && data && data.state) {
+          if (force || data.updated_at !== this.lastAccountsRegistryUpdatedAt) {
+            this.lastAccountsRegistryUpdatedAt = data.updated_at;
+            this.applyAccountsRegistryToState(data.state);
+            if (typeof window.renderAdminAccountsManager === 'function') window.renderAdminAccountsManager();
+          }
+        }
+      } catch (e) {}
+    }
+
+    async saveAccountsRegistryFromState(state) {
+      if (!this.supabase || !state) return;
+      try {
+        const deletedSet = new Set((Array.isArray(state.deletedUserIds) ? state.deletedUserIds : []).map(String));
+        const approvedAccounts = (Array.isArray(state.users) ? state.users : []).filter(u =>
+          u && u.id && !deletedSet.has(String(u.id)) &&
+          (u.email || u.authUid || u.isAdmin || u.accountStatus === 'SUSPENDED' || Number(u.accountUpdatedAt || 0) > 0)
+        );
+        const approvedEmails = new Set(approvedAccounts.map(u => String(u.email || '').trim().toLowerCase()).filter(Boolean));
+        const pendingAccounts = (Array.isArray(state.pendingAccounts) ? state.pendingAccounts : []).filter(p => {
+          if (!p || !p.id || deletedSet.has(String(p.id))) return false;
+          const em = String(p.email || '').trim().toLowerCase();
+          if (em && approvedEmails.has(em)) return false;
+          return true;
+        });
+
+        const regState = {
+          pendingAccounts,
+          approvedAccounts,
+          deletedAccountIds: Array.from(deletedSet).slice(-300)
+        };
+        const updatedAt = new Date().toISOString();
+        const { error } = await this.supabase.from(this.tableName).upsert({
+          id: 'accounts_registry',
+          state: regState,
+          updated_at: updatedAt
+        });
+        if (!error) {
+          this.lastAccountsRegistryUpdatedAt = updatedAt;
+          this.broadcastEvent('accounts:update', regState);
+        }
+      } catch (e) {
+        console.error('saveAccountsRegistryFromState failed:', e);
       }
     }
 
@@ -444,6 +540,7 @@
       // Handle Broadcast events from other devices
       const broadcastEvents = [
         'state:update',
+        'accounts:update',
         'alert:raiseHand',
         'notify:chat',
         'notify:event',
@@ -460,7 +557,11 @@
 
       broadcastEvents.forEach(evt => {
         this.channel.on('broadcast', { event: evt }, ({ payload }) => {
-          if (evt === 'state:update' && payload) {
+          if (evt === 'accounts:update' && payload) {
+            this.applyAccountsRegistryToState(payload);
+            if (typeof window.renderAdminAccountsManager === 'function') window.renderAdminAccountsManager();
+            if (typeof window.renderAll === 'function') window.renderAll();
+          } else if (evt === 'state:update' && payload) {
             // Merge files to preserve local full dataUrl if broadcast omitted it
             if (Array.isArray(payload.files) && window.appState && Array.isArray(window.appState.files)) {
               payload.files.forEach(pf => {

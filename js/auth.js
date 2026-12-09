@@ -13,6 +13,7 @@
   const ALLOWED_KKU_DOMAINS = ['kkumail.com', 'kku.ac.th'];
   const PENDING_EMAIL_KEY = 'comsan_pending_approval_email';
   const TABLE_NAME = (window.COMSAN_SUPABASE_CONFIG && window.COMSAN_SUPABASE_CONFIG.tableName) || 'comsan_meeting_state';
+  const ACCOUNTS_ROW_ID = 'accounts_registry';
   const CHANNEL_NAME = (window.COMSAN_SUPABASE_CONFIG && window.COMSAN_SUPABASE_CONFIG.channelName) || 'comsan-meeting-room';
 
   let _supabaseClient = null;
@@ -20,6 +21,8 @@
   let _lastRejectedAccount = null;
   let _pendingPollTimer = null;
   let _currentPanel = 'LOGIN';
+  let _isRegistering = false;
+  let _oauthProcessingPromise = null;
 
   // --- Theme Management ---
   function initTheme() {
@@ -138,26 +141,122 @@
     });
   }
 
+  // --- Dedicated Isolated Accounts Registry Sync (immune to meeting state overwrites) ---
+  async function fetchAccountsRegistry() {
+    const client = getSupabaseClient();
+    const empty = { pendingAccounts: [], approvedAccounts: [], deletedAccountIds: [] };
+    if (!client) return empty;
+    try {
+      const { data, error } = await client
+        .from(TABLE_NAME)
+        .select('state, updated_at')
+        .eq('id', ACCOUNTS_ROW_ID)
+        .maybeSingle();
+      if (!error && data && data.state && typeof data.state === 'object') {
+        return {
+          pendingAccounts: Array.isArray(data.state.pendingAccounts) ? data.state.pendingAccounts : [],
+          approvedAccounts: Array.isArray(data.state.approvedAccounts) ? data.state.approvedAccounts : [],
+          deletedAccountIds: Array.isArray(data.state.deletedAccountIds) ? data.state.deletedAccountIds : []
+        };
+      }
+    } catch (e) {
+      console.warn('Accounts registry fetch warning:', e);
+    }
+    return empty;
+  }
+
+  async function saveAccountsRegistry(registry) {
+    const client = getSupabaseClient();
+    if (!client) return { ok: false, message: 'ไม่พบการเชื่อมต่อ Supabase' };
+    try {
+      const payload = {
+        id: ACCOUNTS_ROW_ID,
+        state: {
+          pendingAccounts: Array.isArray(registry.pendingAccounts) ? registry.pendingAccounts : [],
+          approvedAccounts: Array.isArray(registry.approvedAccounts) ? registry.approvedAccounts : [],
+          deletedAccountIds: Array.isArray(registry.deletedAccountIds) ? registry.deletedAccountIds : []
+        },
+        updated_at: new Date().toISOString()
+      };
+      const { error } = await client.from(TABLE_NAME).upsert(payload);
+      if (error) {
+        console.error('Accounts registry upsert error:', error);
+        return { ok: false, message: error.message || 'บันทึกคำขอบนเซิร์ฟเวอร์ไม่สำเร็จ' };
+      }
+      // Best-effort realtime notification so Admin sees new pending request immediately
+      try {
+        const ch = client.channel(CHANNEL_NAME);
+        ch.subscribe((status) => {
+          if (status === 'SUBSCRIBED') {
+            ch.send({ type: 'broadcast', event: 'accounts:update', payload: payload.state })
+              .finally(() => { setTimeout(() => client.removeChannel(ch), 500); });
+          }
+        });
+      } catch (e) {}
+      return { ok: true, state: payload.state };
+    } catch (e) {
+      console.error('Accounts registry save failed:', e);
+      return { ok: false, message: e?.message || 'เกิดข้อผิดพลาดในการเชื่อมต่อฐานข้อมูล' };
+    }
+  }
+
+  function mergeRegistryIntoState(baseState, registry) {
+    const state = baseState && typeof baseState === 'object' ? { ...baseState } : {};
+    const deletedSet = new Set([
+      ...(Array.isArray(state.deletedUserIds) ? state.deletedUserIds : []),
+      ...(Array.isArray(registry?.deletedAccountIds) ? registry.deletedAccountIds : [])
+    ].map(String));
+
+    const userMap = new Map();
+    (Array.isArray(state.users) ? state.users : []).forEach(u => {
+      if (u && u.id && !deletedSet.has(String(u.id))) {
+        userMap.set(String(u.id), { ...u });
+      }
+    });
+    (Array.isArray(registry?.approvedAccounts) ? registry.approvedAccounts : []).forEach(acc => {
+      if (!acc || !acc.id || deletedSet.has(String(acc.id))) return;
+      const existing = userMap.get(String(acc.id));
+      if (!existing || Number(acc.accountUpdatedAt || 0) >= Number(existing.accountUpdatedAt || 0)) {
+        userMap.set(String(acc.id), { ...(existing || {}), ...acc });
+      }
+    });
+    state.users = Array.from(userMap.values());
+
+    const approvedEmails = new Set(state.users.map(u => String(u.email || '').trim().toLowerCase()).filter(Boolean));
+    const pendingMap = new Map();
+    [...(Array.isArray(state.pendingAccounts) ? state.pendingAccounts : []), ...(Array.isArray(registry?.pendingAccounts) ? registry.pendingAccounts : [])].forEach(p => {
+      if (!p || !p.id || deletedSet.has(String(p.id))) return;
+      const em = String(p.email || '').trim().toLowerCase();
+      if (em && approvedEmails.has(em)) return;
+      const prev = pendingMap.get(String(p.id));
+      if (!prev || new Date(p.updatedAt || p.requestedAt || 0).getTime() >= new Date(prev.updatedAt || prev.requestedAt || 0).getTime()) {
+        pendingMap.set(String(p.id), { ...p });
+      }
+    });
+    state.pendingAccounts = Array.from(pendingMap.values());
+    state.deletedUserIds = Array.from(deletedSet);
+    return state;
+  }
+
   // --- Cloud State Sync on /auth ---
   async function fetchCloudState() {
     const client = getSupabaseClient();
     if (!client) return window.appState || {};
     try {
-      const { data, error } = await client
-        .from(TABLE_NAME)
-        .select('state, updated_at')
-        .eq('id', 'current')
-        .maybeSingle();
-      if (!error && data && data.state) {
-        if (typeof window.normalizeState === 'function') {
-          window.appState = window.normalizeState(data.state);
-        } else {
-          window.appState = data.state;
-        }
-        try {
-          localStorage.setItem('COMSAN_HYBRID_STATE_V5', JSON.stringify(window.appState));
-        } catch (e) {}
+      const [mainResp, registry] = await Promise.all([
+        client.from(TABLE_NAME).select('state, updated_at').eq('id', 'current').maybeSingle(),
+        fetchAccountsRegistry()
+      ]);
+      let merged = window.appState || {};
+      if (mainResp && !mainResp.error && mainResp.data && mainResp.data.state) {
+        merged = typeof window.normalizeState === 'function'
+          ? window.normalizeState(mainResp.data.state)
+          : mainResp.data.state;
       }
+      window.appState = mergeRegistryIntoState(merged, registry);
+      try {
+        localStorage.setItem('COMSAN_HYBRID_STATE_V5', JSON.stringify(window.appState));
+      } catch (e) {}
     } catch (e) {
       console.warn('Cloud state fetch warning:', e);
     }
@@ -165,38 +264,47 @@
   }
 
   async function saveCloudStateAndBroadcast(state) {
-    const client = getSupabaseClient();
     try {
       localStorage.setItem('COMSAN_HYBRID_STATE_V5', JSON.stringify(state));
     } catch (e) {}
-    if (!client) return false;
-    try {
-      const { error } = await client
-        .from(TABLE_NAME)
-        .upsert({
-          id: 'current',
-          state,
-          updated_at: new Date().toISOString()
-        });
-      if (error) {
-        console.error('Supabase upsert error:', error);
-        return false;
+    // 1. Always persist atomically to dedicated accounts_registry row
+    const latestReg = await fetchAccountsRegistry();
+    const deletedSet = new Set([
+      ...(latestReg.deletedAccountIds || []),
+      ...(Array.isArray(state.deletedUserIds) ? state.deletedUserIds : [])
+    ].map(String));
+
+    const approvedMap = new Map();
+    (latestReg.approvedAccounts || []).forEach(a => {
+      if (a && a.id && !deletedSet.has(String(a.id))) approvedMap.set(String(a.id), a);
+    });
+    (Array.isArray(state.users) ? state.users : []).forEach(u => {
+      if (u && u.id && !deletedSet.has(String(u.id)) && (u.email || u.authUid || u.isAdmin || u.accountStatus === 'SUSPENDED' || u.accountUpdatedAt)) {
+        const prev = approvedMap.get(String(u.id));
+        if (!prev || Number(u.accountUpdatedAt || 0) >= Number(prev.accountUpdatedAt || 0)) {
+          approvedMap.set(String(u.id), u);
+        }
       }
-      // Best-effort realtime broadcast so Admin sees new pending request immediately
-      try {
-        const ch = client.channel(CHANNEL_NAME);
-        ch.subscribe((status) => {
-          if (status === 'SUBSCRIBED') {
-            ch.send({ type: 'broadcast', event: 'state:update', payload: state })
-              .finally(() => { setTimeout(() => client.removeChannel(ch), 500); });
-          }
-        });
-      } catch (e) {}
-      return true;
-    } catch (e) {
-      console.error('Cloud save failed:', e);
-      return false;
-    }
+    });
+
+    const approvedEmails = new Set(Array.from(approvedMap.values()).map(u => String(u.email || '').trim().toLowerCase()).filter(Boolean));
+    const pendingMap = new Map();
+    [...(latestReg.pendingAccounts || []), ...(Array.isArray(state.pendingAccounts) ? state.pendingAccounts : [])].forEach(p => {
+      if (!p || !p.id || deletedSet.has(String(p.id))) return;
+      const em = String(p.email || '').trim().toLowerCase();
+      if (em && approvedEmails.has(em)) return;
+      const prev = pendingMap.get(String(p.id));
+      if (!prev || new Date(p.updatedAt || p.requestedAt || 0).getTime() >= new Date(prev.updatedAt || prev.requestedAt || 0).getTime()) {
+        pendingMap.set(String(p.id), p);
+      }
+    });
+
+    const regRes = await saveAccountsRegistry({
+      pendingAccounts: Array.from(pendingMap.values()),
+      approvedAccounts: Array.from(approvedMap.values()),
+      deletedAccountIds: Array.from(deletedSet)
+    });
+    return regRes;
   }
 
   // --- Panel Navigation ---
@@ -609,6 +717,7 @@
     }
 
     try {
+      _isRegistering = true;
       let authUid = '';
       const client = getSupabaseClient();
       if (client && client.auth) {
@@ -649,9 +758,14 @@
       }
 
       window.appState = nextState;
-      await saveCloudStateAndBroadcast(nextState);
+      const saved = await saveCloudStateAndBroadcast(nextState);
+      if (!saved || !saved.ok) {
+        showBoxError('userRegisterError', 'userRegisterErrorText', (saved && saved.message) || 'ไม่สามารถบันทึกคำขอบนฐานข้อมูลได้ กรุณาลองใหม่อีกครั้ง');
+        return;
+      }
       switchAuthPanel('PENDING', result.account);
     } finally {
+      _isRegistering = false;
       if (btn) {
         btn.disabled = false;
         btn.innerHTML = '<i data-lucide="user-plus" class="w-4 h-4"></i><span>ส่งคำขอสร้างบัญชี</span>';
@@ -690,6 +804,7 @@
     }
 
     try {
+      _isRegistering = true;
       const state = await fetchCloudState();
       const { state: nextState, result } = window.ActionReducer.applyAction(state, 'account:register', {
         email: _kkuOnboardingDraft.email,
@@ -720,9 +835,14 @@
       }
 
       window.appState = nextState;
-      await saveCloudStateAndBroadcast(nextState);
+      const saved = await saveCloudStateAndBroadcast(nextState);
+      if (!saved || !saved.ok) {
+        showBoxError('kkuOnboardingError', 'kkuOnboardingErrorText', (saved && saved.message) || 'ไม่สามารถบันทึกคำขอบนฐานข้อมูลได้ กรุณาลองใหม่อีกครั้ง');
+        return;
+      }
       switchAuthPanel('PENDING', result.account);
     } finally {
+      _isRegistering = false;
       if (btn) {
         btn.disabled = false;
         btn.innerHTML = '<i data-lucide="send" class="w-4 h-4"></i><span>ยืนยันและส่งคำขออนุมัติบัญชี</span>';
@@ -906,8 +1026,11 @@
         console.warn('OAuth getSession check warning:', e);
       }
       client.auth.onAuthStateChange((event, session) => {
+        if (_isRegistering || _currentPanel === 'PENDING') return;
         if ((event === 'SIGNED_IN' || event === 'INITIAL_SESSION') && session) {
-          processOAuthSession(session);
+          if (_oauthProcessingPromise) return;
+          _oauthProcessingPromise = Promise.resolve(processOAuthSession(session))
+            .finally(() => { _oauthProcessingPromise = null; });
         }
       });
     }
