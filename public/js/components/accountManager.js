@@ -56,10 +56,108 @@
     return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-muted text-muted-foreground border border-border">สมาชิกเดิม</span>`;
   }
 
+  async function saveAccountsRegistryDirect(state) {
+    const cfg = window.COMSAN_SUPABASE_CONFIG;
+    if (!cfg || !cfg.url || !cfg.anonKey || !state) return;
+    try {
+      const deletedSet = new Set((Array.isArray(state.deletedUserIds) ? state.deletedUserIds : []).map(String));
+      const approvedAccounts = (Array.isArray(state.users) ? state.users : []).filter(u =>
+        u && u.id && !deletedSet.has(String(u.id)) &&
+        (u.email || u.authUid || u.isAdmin || u.accountStatus === 'SUSPENDED' || Number(u.accountUpdatedAt || 0) > 0)
+      );
+      const approvedEmails = new Set(approvedAccounts.map(u => String(u.email || '').trim().toLowerCase()).filter(Boolean));
+      const pendingAccounts = (Array.isArray(state.pendingAccounts) ? state.pendingAccounts : []).filter(p => {
+        if (!p || !p.id || deletedSet.has(String(p.id))) return false;
+        const em = String(p.email || '').trim().toLowerCase();
+        if (em && approvedEmails.has(em)) return false;
+        return true;
+      });
+      const payload = {
+        id: 'accounts_registry',
+        state: {
+          pendingAccounts,
+          approvedAccounts,
+          deletedAccountIds: Array.from(deletedSet).slice(-300)
+        },
+        updated_at: new Date().toISOString()
+      };
+      await fetch(`${cfg.url}/rest/v1/${cfg.tableName || 'comsan_meeting_state'}`, {
+        method: 'POST',
+        headers: {
+          apikey: cfg.anonKey,
+          Authorization: `Bearer ${cfg.anonKey}`,
+          'Content-Type': 'application/json',
+          Prefer: 'resolution=merge-duplicates'
+        },
+        body: JSON.stringify(payload)
+      });
+    } catch (e) {
+      console.warn('saveAccountsRegistryDirect warning:', e);
+    }
+  }
+
+  let _lastDirectFetchAt = 0;
+  async function syncAccountsRegistryDirect(force = false) {
+    const now = Date.now();
+    if (!force && now - _lastDirectFetchAt < 4000) return;
+    _lastDirectFetchAt = now;
+    const cfg = window.COMSAN_SUPABASE_CONFIG;
+    if (!cfg || !cfg.url || !cfg.anonKey || !window.appState) return;
+    try {
+      const resp = await fetch(
+        `${cfg.url}/rest/v1/${cfg.tableName || 'comsan_meeting_state'}?id=eq.accounts_registry&select=state,updated_at`,
+        { headers: { apikey: cfg.anonKey, Authorization: `Bearer ${cfg.anonKey}` } }
+      );
+      if (!resp.ok) return;
+      const rows = await resp.json();
+      const reg = rows && rows[0] && rows[0].state;
+      if (!reg || typeof reg !== 'object') return;
+
+      if (window.supabaseSocketAdapter && typeof window.supabaseSocketAdapter.applyAccountsRegistryToState === 'function') {
+        window.supabaseSocketAdapter.applyAccountsRegistryToState(reg);
+      } else {
+        const state = window.appState;
+        const deletedSet = new Set([
+          ...(Array.isArray(state.deletedUserIds) ? state.deletedUserIds : []),
+          ...(Array.isArray(reg.deletedAccountIds) ? reg.deletedAccountIds : [])
+        ].map(String));
+        const userMap = new Map();
+        (Array.isArray(state.users) ? state.users : []).forEach(u => {
+          if (u && u.id && !deletedSet.has(String(u.id))) userMap.set(String(u.id), { ...u });
+        });
+        (Array.isArray(reg.approvedAccounts) ? reg.approvedAccounts : []).forEach(acc => {
+          if (!acc || !acc.id || deletedSet.has(String(acc.id))) return;
+          const prev = userMap.get(String(acc.id));
+          if (!prev || Number(acc.accountUpdatedAt || 0) >= Number(prev.accountUpdatedAt || 0)) {
+            userMap.set(String(acc.id), { ...(prev || {}), ...acc });
+          }
+        });
+        state.users = Array.from(userMap.values());
+        const approvedEmails = new Set(state.users.map(u => String(u.email || '').trim().toLowerCase()).filter(Boolean));
+        state.pendingAccounts = (Array.isArray(reg.pendingAccounts) ? reg.pendingAccounts : []).filter(p => {
+          if (!p || !p.id || deletedSet.has(String(p.id))) return false;
+          const em = String(p.email || '').trim().toLowerCase();
+          return !(em && approvedEmails.has(em));
+        });
+        state.deletedUserIds = Array.from(deletedSet).slice(-300);
+      }
+      if (typeof window.updateAdminSidebarBadges === 'function') window.updateAdminSidebarBadges(window.appState);
+      renderAdminAccountsManager(true);
+    } catch (e) {
+      console.warn('syncAccountsRegistryDirect warning:', e);
+    }
+  }
+
   function emitAccountAction(eventName, payload) {
     return new Promise((resolve) => {
+      const finalize = (res) => {
+        if (window.appState) {
+          saveAccountsRegistryDirect(window.appState);
+        }
+        resolve(res || { ok: true });
+      };
       if (window.socket && typeof window.socket.emit === 'function') {
-        window.socket.emit(eventName, payload, (res) => resolve(res || { ok: true }));
+        window.socket.emit(eventName, payload, (res) => finalize(res));
       } else if (window.ActionReducer && typeof window.ActionReducer.applyAction === 'function') {
         const { state: newState, result } = window.ActionReducer.applyAction(window.appState || {}, eventName, payload);
         if (newState) {
@@ -67,7 +165,7 @@
           if (typeof window.saveLocalState === 'function') window.saveLocalState();
           if (typeof window.renderAll === 'function') window.renderAll();
         }
-        resolve(result || { ok: true });
+        finalize(result);
       } else {
         resolve({ ok: false, message: 'ไม่สามารถบันทึกข้อมูลได้' });
       }
@@ -100,9 +198,12 @@
     return haystack.includes(q);
   }
 
-  function renderAdminAccountsManager() {
+  function renderAdminAccountsManager(skipDirectSync = false) {
     const state = window.appState;
     if (!state) return;
+    if (!skipDirectSync) {
+      syncAccountsRegistryDirect(false);
+    }
 
     const users = Array.isArray(state.users) ? state.users : [];
     const allPending = Array.isArray(state.pendingAccounts) ? state.pendingAccounts : [];
@@ -461,7 +562,12 @@
 
   // --- Expose Globals ---
   window.renderAdminAccountsManager = renderAdminAccountsManager;
+  window.syncAccountsRegistryDirect = syncAccountsRegistryDirect;
   window.setAdminAccountFilter = setAdminAccountFilter;
+
+  document.addEventListener('DOMContentLoaded', () => {
+    setTimeout(() => syncAccountsRegistryDirect(true), 400);
+  });
   window.handleAdminAccountSearch = handleAdminAccountSearch;
   window.approvePendingAccount = approvePendingAccount;
   window.rejectPendingAccount = rejectPendingAccount;

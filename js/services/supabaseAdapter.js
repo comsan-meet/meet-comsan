@@ -251,6 +251,14 @@
       }
 
       if (typeof window.supabase === 'undefined' || typeof window.supabase.createClient !== 'function') {
+        // Wait up to 5 seconds in case CDN script is still loading
+        for (let i = 0; i < 50; i++) {
+          await new Promise(r => setTimeout(r, 100));
+          if (typeof window.supabase !== 'undefined' && typeof window.supabase.createClient === 'function') break;
+        }
+      }
+
+      if (typeof window.supabase === 'undefined' || typeof window.supabase.createClient !== 'function') {
         console.error('Supabase JS library not loaded.');
         return false;
       }

@@ -46,8 +46,9 @@
   <script defer src="js/lucide.min.js"></script>
   <script defer src="js/utils/iconsAndAvatars.js"></script>
 
+  <!-- Supabase SDK (Loaded before app scripts so Realtime & Accounts sync connect immediately) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <!-- External CDN Libraries (Deferred for non-blocking page load) -->
-  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script defer src="socket.io/socket.io.js" onerror="console.info('Socket.io server not detected; running in Supabase Realtime mode');"></script>
   <script defer src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -6883,17 +6884,17 @@
 <!-- ======================================================== -->
   <!-- MODULAR JAVASCRIPT ARCHITECTURE                          -->
   <!-- ======================================================== -->
-  <script src="js/services/actionReducer.js?v=20261210_01"></script>
-  <script src="js/supabaseConfig.js?v=20261210_01"></script>
-  <script src="js/services/supabaseAdapter.js?v=20261210_01"></script>
-  <script src="js/config.js?v=20261209_01"></script>
+  <script src="js/services/actionReducer.js?v=20261210_02"></script>
+  <script src="js/supabaseConfig.js?v=20261210_02"></script>
+  <script src="js/services/supabaseAdapter.js?v=20261210_02"></script>
+  <script src="js/config.js?v=20261210_02"></script>
   <script src="js/defaultProjects.js?v=20261209_01"></script>
   <script src="js/state.js?v=20261209_01"></script>
   <script src="js/utils/format.js?v=20261209_01"></script>
   <script src="js/utils/ui.js?v=20261209_01"></script>
   <script src="js/utils/logoAsset.js?v=20261209_01"></script>
   <script src="js/utils/export.js?v=20261209_01"></script>
-  <script src="js/components/accountManager.js?v=20261209_01"></script>
+  <script src="js/components/accountManager.js?v=20261210_02"></script>
   <script src="js/components/seatingChart.js?v=20261104_08"></script>
   <script src="js/components/voting.js?v=20261104_08"></script>
   <script src="js/components/chat.js?v=20261104_08"></script>
