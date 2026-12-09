@@ -93,6 +93,8 @@
         if (shouldPersist && this.supabase) {
           const accountEvents = new Set([
             'account:register',
+            'account:linkKku',
+            'account:unlinkKku',
             'admin:approveAccount',
             'admin:rejectAccount',
             'admin:deletePendingAccount',

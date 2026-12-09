@@ -1133,6 +1133,9 @@ function renderAll() {
         if (pPos) pPos.textContent = me.position;
         if (uRaiseCount) uRaiseCount.textContent = me.raiseHandCount || 0;
         if (uCheckinDisp) uCheckinDisp.textContent = me.checkInTimeStr || '-';
+        if (typeof window.renderUserProfileKkuLinkCard === 'function') {
+          window.renderUserProfileKkuLinkCard(me);
+        }
 
         const statusBadge = document.getElementById('userStatusBadge');
         const heroCheckPill = document.getElementById('heroUserCheckinPill');

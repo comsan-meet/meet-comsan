@@ -565,6 +565,31 @@
           shouldPersist = false;
           break;
         }
+        if (data.email !== undefined) {
+          const cleanEmail = String(data.email).trim().toLowerCase();
+          if (cleanEmail) {
+            const dup = (state.users || []).find(u => u && u.id !== userId && String(u.email || '').trim().toLowerCase() === cleanEmail);
+            if (dup) {
+              result = { ok: false, message: `อีเมล "${cleanEmail}" ถูกเชื่อมกับบัญชี ${dup.nickname || dup.id} อยู่แล้ว` };
+              shouldPersist = false;
+              break;
+            }
+          }
+          user.email = cleanEmail;
+          if (cleanEmail.endsWith('@kkumail.com') || cleanEmail.endsWith('@kku.ac.th')) {
+            user.authProvider = 'kku';
+          } else if (cleanEmail) {
+            if (!user.authProvider || user.authProvider === 'legacy' || user.authProvider === 'kku') {
+              user.authProvider = 'email';
+            }
+          } else {
+            user.authProvider = 'legacy';
+            user.authUid = '';
+          }
+          if (cleanEmail && Array.isArray(state.pendingAccounts)) {
+            state.pendingAccounts = state.pendingAccounts.filter(p => !(p && String(p.email || '').trim().toLowerCase() === cleanEmail));
+          }
+        }
         if (data.firstName !== undefined) user.firstName = String(data.firstName).trim();
         if (data.lastName !== undefined) user.lastName = String(data.lastName).trim();
         if (data.nickname !== undefined) user.nickname = String(data.nickname).trim();
@@ -572,10 +597,87 @@
         if (data.year !== undefined) user.year = String(data.year).trim();
         if (data.major !== undefined) user.major = String(data.major).trim();
         if (data.position !== undefined) user.position = String(data.position).trim() || 'สมาชิกชมรม';
-        if (data.email !== undefined) user.email = String(data.email).trim().toLowerCase();
         if (data.accountStatus !== undefined) user.accountStatus = data.accountStatus;
         if (data.isAdmin !== undefined) user.isAdmin = Boolean(data.isAdmin);
         if (data.password && String(data.password).trim()) user.password = String(data.password).trim();
+        user.accountUpdatedAt = Date.now();
+        result = { ok: true, user };
+        break;
+      }
+
+      case 'account:linkKku': {
+        const data = payload || {};
+        const userId = data.userId || data.id;
+        const cleanEmail = String(data.email || '').trim().toLowerCase();
+        const authUid = String(data.authUid || '').trim();
+        const avatarUrl = String(data.avatarUrl || '').trim();
+
+        if (!userId || !cleanEmail) {
+          result = { ok: false, message: 'ข้อมูลสำหรับเชื่อมบัญชี KKU ไม่ครบถ้วน' };
+          shouldPersist = false;
+          break;
+        }
+        if (!cleanEmail.endsWith('@kkumail.com') && !cleanEmail.endsWith('@kku.ac.th')) {
+          result = { ok: false, message: 'กรุณาใช้อีเมล @kkumail.com หรือ @kku.ac.th เท่านั้น' };
+          shouldPersist = false;
+          break;
+        }
+
+        state.users = Array.isArray(state.users) ? state.users : [];
+        const user = state.users.find(u => u && u.id === userId);
+        if (!user) {
+          result = { ok: false, message: 'ไม่พบบัญชีสมาชิกเดิมนี้ในระบบ' };
+          shouldPersist = false;
+          break;
+        }
+        if (user.accountStatus === 'SUSPENDED') {
+          result = { ok: false, message: 'บัญชีนี้ถูกระงับการใช้งานชั่วคราว ไม่สามารถเชื่อมบัญชีได้' };
+          shouldPersist = false;
+          break;
+        }
+
+        const dup = state.users.find(u => u && u.id !== userId && String(u.email || '').trim().toLowerCase() === cleanEmail);
+        if (dup) {
+          result = { ok: false, message: `บัญชี KKU "${cleanEmail}" ถูกเชื่อมต่อกับบัญชี ${dup.nickname || dup.id} อยู่แล้ว` };
+          shouldPersist = false;
+          break;
+        }
+
+        user.email = cleanEmail;
+        user.authProvider = 'kku';
+        if (authUid) user.authUid = authUid;
+        if (avatarUrl) user.avatarUrl = avatarUrl;
+        user.accountStatus = user.accountStatus || 'APPROVED';
+        user.accountUpdatedAt = Date.now();
+
+        // Remove any matching pending request for this email
+        if (Array.isArray(state.pendingAccounts)) {
+          state.deletedUserIds = Array.isArray(state.deletedUserIds) ? state.deletedUserIds : [];
+          state.pendingAccounts = state.pendingAccounts.filter(p => {
+            if (p && String(p.email || '').trim().toLowerCase() === cleanEmail) {
+              if (p.id && !state.deletedUserIds.includes(p.id)) state.deletedUserIds.push(p.id);
+              return false;
+            }
+            return true;
+          });
+        }
+
+        result = { ok: true, user };
+        break;
+      }
+
+      case 'account:unlinkKku': {
+        const { userId } = payload || {};
+        const user = (state.users || []).find(u => u && u.id === userId);
+        if (!user) {
+          result = { ok: false, message: 'ไม่พบบัญชีผู้ใช้นี้' };
+          shouldPersist = false;
+          break;
+        }
+        user.email = '';
+        user.authUid = '';
+        user.avatarUrl = '';
+        user.authProvider = 'legacy';
         user.accountUpdatedAt = Date.now();
         result = { ok: true, user };
         break;

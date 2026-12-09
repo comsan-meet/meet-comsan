@@ -135,10 +135,26 @@
   }
 
   function hideAllErrors() {
-    ['memberLoginError', 'userRegisterError', 'kkuOnboardingError', 'adminDirectLoginError'].forEach(id => {
+    ['memberLoginError', 'userRegisterError', 'kkuOnboardingError', 'kkuLinkError', 'adminDirectLoginError'].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.classList.add('hidden');
     });
+  }
+
+  function switchKkuOnboardMode(mode) {
+    hideAllErrors();
+    const isLink = mode !== 'NEW';
+    const linkPanel = document.getElementById('kkuModeLinkPanel');
+    const newPanel = document.getElementById('kkuModeNewPanel');
+    const tabLink = document.getElementById('kkuSubTab_LINK');
+    const tabNew = document.getElementById('kkuSubTab_NEW');
+    if (linkPanel) linkPanel.classList.toggle('hidden', !isLink);
+    if (newPanel) newPanel.classList.toggle('hidden', isLink);
+    const activeCls = 'flex-1 py-2 px-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm';
+    const inactiveCls = 'flex-1 py-2 px-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200';
+    if (tabLink) tabLink.className = isLink ? activeCls : inactiveCls;
+    if (tabNew) tabNew.className = !isLink ? activeCls : inactiveCls;
+    refreshIcons();
   }
 
   // --- Dedicated Isolated Accounts Registry Sync (immune to meeting state overwrites) ---
@@ -433,7 +449,8 @@
   function checkExistingSession() {
     const params = new URLSearchParams(window.location.search);
     if (params.get('force') === 'true') return false;
-    // Do not auto-redirect while processing OAuth callback
+    // Do not auto-redirect while processing OAuth callback or Profile KKU linking
+    if (params.get('link_kku') === '1' || localStorage.getItem('comsan_link_kku_user_id')) return false;
     if (window.location.hash.includes('access_token=') || params.has('code')) return false;
 
     const adminAuth = localStorage.getItem('comsan_admin_auth') === 'true';
@@ -521,6 +538,27 @@
     const users = Array.isArray(state.users) ? state.users : [];
     const pendingList = Array.isArray(state.pendingAccounts) ? state.pendingAccounts : [];
 
+    // 0. If returning from Profile page "เชื่อมบัญชี KKU Account" flow -> link directly to that logged-in user!
+    const linkTargetUserId = localStorage.getItem('comsan_link_kku_user_id');
+    if (linkTargetUserId) {
+      localStorage.removeItem('comsan_link_kku_user_id');
+      const { state: linkedState, result: linkRes } = window.ActionReducer.applyAction(state, 'account:linkKku', {
+        userId: linkTargetUserId,
+        email,
+        authUid: supaUser.id,
+        avatarUrl: meta.avatar_url || meta.picture || ''
+      });
+      if (!linkRes || !linkRes.ok) {
+        const errMsg = (linkRes && linkRes.message) || 'ไม่สามารถเชื่อมบัญชี KKU Account ได้';
+        window.location.replace(`/profile?kku_error=${encodeURIComponent(errMsg)}`);
+        return;
+      }
+      window.appState = linkedState;
+      await saveCloudStateAndBroadcast(linkedState);
+      window.location.replace('/profile?kku_linked=1');
+      return;
+    }
+
     // 1. Approved / existing account
     const existingUser = users.find(u =>
       u && (
@@ -556,7 +594,7 @@
       return;
     }
 
-    // 3. First-time KKU user -> Profile Onboarding
+    // 3. First-time KKU user -> Link Existing Account or Create New Account
     if (provider === 'google' || isAllowedKkuEmail(email)) {
       const { firstName, lastName } = splitDisplayName(meta.full_name || meta.name || '');
       switchAuthPanel('KKU_ONBOARDING', {
@@ -566,6 +604,7 @@
         firstName,
         lastName
       });
+      switchKkuOnboardMode('LINK');
     }
   }
 
@@ -769,6 +808,95 @@
       if (btn) {
         btn.disabled = false;
         btn.innerHTML = '<i data-lucide="user-plus" class="w-4 h-4"></i><span>ส่งคำขอสร้างบัญชี</span>';
+        refreshIcons();
+      }
+    }
+  }
+
+  // --- Link Verified KKU Account to an Existing Legacy Member Account ---
+  async function handleKkuLinkExistingAccount(e) {
+    if (e && e.preventDefault) e.preventDefault();
+    hideAllErrors();
+
+    if (!_kkuOnboardingDraft || !_kkuOnboardingDraft.email) {
+      showBoxError('kkuLinkError', 'kkuLinkErrorText', 'ไม่พบข้อมูล KKU Account กรุณาเข้าสู่ระบบด้วย KKU Account ใหม่อีกครั้ง');
+      return;
+    }
+
+    const nameInput = (document.getElementById('kkuLinkUsername')?.value || '').trim().toLowerCase();
+    const passInput = (document.getElementById('kkuLinkPassword')?.value || '').trim();
+
+    if (!nameInput || !passInput) {
+      showBoxError('kkuLinkError', 'kkuLinkErrorText', 'กรุณากรอกชื่อผู้ใช้งานเดิมและรหัสผ่านเดิมให้ครบถ้วน');
+      return;
+    }
+
+    const btn = document.getElementById('btnSubmitKkuLink');
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = '<span>กำลังตรวจสอบและเชื่อมบัญชี...</span>';
+    }
+
+    try {
+      _isRegistering = true;
+      const state = await fetchCloudState();
+      const users = Array.isArray(state.users) ? state.users : [];
+
+      const checkName = (u, q) => {
+        if (typeof window.isUserNameMatch === 'function') return window.isUserNameMatch(u, q);
+        return (u.nickname && u.nickname.toLowerCase() === q) ||
+               (u.firstName && u.firstName.toLowerCase() === q) ||
+               (u.id && u.id.toLowerCase() === q);
+      };
+      const checkPass = (u, p) => {
+        if (typeof window.isUserPasswordMatch === 'function') return window.isUserPasswordMatch(u, p);
+        const up = String(u.password || '').trim();
+        const sid = String(u.studentId || '').trim();
+        return Boolean((up && p === up) || (sid && p.toLowerCase() === sid.toLowerCase()));
+      };
+
+      const candidates = users.filter(u => checkName(u, nameInput));
+      if (!candidates.length) {
+        showBoxError('kkuLinkError', 'kkuLinkErrorText', 'ไม่พบรายชื่อสมาชิกเดิมนี้ กรุณาตรวจสอบชื่อเล่น รหัสสมาชิก หรือเลือกแท็บ "สร้างบัญชีสมาชิกใหม่"');
+        return;
+      }
+
+      const found = candidates.find(u => checkPass(u, passInput));
+      if (!found) {
+        showBoxError('kkuLinkError', 'kkuLinkErrorText', 'รหัสผ่านเดิมไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง (ใช้รหัสผ่านเดิมหรือรหัสนักศึกษา)');
+        return;
+      }
+
+      if (found.email && String(found.email).trim().toLowerCase() !== _kkuOnboardingDraft.email.toLowerCase()) {
+        showBoxError('kkuLinkError', 'kkuLinkErrorText', `บัญชี "${found.nickname || found.id}" เชื่อมต่อกับอีเมลอื่น (${found.email}) อยู่แล้ว กรุณาติดต่อผู้ดูแลระบบ`);
+        return;
+      }
+
+      const { state: nextState, result } = window.ActionReducer.applyAction(state, 'account:linkKku', {
+        userId: found.id,
+        email: _kkuOnboardingDraft.email,
+        authUid: _kkuOnboardingDraft.uid || '',
+        avatarUrl: _kkuOnboardingDraft.avatarUrl || ''
+      });
+
+      if (!result || !result.ok) {
+        showBoxError('kkuLinkError', 'kkuLinkErrorText', (result && result.message) || 'ไม่สามารถเชื่อมบัญชี KKU Account ได้');
+        return;
+      }
+
+      window.appState = nextState;
+      const saved = await saveCloudStateAndBroadcast(nextState);
+      if (!saved || !saved.ok) {
+        showBoxError('kkuLinkError', 'kkuLinkErrorText', (saved && saved.message) || 'ไม่สามารถบันทึกการเชื่อมบัญชีลงฐานข้อมูลได้ กรุณาลองใหม่');
+        return;
+      }
+
+      finishApprovedLogin(result.user);
+    } finally {
+      _isRegistering = false;
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = '<i data-lucide="link-2" class="w-4 h-4"></i><span>เชื่อมบัญชี KKU Account และเข้าสู่ระบบทันที</span>';
         refreshIcons();
       }
     }
@@ -986,8 +1114,10 @@
   window.toggleTheme = toggleTheme;
   window.togglePasswordVisibility = togglePasswordVisibility;
   window.switchAuthPanel = switchAuthPanel;
+  window.switchKkuOnboardMode = switchKkuOnboardMode;
   window.toggleAdminAuthPanel = toggleAdminAuthPanel;
   window.handleKkuAccountLogin = handleKkuAccountLogin;
+  window.handleKkuLinkExistingAccount = handleKkuLinkExistingAccount;
   window.handleMemberEmailLogin = handleMemberEmailLogin;
   window.handleAccountRegister = handleAccountRegister;
   window.handleKkuOnboardingSubmit = handleKkuOnboardingSubmit;

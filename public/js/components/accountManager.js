@@ -565,13 +565,131 @@
     }
   }
 
+  // --- Member Profile KKU Account Linking ---
+  function renderUserProfileKkuLinkCard(user) {
+    if (!user) return;
+    const pill = document.getElementById('profileKkuStatusPill');
+    const sub = document.getElementById('profileKkuLinkSub');
+    const linkedInfo = document.getElementById('profileKkuLinkedInfo');
+    const emailDisp = document.getElementById('profileKkuEmailDisplay');
+    const linkBtn = document.getElementById('btnProfileLinkKku');
+
+    const em = String(user.email || '').trim().toLowerCase();
+    const isKkuLinked = Boolean(em && (em.endsWith('@kkumail.com') || em.endsWith('@kku.ac.th')));
+
+    if (isKkuLinked) {
+      if (pill) {
+        pill.textContent = 'เชื่อมต่อแล้ว';
+        pill.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 shrink-0';
+      }
+      if (sub) sub.textContent = 'สามารถใช้ปุ่ม KKU Account เพื่อเข้าสู่ระบบบัญชีนี้ได้ทันที';
+      if (emailDisp) emailDisp.textContent = em;
+      if (linkedInfo) linkedInfo.classList.remove('hidden');
+      if (linkBtn) linkBtn.classList.add('hidden');
+    } else {
+      if (pill) {
+        pill.textContent = 'ยังไม่เชื่อมต่อ';
+        pill.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-muted text-muted-foreground shrink-0';
+      }
+      if (sub) sub.textContent = 'ผูกบัญชี @kkumail.com เพื่อล็อกอินครั้งถัดไปได้ในคลิกเดียว';
+      if (linkedInfo) linkedInfo.classList.add('hidden');
+      if (linkBtn) linkBtn.classList.remove('hidden');
+    }
+  }
+
+  async function startLinkKkuFromProfile() {
+    const userId = window.currentUserId;
+    if (!userId) {
+      if (typeof window.showToast === 'function') window.showToast('ไม่พบข้อมูลผู้ใช้งานปัจจุบัน', 'error');
+      return;
+    }
+
+    let client = window.comsanSupabaseClient || (window.supabaseSocketAdapter && window.supabaseSocketAdapter.supabase);
+    if (!client && window.COMSAN_SUPABASE_CONFIG && window.supabase && typeof window.supabase.createClient === 'function') {
+      client = window.supabase.createClient(window.COMSAN_SUPABASE_CONFIG.url, window.COMSAN_SUPABASE_CONFIG.anonKey, {
+        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+      });
+      window.comsanSupabaseClient = client;
+    }
+    if (!client || !client.auth) {
+      if (typeof window.showToast === 'function') window.showToast('ไม่สามารถเชื่อมต่อ Supabase Auth ได้ กรุณาลองใหม่อีกครั้ง', 'error');
+      return;
+    }
+
+    try {
+      localStorage.setItem('comsan_link_kku_user_id', userId);
+      const { error } = await client.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: `${window.location.origin}/auth?link_kku=1`,
+          queryParams: {
+            hd: 'kkumail.com',
+            prompt: 'select_account'
+          }
+        }
+      });
+      if (error) throw error;
+    } catch (err) {
+      localStorage.removeItem('comsan_link_kku_user_id');
+      if (typeof window.showToast === 'function') {
+        window.showToast(`ไม่สามารถเชื่อมต่อ KKU Account ได้: ${err?.message || ''}`, 'error');
+      }
+    }
+  }
+
+  async function unlinkKkuFromProfile() {
+    const userId = window.currentUserId;
+    if (!userId) return;
+    let confirmed = false;
+    if (typeof window.showConfirmDialog === 'function') {
+      confirmed = await window.showConfirmDialog({
+        title: 'ยกเลิกการเชื่อมต่อ KKU Account',
+        message: 'ต้องการยกเลิกการผูกบัญชี KKU Mail ออกจากบัญชีสมาชิกนี้หรือไม่?',
+        confirmText: 'ยกเลิกการเชื่อมต่อ',
+        type: 'danger'
+      });
+    } else {
+      confirmed = window.confirm('ต้องการยกเลิกการผูกบัญชี KKU Mail ออกจากบัญชีสมาชิกนี้หรือไม่?');
+    }
+    if (!confirmed) return;
+
+    const res = await emitAccountAction('account:unlinkKku', { userId });
+    if (res && res.ok) {
+      if (window.comsanSupabaseClient && window.comsanSupabaseClient.auth) {
+        window.comsanSupabaseClient.auth.signOut().catch(() => {});
+      }
+      renderUserProfileKkuLinkCard(res.user);
+      if (typeof window.renderAll === 'function') window.renderAll();
+      if (typeof window.showToast === 'function') window.showToast('ยกเลิกการเชื่อมต่อ KKU Account เรียบร้อยแล้ว', 'info');
+    }
+  }
+
   // --- Expose Globals ---
   window.renderAdminAccountsManager = renderAdminAccountsManager;
   window.syncAccountsRegistryDirect = syncAccountsRegistryDirect;
   window.setAdminAccountFilter = setAdminAccountFilter;
+  window.renderUserProfileKkuLinkCard = renderUserProfileKkuLinkCard;
+  window.startLinkKkuFromProfile = startLinkKkuFromProfile;
+  window.unlinkKkuFromProfile = unlinkKkuFromProfile;
 
   document.addEventListener('DOMContentLoaded', () => {
     setTimeout(() => syncAccountsRegistryDirect(true), 400);
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('kku_linked') === '1') {
+        setTimeout(() => {
+          if (typeof window.showToast === 'function') window.showToast('เชื่อมต่อบัญชี KKU Account (@kkumail.com) สำเร็จ!', 'success');
+          if (typeof window.renderAll === 'function') window.renderAll();
+        }, 500);
+        window.history.replaceState({}, document.title, window.location.pathname);
+      } else if (params.get('kku_error')) {
+        const msg = params.get('kku_error');
+        setTimeout(() => {
+          if (typeof window.showToast === 'function') window.showToast(msg, 'error');
+        }, 500);
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+    } catch (e) {}
   });
   window.handleAdminAccountSearch = handleAdminAccountSearch;
   window.approvePendingAccount = approvePendingAccount;

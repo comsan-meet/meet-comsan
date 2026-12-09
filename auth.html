@@ -407,7 +407,7 @@
           </div>
 
           <!-- ======================================================== -->
-          <!-- PANEL 3: KKU FIRST-TIME PROFILE ONBOARDING               -->
+          <!-- PANEL 3: KKU FIRST-TIME LINK EXISTING OR CREATE NEW      -->
           <!-- ======================================================== -->
           <div id="authPanelKkuOnboarding" class="hidden space-y-4">
             <div class="flex items-center gap-3 p-3.5 rounded-2xl bg-[#A63A22]/10 border border-[#A63A22]/30">
@@ -421,77 +421,135 @@
               </div>
             </div>
 
-            <div class="space-y-1">
-              <h2 class="text-lg font-bold text-slate-900 dark:text-white">กรอกข้อมูลโปรไฟล์สมาชิก (ครั้งแรก)</h2>
-              <p class="text-xs text-slate-500 dark:text-slate-400">กรอกข้อมูลเพื่อส่งคำขออนุมัติเข้าใช้งานระบบประชุมชมรม</p>
+            <!-- 2-Mode Switcher: Link Existing Legacy Account vs Create New Account -->
+            <div class="flex items-center gap-1 p-1 rounded-2xl bg-slate-100 dark:bg-slate-950/90 border border-slate-200/70 dark:border-slate-800">
+              <button type="button" id="kkuSubTab_LINK" onclick="switchKkuOnboardMode('LINK')"
+                class="flex-1 py-2 px-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm">
+                เชื่อมบัญชีสมาชิกเดิม
+              </button>
+              <button type="button" id="kkuSubTab_NEW" onclick="switchKkuOnboardMode('NEW')"
+                class="flex-1 py-2 px-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200">
+                สร้างบัญชีสมาชิกใหม่
+              </button>
             </div>
 
-            <form onsubmit="handleKkuOnboardingSubmit(event)" class="space-y-3">
-              <div class="grid grid-cols-2 gap-2.5">
-                <div class="space-y-1">
-                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300" for="kkuOnboardFirstName">ชื่อจริง *</label>
-                  <input type="text" id="kkuOnboardFirstName" required
-                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-[#A63A22]/30 focus:border-[#A63A22] transition" />
-                </div>
-                <div class="space-y-1">
-                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300" for="kkuOnboardLastName">นามสกุล *</label>
-                  <input type="text" id="kkuOnboardLastName" required
-                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-[#A63A22]/30 focus:border-[#A63A22] transition" />
-                </div>
-              </div>
-
-              <div class="grid grid-cols-2 gap-2.5">
-                <div class="space-y-1">
-                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300" for="kkuOnboardNickname">ชื่อเล่น *</label>
-                  <input type="text" id="kkuOnboardNickname" placeholder="เช่น บอม" required
-                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-[#A63A22]/30 focus:border-[#A63A22] transition" />
-                </div>
-                <div class="space-y-1">
-                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300" for="kkuOnboardStudentId">รหัสนักศึกษา</label>
-                  <input type="text" id="kkuOnboardStudentId" placeholder="เช่น 683380xxx-x"
-                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-[#A63A22]/30 focus:border-[#A63A22] transition" />
-                </div>
-              </div>
-
-              <div class="grid grid-cols-3 gap-2.5">
-                <div class="space-y-1">
-                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300" for="kkuOnboardYear">ชั้นปี</label>
-                  <select id="kkuOnboardYear"
-                    class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-[#A63A22]/30 focus:border-[#A63A22] transition">
-                    <option value="1">ปี 1</option>
-                    <option value="2">ปี 2</option>
-                    <option value="3">ปี 3</option>
-                    <option value="4">ปี 4</option>
-                    <option value="อื่นๆ">อื่นๆ</option>
-                  </select>
-                </div>
-                <div class="col-span-2 space-y-1">
-                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300" for="kkuOnboardMajor">สาขาวิชา</label>
-                  <input type="text" id="kkuOnboardMajor" placeholder="เช่น CS, IT, AI, GIS"
-                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-[#A63A22]/30 focus:border-[#A63A22] transition" />
-                </div>
-              </div>
-
+            <!-- SUB-PANEL A: Link KKU Mail to Existing Legacy Account -->
+            <div id="kkuModeLinkPanel" class="space-y-3.5">
               <div class="space-y-1">
-                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300" for="kkuOnboardPosition">ฝ่าย / ตำแหน่งในชมรม</label>
-                <input type="text" id="kkuOnboardPosition" list="comsanDeptSuggestions" value="สมาชิกชมรม"
-                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-[#A63A22]/30 focus:border-[#A63A22] transition" />
+                <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">เชื่อม KKU Mail กับบัญชีเดิมของคุณ</h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                  หากคุณมีรายชื่ออยู่ในระบบเดิมแล้ว ให้ยืนยันชื่อและรหัสผ่านเดิมเพื่อผูกกับ <span class="font-semibold text-[#A63A22] dark:text-amber-300">KKU Account</span> และเข้าใช้งานได้ทันทีโดยไม่ต้องรออนุมัติใหม่
+                </p>
               </div>
 
-              <div id="kkuOnboardingError" class="text-xs text-rose-600 dark:text-rose-400 hidden font-medium flex items-center gap-1.5 p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20">
-                <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
-                <span id="kkuOnboardingErrorText">กรุณากรอกข้อมูลให้ครบถ้วน</span>
+              <form onsubmit="handleKkuLinkExistingAccount(event)" class="space-y-3">
+                <div class="space-y-1">
+                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300" for="kkuLinkUsername">ชื่อผู้ใช้งานเดิม *</label>
+                  <div class="relative flex items-center">
+                    <i data-lucide="user" class="absolute left-3.5 text-muted-foreground w-4 h-4 pointer-events-none"></i>
+                    <input type="text" id="kkuLinkUsername" placeholder="ชื่อเล่น, ชื่อจริง, รหัส COMSAN-XX หรือรหัสนักศึกษา" required
+                      class="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-[#A63A22]/30 focus:border-[#A63A22] transition" />
+                  </div>
+                </div>
+
+                <div class="space-y-1">
+                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300" for="kkuLinkPassword">รหัสผ่านเดิม (หรือรหัสนักศึกษา) *</label>
+                  <div class="relative flex items-center">
+                    <i data-lucide="lock" class="absolute left-3.5 text-muted-foreground w-4 h-4 pointer-events-none"></i>
+                    <input type="password" id="kkuLinkPassword" placeholder="กรอกรหัสผ่านเดิมของคุณ..." required
+                      class="w-full pl-10 pr-9 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-[#A63A22]/30 focus:border-[#A63A22] transition" />
+                    <button type="button" onclick="togglePasswordVisibility('kkuLinkPassword', this)" class="absolute right-2.5 text-muted-foreground hover:text-foreground p-1 cursor-pointer">
+                      <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                    </button>
+                  </div>
+                </div>
+
+                <div id="kkuLinkError" class="text-xs text-rose-600 dark:text-rose-400 hidden font-medium flex items-center gap-1.5 p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20">
+                  <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+                  <span id="kkuLinkErrorText">ไม่พบบัญชีเดิมหรือรหัสผ่านไม่ถูกต้อง</span>
+                </div>
+
+                <button type="submit" id="btnSubmitKkuLink" class="w-full py-3 px-4 rounded-xl bg-[#A63A22] hover:bg-[#8c2f1b] text-white font-bold text-sm shadow-md transition-all active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2">
+                  <i data-lucide="link-2" class="w-4 h-4"></i>
+                  <span>เชื่อมบัญชี KKU Account และเข้าสู่ระบบทันที</span>
+                </button>
+              </form>
+            </div>
+
+            <!-- SUB-PANEL B: Create Brand New Account (Requires Admin Approval) -->
+            <div id="kkuModeNewPanel" class="hidden space-y-3">
+              <div class="space-y-1">
+                <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">กรอกข้อมูลโปรไฟล์สมาชิกใหม่</h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400">สำหรับสมาชิกที่ยังไม่มีรายชื่อในระบบ (ส่งคำขอให้ผู้ดูแลระบบอนุมัติ)</p>
               </div>
 
-              <button type="submit" id="btnSubmitKkuOnboarding" class="w-full py-3 px-4 rounded-xl bg-[#A63A22] hover:bg-[#8c2f1b] text-white font-bold text-sm shadow-md transition-all active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2">
-                <i data-lucide="send" class="w-4 h-4"></i>
-                <span>ยืนยันและส่งคำขออนุมัติบัญชี</span>
-              </button>
+              <form onsubmit="handleKkuOnboardingSubmit(event)" class="space-y-3">
+                <div class="grid grid-cols-2 gap-2.5">
+                  <div class="space-y-1">
+                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300" for="kkuOnboardFirstName">ชื่อจริง *</label>
+                    <input type="text" id="kkuOnboardFirstName" required
+                      class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-[#A63A22]/30 focus:border-[#A63A22] transition" />
+                  </div>
+                  <div class="space-y-1">
+                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300" for="kkuOnboardLastName">นามสกุล *</label>
+                    <input type="text" id="kkuOnboardLastName" required
+                      class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-[#A63A22]/30 focus:border-[#A63A22] transition" />
+                  </div>
+                </div>
 
-              <button type="button" onclick="signOutPendingOrOAuth()" class="w-full py-2 text-xs font-semibold text-muted-foreground hover:text-foreground transition cursor-pointer">
-                ยกเลิก / เปลี่ยนบัญชี
-              </button>
-            </form>
+                <div class="grid grid-cols-2 gap-2.5">
+                  <div class="space-y-1">
+                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300" for="kkuOnboardNickname">ชื่อเล่น *</label>
+                    <input type="text" id="kkuOnboardNickname" placeholder="เช่น บอม" required
+                      class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-[#A63A22]/30 focus:border-[#A63A22] transition" />
+                  </div>
+                  <div class="space-y-1">
+                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300" for="kkuOnboardStudentId">รหัสนักศึกษา</label>
+                    <input type="text" id="kkuOnboardStudentId" placeholder="เช่น 683380xxx-x"
+                      class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-[#A63A22]/30 focus:border-[#A63A22] transition" />
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2.5">
+                  <div class="space-y-1">
+                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300" for="kkuOnboardYear">ชั้นปี</label>
+                    <select id="kkuOnboardYear"
+                      class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-[#A63A22]/30 focus:border-[#A63A22] transition">
+                      <option value="1">ปี 1</option>
+                      <option value="2">ปี 2</option>
+                      <option value="3">ปี 3</option>
+                      <option value="4">ปี 4</option>
+                      <option value="อื่นๆ">อื่นๆ</option>
+                    </select>
+                  </div>
+                  <div class="col-span-2 space-y-1">
+                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300" for="kkuOnboardMajor">สาขาวิชา</label>
+                    <input type="text" id="kkuOnboardMajor" placeholder="เช่น CS, IT, AI, GIS"
+                      class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-[#A63A22]/30 focus:border-[#A63A22] transition" />
+                  </div>
+                </div>
+
+                <div class="space-y-1">
+                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300" for="kkuOnboardPosition">ฝ่าย / ตำแหน่งในชมรม</label>
+                  <input type="text" id="kkuOnboardPosition" list="comsanDeptSuggestions" value="สมาชิกชมรม"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-[#A63A22]/30 focus:border-[#A63A22] transition" />
+                </div>
+
+                <div id="kkuOnboardingError" class="text-xs text-rose-600 dark:text-rose-400 hidden font-medium flex items-center gap-1.5 p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20">
+                  <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+                  <span id="kkuOnboardingErrorText">กรุณากรอกข้อมูลให้ครบถ้วน</span>
+                </div>
+
+                <button type="submit" id="btnSubmitKkuOnboarding" class="w-full py-3 px-4 rounded-xl bg-[#A63A22] hover:bg-[#8c2f1b] text-white font-bold text-sm shadow-md transition-all active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2">
+                  <i data-lucide="send" class="w-4 h-4"></i>
+                  <span>ยืนยันและส่งคำขออนุมัติบัญชีใหม่</span>
+                </button>
+              </form>
+            </div>
+
+            <button type="button" onclick="signOutPendingOrOAuth()" class="w-full py-2 text-xs font-semibold text-muted-foreground hover:text-foreground transition cursor-pointer">
+              ยกเลิก / เปลี่ยนบัญชี
+            </button>
           </div>
 
           <!-- ======================================================== -->
@@ -679,11 +737,11 @@
 
   <!-- Lightweight Auth Scripts -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/supabaseConfig.js?v=20261210_01"></script>
-  <script src="js/services/actionReducer.js?v=20261210_01"></script>
-  <script src="js/defaultProjects.js?v=20261210_01"></script>
-  <script src="js/state.js?v=20261210_01"></script>
-  <script src="js/utils/format.js?v=20261210_01"></script>
-  <script src="js/auth.js?v=20261210_01"></script>
+  <script src="js/supabaseConfig.js?v=20261210_05"></script>
+  <script src="js/services/actionReducer.js?v=20261210_05"></script>
+  <script src="js/defaultProjects.js?v=20261210_05"></script>
+  <script src="js/state.js?v=20261210_05"></script>
+  <script src="js/utils/format.js?v=20261210_05"></script>
+  <script src="js/auth.js?v=20261210_05"></script>
 </body>
 </html>

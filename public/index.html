@@ -4985,6 +4985,39 @@
               </div>
             </div>
 
+            <!-- การเชื่อมต่อบัญชี KKU Account (@kkumail.com) -->
+            <div id="profileKkuLinkCard" class="rounded-lg border border-border bg-card text-card-foreground shadow-sm shadow-card p-5 sm:p-6 space-y-3.5">
+              <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="w-10 h-10 rounded-xl bg-[#A63A22]/10 border border-[#A63A22]/25 flex items-center justify-center shrink-0">
+                    <i data-lucide="graduation-cap" class="w-5 h-5 text-[#A63A22] dark:text-amber-300"></i>
+                  </div>
+                  <div class="min-w-0">
+                    <h3 class="font-bold text-sm sm:text-base text-foreground leading-tight">เชื่อมต่อบัญชี KKU Account</h3>
+                    <p id="profileKkuLinkSub" class="text-xs text-muted-foreground truncate mt-0.5">ผูกบัญชี @kkumail.com เพื่อล็อกอินครั้งถัดไปได้ในคลิกเดียว</p>
+                  </div>
+                </div>
+                <span id="profileKkuStatusPill" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-muted text-muted-foreground shrink-0">ยังไม่เชื่อมต่อ</span>
+              </div>
+
+              <div id="profileKkuLinkedInfo" class="hidden p-3 rounded-xl bg-[#A63A22]/[0.06] border border-[#A63A22]/25 flex flex-wrap items-center justify-between gap-2.5">
+                <div class="flex items-center gap-2 min-w-0">
+                  <i data-lucide="badge-check" class="w-4 h-4 text-emerald-500 shrink-0"></i>
+                  <span id="profileKkuEmailDisplay" class="text-xs sm:text-sm font-mono font-semibold text-foreground truncate">-</span>
+                </div>
+                <button type="button" onclick="unlinkKkuFromProfile()"
+                  class="px-3 py-1.5 rounded-lg border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 text-[11px] font-bold transition cursor-pointer">
+                  ยกเลิกการเชื่อมต่อ
+                </button>
+              </div>
+
+              <button type="button" id="btnProfileLinkKku" onclick="startLinkKkuFromProfile()"
+                class="w-full py-2.5 px-4 rounded-xl border border-[#A63A22]/40 bg-[#A63A22] hover:bg-[#8c2f1b] text-white font-bold text-xs sm:text-sm shadow-xs transition active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2">
+                <i data-lucide="link-2" class="w-4 h-4"></i>
+                <span>เชื่อมต่อบัญชี KKU Account (@kkumail.com)</span>
+              </button>
+            </div>
+
             <!-- ศูนย์ควบคุมและสถิติภาพรวม (Matching choice_profile.html 4-Grid Cards) -->
             <div class="rounded-lg border border-border bg-card text-card-foreground shadow-sm shadow-card">
               <div class="flex flex-col space-y-1.5 p-6 pb-3">
@@ -6779,9 +6812,10 @@
         </datalist>
 
         <div class="space-y-1">
-          <label class="block font-semibold text-muted-foreground" for="editAccEmail">อีเมลบัญชี</label>
-          <input type="email" id="editAccEmail" placeholder="name@kkumail.com"
+          <label class="block font-semibold text-muted-foreground" for="editAccEmail">อีเมลบัญชี / KKU Mail</label>
+          <input type="email" id="editAccEmail" placeholder="เช่น name@kkumail.com เพื่อเชื่อมบัญชี KKU Account"
             class="w-full px-3.5 py-2.5 rounded-xl border border-input bg-slate-50 dark:bg-slate-900 text-foreground text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-primary/30" />
+          <p class="text-[11px] text-muted-foreground">หากใส่อีเมล <span class="font-mono">@kkumail.com</span> หรือ <span class="font-mono">@kku.ac.th</span> ระบบจะผูกกับปุ่ม KKU Account ให้บัญชีนี้อัตโนมัติ</p>
         </div>
 
         <div class="grid grid-cols-2 gap-2.5">
@@ -6884,9 +6918,9 @@
 <!-- ======================================================== -->
   <!-- MODULAR JAVASCRIPT ARCHITECTURE                          -->
   <!-- ======================================================== -->
-  <script src="js/services/actionReducer.js?v=20261210_02"></script>
-  <script src="js/supabaseConfig.js?v=20261210_02"></script>
-  <script src="js/services/supabaseAdapter.js?v=20261210_02"></script>
+  <script src="js/services/actionReducer.js?v=20261210_05"></script>
+  <script src="js/supabaseConfig.js?v=20261210_05"></script>
+  <script src="js/services/supabaseAdapter.js?v=20261210_05"></script>
   <script src="js/config.js?v=20261210_02"></script>
   <script src="js/defaultProjects.js?v=20261209_01"></script>
   <script src="js/state.js?v=20261209_01"></script>
@@ -6894,7 +6928,7 @@
   <script src="js/utils/ui.js?v=20261209_01"></script>
   <script src="js/utils/logoAsset.js?v=20261209_01"></script>
   <script src="js/utils/export.js?v=20261209_01"></script>
-  <script src="js/components/accountManager.js?v=20261210_04"></script>
+  <script src="js/components/accountManager.js?v=20261210_05"></script>
   <script src="js/components/seatingChart.js?v=20261104_08"></script>
   <script src="js/components/voting.js?v=20261104_08"></script>
   <script src="js/components/chat.js?v=20261104_08"></script>
@@ -6907,6 +6941,6 @@
   <script src="js/views/navigation.js?v=20261209_01"></script>
   <script src="js/views/userView.js?v=20261209_01"></script>
   <script src="js/views/adminView.js?v=20261209_01"></script>
-  <script src="js/app.js?v=20261209_01"></script>
+  <script src="js/app.js?v=20261210_05"></script>
 </body>
 </html>
