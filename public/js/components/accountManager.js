@@ -36,14 +36,19 @@
   }
 
   function renderAccountAvatar(acc, sizeClass = 'w-10 h-10') {
+    const px = sizeClass.includes('w-11') ? 44 : 40;
+    const styleBox = `width:${px}px;height:${px}px;min-width:${px}px;min-height:${px}px;max-width:${px}px;max-height:${px}px;`;
+    let imgUrl = '';
     if (acc && acc.avatarUrl) {
-      return `<img src="${esc(acc.avatarUrl)}" alt="${esc(acc.nickname || acc.firstName || 'User')}" class="${sizeClass} rounded-full object-cover border border-border shrink-0" referrerpolicy="no-referrer" />`;
+      imgUrl = acc.avatarUrl;
+    } else if (typeof window.getUserAvatarUrl === 'function') {
+      imgUrl = window.getUserAvatarUrl(acc);
     }
-    if (typeof window.getAvatarImageHtml === 'function') {
-      return window.getAvatarImageHtml(acc, `${sizeClass} rounded-full shrink-0`);
+    if (imgUrl) {
+      return `<div class="${sizeClass} rounded-full overflow-hidden border border-border bg-muted/40 shrink-0 flex items-center justify-center" style="${styleBox}"><img src="${esc(imgUrl)}" alt="${esc(acc?.nickname || acc?.firstName || 'User')}" class="w-full h-full object-cover rounded-full block" style="width:100%;height:100%;object-fit:cover;" referrerpolicy="no-referrer" loading="lazy" /></div>`;
     }
     const ch = (acc?.nickname || acc?.firstName || acc?.email || 'U').charAt(0).toUpperCase();
-    return `<div class="${sizeClass} rounded-full bg-primary/10 text-primary font-bold text-xs flex items-center justify-center shrink-0">${esc(ch)}</div>`;
+    return `<div class="${sizeClass} rounded-full bg-primary/10 text-primary font-bold text-xs flex items-center justify-center shrink-0" style="${styleBox}">${esc(ch)}</div>`;
   }
 
   function renderProviderBadge(provider) {

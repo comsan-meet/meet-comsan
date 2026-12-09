@@ -40,8 +40,8 @@
       transition: transform 0.15s ease, opacity 0.15s ease, color 0.15s ease;
     }
 
-    /* DiceBear Avatar Standard Styling */
-    .comsan-avatar-img {
+    /* DiceBear Avatar Standard Styling (zero specificity so Tailwind w-* h-* always wins) */
+    :where(.comsan-avatar-img) {
       width: 100%;
       height: 100%;
       object-fit: cover;
