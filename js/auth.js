@@ -1133,14 +1133,32 @@
     initTheme();
     refreshIcons();
 
+    const params = new URLSearchParams(window.location.search);
+    const client = getSupabaseClient();
+
+    // Explicit logout guard: purge any residual Supabase OAuth session and stay on login screen
+    if (params.get('logged_out') === '1') {
+      try {
+        sessionStorage.removeItem(PENDING_EMAIL_KEY);
+        localStorage.removeItem('comsan_link_kku_user_id');
+        Object.keys(localStorage).forEach(k => {
+          if (k && k.startsWith('sb-') && k.includes('auth-token')) localStorage.removeItem(k);
+        });
+      } catch (e) {}
+      if (client && client.auth) {
+        try { await client.auth.signOut({ scope: 'local' }); } catch (e) {}
+      }
+      try { window.history.replaceState({}, document.title, window.location.pathname); } catch (e) {}
+      switchAuthPanel('LOGIN');
+      return;
+    }
+
     if (checkExistingSession()) return;
 
-    const params = new URLSearchParams(window.location.search);
     if (params.get('mode') === 'register') switchAuthPanel('REGISTER');
     else if (params.get('mode') === 'admin') switchAuthPanel('ADMIN');
 
     // Check for Supabase Google OAuth callback session
-    const client = getSupabaseClient();
     const hasOAuthParams = window.location.hash.includes('access_token=') || params.has('code');
     if (client && client.auth) {
       try {

@@ -797,7 +797,12 @@ function logoutAdminFromSettings() {
     if (hasUser && typeof switchRoleView === 'function') {
       switchRoleView('USER');
     } else {
-      window.location.replace('/auth');
+      try {
+        Object.keys(localStorage).forEach(k => {
+          if (k && k.startsWith('sb-') && k.includes('auth-token')) localStorage.removeItem(k);
+        });
+      } catch (e) {}
+      window.location.replace('/auth?logged_out=1');
       return;
     }
   }

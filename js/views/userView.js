@@ -234,7 +234,7 @@ function handleUserLogin(e) {
   }
 }
 
-function logoutUser() {
+async function logoutUser() {
   if (typeof window.stopAndReleaseStream === 'function') window.stopAndReleaseStream();
   if (typeof window.stopRecommendedCarousel === 'function') window.stopRecommendedCarousel();
 
@@ -259,13 +259,29 @@ function logoutUser() {
   }
 
   if (typeof window.closeMobileSidebar === 'function') window.closeMobileSidebar();
-  try { sessionStorage.removeItem('comsan_pending_approval_email'); } catch (e) {}
-  if (window.comsanSupabaseClient && window.comsanSupabaseClient.auth) {
-    window.comsanSupabaseClient.auth.signOut().catch(() => {});
-  }
-  // Clean redirect to dedicated auth page
-  window.location.replace('/auth');
-  showToast('ออกจากระบบเรียบร้อยแล้ว', 'info');
+  try {
+    sessionStorage.removeItem('comsan_pending_approval_email');
+    localStorage.removeItem('comsan_link_kku_user_id');
+    // Immediately purge Supabase OAuth session keys from localStorage so /auth never auto-relogins
+    Object.keys(localStorage).forEach(k => {
+      if (k && k.startsWith('sb-') && k.includes('auth-token')) {
+        localStorage.removeItem(k);
+      }
+    });
+  } catch (e) {}
+
+  try {
+    const sbClient = window.comsanSupabaseClient || (window.supabaseSocketAdapter && window.supabaseSocketAdapter.supabase);
+    if (sbClient && sbClient.auth && typeof sbClient.auth.signOut === 'function') {
+      await Promise.race([
+        sbClient.auth.signOut({ scope: 'local' }),
+        new Promise(r => setTimeout(r, 800))
+      ]);
+    }
+  } catch (e) {}
+
+  // Clean redirect to dedicated auth page with logged_out guard
+  window.location.replace('/auth?logged_out=1');
 }
 
 function triggerRaiseHand() {
