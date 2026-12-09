@@ -69,6 +69,9 @@
    * @returns {string} avatar SVG URL
    */
   function getUserAvatarUrl(userOrSeed) {
+    if (userOrSeed && typeof userOrSeed === 'object' && userOrSeed.avatarUrl) {
+      return userOrSeed.avatarUrl;
+    }
     let seed = 'comsan-user';
     if (typeof userOrSeed === 'string' && userOrSeed.trim()) {
       seed = userOrSeed.trim();

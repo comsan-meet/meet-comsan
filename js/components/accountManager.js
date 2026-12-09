@@ -1,0 +1,475 @@
+/**
+ * COMSAN Meeting System - Admin Account Management Controller
+ * Replaces legacy Excel member import with full self-registration approval & account lifecycle management
+ */
+
+(function () {
+  'use strict';
+
+  window.adminAccountFilterMode = window.adminAccountFilterMode || 'ALL';
+  window.adminAccountSearchQuery = window.adminAccountSearchQuery || '';
+
+  function esc(str) {
+    if (typeof window.escapeHtml === 'function') return window.escapeHtml(str);
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function formatDateShort(iso) {
+    if (!iso) return '-';
+    try {
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return '-';
+      return d.toLocaleString('th-TH', {
+        day: '2-digit',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    } catch (e) {
+      return '-';
+    }
+  }
+
+  function renderAccountAvatar(acc, sizeClass = 'w-10 h-10') {
+    if (acc && acc.avatarUrl) {
+      return `<img src="${esc(acc.avatarUrl)}" alt="${esc(acc.nickname || acc.firstName || 'User')}" class="${sizeClass} rounded-full object-cover border border-border shrink-0" referrerpolicy="no-referrer" />`;
+    }
+    if (typeof window.getAvatarImageHtml === 'function') {
+      return window.getAvatarImageHtml(acc, `${sizeClass} rounded-full shrink-0`);
+    }
+    const ch = (acc?.nickname || acc?.firstName || acc?.email || 'U').charAt(0).toUpperCase();
+    return `<div class="${sizeClass} rounded-full bg-primary/10 text-primary font-bold text-xs flex items-center justify-center shrink-0">${esc(ch)}</div>`;
+  }
+
+  function renderProviderBadge(provider) {
+    if (provider === 'kku') {
+      return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#A63A22]/15 text-[#A63A22] dark:text-amber-300 border border-[#A63A22]/30">KKU Account</span>`;
+    }
+    if (provider === 'email') {
+      return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">Email</span>`;
+    }
+    return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-muted text-muted-foreground border border-border">สมาชิกเดิม</span>`;
+  }
+
+  function emitAccountAction(eventName, payload) {
+    return new Promise((resolve) => {
+      if (window.socket && typeof window.socket.emit === 'function') {
+        window.socket.emit(eventName, payload, (res) => resolve(res || { ok: true }));
+      } else if (window.ActionReducer && typeof window.ActionReducer.applyAction === 'function') {
+        const { state: newState, result } = window.ActionReducer.applyAction(window.appState || {}, eventName, payload);
+        if (newState) {
+          window.appState = newState;
+          if (typeof window.saveLocalState === 'function') window.saveLocalState();
+          if (typeof window.renderAll === 'function') window.renderAll();
+        }
+        resolve(result || { ok: true });
+      } else {
+        resolve({ ok: false, message: 'ไม่สามารถบันทึกข้อมูลได้' });
+      }
+    });
+  }
+
+  function setAdminAccountFilter(mode) {
+    window.adminAccountFilterMode = mode || 'ALL';
+    renderAdminAccountsManager();
+  }
+
+  function handleAdminAccountSearch(val) {
+    window.adminAccountSearchQuery = String(val || '').trim().toLowerCase();
+    renderAdminAccountsManager();
+  }
+
+  function matchesSearch(acc, q) {
+    if (!q) return true;
+    const haystack = [
+      acc.id,
+      acc.firstName,
+      acc.lastName,
+      acc.nickname,
+      acc.email,
+      acc.studentId,
+      acc.major,
+      acc.position,
+      acc.year ? `ปี ${acc.year}` : ''
+    ].join(' ').toLowerCase();
+    return haystack.includes(q);
+  }
+
+  function renderAdminAccountsManager() {
+    const state = window.appState;
+    if (!state) return;
+
+    const users = Array.isArray(state.users) ? state.users : [];
+    const allPending = Array.isArray(state.pendingAccounts) ? state.pendingAccounts : [];
+    const pendingWaiting = allPending.filter(p => p && p.accountStatus === 'PENDING');
+    const pendingRejected = allPending.filter(p => p && p.accountStatus === 'REJECTED');
+
+    const approvedCount = users.filter(u => u && u.accountStatus !== 'SUSPENDED').length;
+    const suspendedCount = users.filter(u => u && u.accountStatus === 'SUSPENDED').length;
+    const adminCount = users.filter(u => u && u.isAdmin).length;
+    const kkuCount = users.filter(u => u && u.authProvider === 'kku').length;
+
+    // 1. Update KPI Stat Counters
+    const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = String(val); };
+    setText('accStatPending', pendingWaiting.length);
+    setText('accStatApproved', approvedCount);
+    setText('accStatKku', kkuCount);
+    setText('accStatAdmin', adminCount);
+    setText('totalImportedUsers', users.length);
+
+    const pendingPillBadge = document.getElementById('accTabPendingCount');
+    if (pendingPillBadge) {
+      pendingPillBadge.textContent = String(pendingWaiting.length);
+      pendingPillBadge.classList.toggle('hidden', pendingWaiting.length === 0);
+    }
+
+    // 2. Update Filter Tab Button Styling
+    const mode = window.adminAccountFilterMode || 'ALL';
+    ['ALL', 'PENDING', 'APPROVED', 'KKU', 'ADMIN', 'SUSPENDED'].forEach(m => {
+      const btn = document.getElementById(`accFilterBtn_${m}`);
+      if (!btn) return;
+      const isActive = m === mode;
+      btn.className = isActive
+        ? 'px-3 py-1.5 rounded-xl text-xs font-bold bg-primary text-primary-foreground shadow-xs transition cursor-pointer flex items-center gap-1.5'
+        : 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-muted/60 hover:bg-muted text-muted-foreground hover:text-foreground transition cursor-pointer flex items-center gap-1.5';
+    });
+
+    const q = (window.adminAccountSearchQuery || '').trim().toLowerCase();
+
+    // 3. Render Pending Approval Section
+    const pendingWrap = document.getElementById('adminPendingAccountsSection');
+    const pendingListEl = document.getElementById('adminPendingAccountsList');
+    const filteredPending = pendingWaiting.filter(p => matchesSearch(p, q));
+    const filteredRejected = pendingRejected.filter(p => matchesSearch(p, q));
+
+    if (pendingWrap && pendingListEl) {
+      const showPendingBlock = (mode === 'PENDING') || (mode === 'ALL' && pendingWaiting.length > 0);
+      pendingWrap.classList.toggle('hidden', !showPendingBlock);
+
+      if (showPendingBlock) {
+        if (filteredPending.length === 0 && (mode !== 'PENDING' || filteredRejected.length === 0)) {
+          pendingListEl.innerHTML = `
+            <div class="text-center py-8 px-4 rounded-2xl bg-muted/20 border border-dashed border-border">
+              <p class="text-xs font-semibold text-muted-foreground">ไม่มีคำขอสร้างบัญชีที่รออนุมัติในขณะนี้</p>
+            </div>`;
+        } else {
+          const pendingHtml = filteredPending.map(p => `
+            <div class="p-3.5 sm:p-4 rounded-2xl bg-amber-500/[0.06] border border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="flex items-start sm:items-center gap-3 min-w-0 flex-1">
+                ${renderAccountAvatar(p, 'w-11 h-11')}
+                <div class="min-w-0 flex-1 space-y-0.5">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <p class="text-sm font-bold text-foreground truncate">${esc(p.nickname)} <span class="font-normal text-muted-foreground">(${esc(p.firstName)} ${esc(p.lastName)})</span></p>
+                    ${renderProviderBadge(p.authProvider)}
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-700 dark:text-amber-300">รออนุมัติ</span>
+                  </div>
+                  <p class="text-xs font-mono text-muted-foreground truncate">${esc(p.email || '-')}</p>
+                  <p class="text-[11px] text-muted-foreground">
+                    ${p.studentId ? `รหัส: <strong class="text-foreground">${esc(p.studentId)}</strong> • ` : ''}${esc(p.position || 'สมาชิกชมรม')} • ${esc(p.major || '-')} ${p.year ? `ปี ${esc(p.year)}` : ''} • ส่งเมื่อ ${formatDateShort(p.requestedAt)}
+                  </p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                <button type="button" onclick="approvePendingAccount('${esc(p.id)}')"
+                  class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-xs transition active:scale-95 cursor-pointer flex items-center gap-1.5">
+                  <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                  <span>อนุมัติ</span>
+                </button>
+                <button type="button" onclick="rejectPendingAccount('${esc(p.id)}')"
+                  class="px-3 py-2 rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 text-xs font-bold transition active:scale-95 cursor-pointer flex items-center gap-1">
+                  <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                  <span>ปฏิเสธ</span>
+                </button>
+              </div>
+            </div>
+          `).join('');
+
+          const rejectedHtml = (mode === 'PENDING' && filteredRejected.length > 0) ? `
+            <div class="pt-3 mt-3 border-t border-border/60 space-y-2">
+              <p class="text-[11px] font-bold text-rose-500 uppercase tracking-wider">คำขอที่ถูกปฏิเสธ (${filteredRejected.length})</p>
+              ${filteredRejected.map(p => `
+                <div class="p-3 rounded-xl bg-rose-500/[0.04] border border-rose-500/20 flex flex-wrap items-center justify-between gap-2">
+                  <div class="min-w-0 flex-1">
+                    <p class="text-xs font-bold text-foreground truncate">${esc(p.nickname)} (${esc(p.firstName)} ${esc(p.lastName)}) • <span class="font-mono font-normal text-muted-foreground">${esc(p.email)}</span></p>
+                    <p class="text-[11px] text-rose-600 dark:text-rose-400 truncate">เหตุผล: ${esc(p.rejectReason || 'ไม่ระบุ')}</p>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="approvePendingAccount('${esc(p.id)}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold cursor-pointer">อนุมัติภายหลัง</button>
+                    <button type="button" onclick="deletePendingAccount('${esc(p.id)}')" class="p-1.5 rounded-lg hover:bg-rose-500/15 text-rose-500 cursor-pointer" title="ลบคำขอ"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          ` : '';
+
+          pendingListEl.innerHTML = pendingHtml + rejectedHtml;
+        }
+      }
+    }
+
+    // 4. Render Active/Registered Accounts Roster
+    const rosterSection = document.getElementById('adminActiveAccountsSection');
+    const rosterEl = document.getElementById('adminMembersRosterList');
+    if (rosterSection) {
+      rosterSection.classList.toggle('hidden', mode === 'PENDING');
+    }
+
+    if (rosterEl && mode !== 'PENDING') {
+      const filteredUsers = users.filter(u => {
+        if (!u) return false;
+        if (mode === 'APPROVED' && u.accountStatus === 'SUSPENDED') return false;
+        if (mode === 'SUSPENDED' && u.accountStatus !== 'SUSPENDED') return false;
+        if (mode === 'ADMIN' && !u.isAdmin) return false;
+        if (mode === 'KKU' && u.authProvider !== 'kku') return false;
+        return matchesSearch(u, q);
+      });
+
+      const countEl = document.getElementById('adminAccountsFilteredCount');
+      if (countEl) countEl.textContent = `${filteredUsers.length} บัญชี`;
+
+      if (filteredUsers.length === 0) {
+        rosterEl.innerHTML = `
+          <div class="text-center py-10 px-4 rounded-2xl bg-muted/20 border border-dashed border-border">
+            <p class="text-xs font-semibold text-muted-foreground">ไม่พบบัญชีผู้ใช้ที่ตรงกับเงื่อนไข</p>
+          </div>`;
+      } else {
+        rosterEl.innerHTML = filteredUsers.map(u => {
+          const isSuspended = u.accountStatus === 'SUSPENDED';
+          return `
+            <div class="p-3 sm:p-3.5 rounded-2xl ${isSuspended ? 'bg-rose-500/[0.04] border-rose-500/25 opacity-85' : 'bg-muted/25 border-border hover:border-primary/30'} border flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition">
+              <div class="flex items-center gap-3 min-w-0 flex-1 cursor-pointer" onclick="openMemberProfilePopup('${esc(u.id)}')" title="คลิกดูรายละเอียด ${esc(u.nickname)}">
+                ${renderAccountAvatar(u, 'w-10 h-10')}
+                <div class="min-w-0 flex-1 space-y-0.5">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="text-xs sm:text-sm font-bold text-foreground truncate hover:underline">${esc(u.nickname)} <span class="font-normal text-muted-foreground">(${esc(u.firstName)} ${esc(u.lastName)})</span></span>
+                    <span class="text-[10px] font-mono px-1.5 py-0.5 rounded-md bg-muted text-muted-foreground font-semibold">${esc(u.id)}</span>
+                    ${renderProviderBadge(u.authProvider)}
+                    ${u.isAdmin ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border border-indigo-500/30"><i data-lucide="shield" class="w-2.5 h-2.5"></i> ADMIN</span>` : ''}
+                    ${isSuspended ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-600 dark:text-rose-400">ถูกระงับ</span>` : ''}
+                  </div>
+                  <p class="text-[11px] text-muted-foreground truncate">
+                    ${u.email ? `<span class="font-mono text-foreground/80">${esc(u.email)}</span> • ` : ''}${u.studentId ? `รหัส ${esc(u.studentId)} • ` : ''}${esc(u.position || 'สมาชิกชมรม')} • ${esc(u.major || '-')} ${u.year ? `ปี ${esc(u.year)}` : ''}
+                  </p>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
+                <button type="button" onclick="openEditAccountModal('${esc(u.id)}')" title="แก้ไขข้อมูล / ฝ่าย / รหัสผ่าน"
+                  class="px-2.5 py-1.5 rounded-xl border border-border bg-card hover:bg-muted text-foreground text-[11px] font-semibold transition cursor-pointer flex items-center gap-1">
+                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                  <span>แก้ไข</span>
+                </button>
+                <button type="button" onclick="toggleUserAdminRole('${esc(u.id)}')" title="${u.isAdmin ? 'ถอดสิทธิ์ Admin' : 'แต่งตั้งเป็น Admin'}"
+                  class="p-1.5 rounded-xl border ${u.isAdmin ? 'border-indigo-500/40 bg-indigo-500/15 text-indigo-600 dark:text-indigo-400' : 'border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground'} transition cursor-pointer">
+                  <i data-lucide="shield" class="w-3.5 h-3.5"></i>
+                </button>
+                <button type="button" onclick="toggleUserSuspendStatus('${esc(u.id)}')" title="${isSuspended ? 'เปิดใช้งานบัญชีอีกครั้ง' : 'ระงับการใช้งานชั่วคราว'}"
+                  class="p-1.5 rounded-xl border ${isSuspended ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-600' : 'border-border bg-card hover:bg-amber-500/10 text-muted-foreground hover:text-amber-600'} transition cursor-pointer">
+                  <i data-lucide="${isSuspended ? 'check-circle-2' : 'ban'}" class="w-3.5 h-3.5"></i>
+                </button>
+                <button type="button" onclick="deleteUserAccount('${esc(u.id)}')" title="ลบบัญชีผู้ใช้ถาวร"
+                  class="p-1.5 rounded-xl border border-border bg-card hover:bg-rose-500/10 hover:border-rose-500/30 text-muted-foreground hover:text-rose-600 transition cursor-pointer">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    if (window.lucide && typeof window.lucide.createIcons === 'function') {
+      window.lucide.createIcons();
+    }
+  }
+
+  // --- Admin Actions ---
+  async function approvePendingAccount(requestId) {
+    const res = await emitAccountAction('admin:approveAccount', { requestId });
+    if (res && res.ok) {
+      if (typeof window.showToast === 'function') {
+        window.showToast(`อนุมัติบัญชี "${res.user?.nickname || res.user?.firstName || ''}" เรียบร้อยแล้ว (${res.user?.id || ''})`, 'success');
+      }
+      renderAdminAccountsManager();
+    } else if (typeof window.showToast === 'function') {
+      window.showToast(res?.message || 'ไม่สามารถอนุมัติบัญชีได้', 'error');
+    }
+  }
+
+  async function rejectPendingAccount(requestId) {
+    let reason = '';
+    if (typeof window.showPromptDialog === 'function') {
+      const input = await window.showPromptDialog({
+        title: 'ปฏิเสธคำขอสร้างบัญชี',
+        message: 'ระบุเหตุผลในการไม่อนุมัติคำขอนี้ (เว้นว่างได้):',
+        placeholder: 'เช่น ข้อมูลไม่ครบถ้วน หรือไม่ใช่สมาชิกชมรม',
+        confirmText: 'ยืนยันปฏิเสธ',
+        icon: 'user-x'
+      });
+      if (input === null) return;
+      reason = String(input || '').trim();
+    }
+    const res = await emitAccountAction('admin:rejectAccount', { requestId, reason });
+    if (res && res.ok) {
+      if (typeof window.showToast === 'function') {
+        window.showToast('ปฏิเสธคำขอสร้างบัญชีแล้ว', 'info');
+      }
+      renderAdminAccountsManager();
+    }
+  }
+
+  async function deletePendingAccount(requestId) {
+    const res = await emitAccountAction('admin:deletePendingAccount', { requestId });
+    if (res && res.ok) {
+      if (typeof window.showToast === 'function') window.showToast('ลบรายการคำขอเรียบร้อยแล้ว', 'info');
+      renderAdminAccountsManager();
+    }
+  }
+
+  function openEditAccountModal(userId) {
+    const user = (window.appState?.users || []).find(u => u && u.id === userId);
+    if (!user) return;
+
+    const modal = document.getElementById('adminEditAccountModal');
+    if (!modal) return;
+
+    const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
+    setVal('editAccUserId', user.id);
+    setVal('editAccEmail', user.email || '');
+    setVal('editAccFirstName', user.firstName || '');
+    setVal('editAccLastName', user.lastName || '');
+    setVal('editAccNickname', user.nickname || '');
+    setVal('editAccStudentId', user.studentId || '');
+    setVal('editAccYear', user.year || '1');
+    setVal('editAccMajor', user.major || '');
+    setVal('editAccPosition', user.position || 'สมาชิกชมรม');
+    setVal('editAccNewPassword', '');
+    setVal('editAccStatus', user.accountStatus || 'APPROVED');
+
+    const adminCb = document.getElementById('editAccIsAdmin');
+    if (adminCb) adminCb.checked = Boolean(user.isAdmin);
+
+    const codeLabel = document.getElementById('editAccCodeBadge');
+    if (codeLabel) codeLabel.textContent = user.id;
+
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    if (window.lucide && typeof window.lucide.createIcons === 'function') {
+      window.lucide.createIcons();
+    }
+  }
+
+  function closeEditAccountModal() {
+    const modal = document.getElementById('adminEditAccountModal');
+    if (!modal) return;
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+  }
+
+  async function saveEditAccountModal(e) {
+    if (e && e.preventDefault) e.preventDefault();
+    const userId = document.getElementById('editAccUserId')?.value;
+    if (!userId) return;
+
+    const payload = {
+      userId,
+      email: document.getElementById('editAccEmail')?.value || '',
+      firstName: document.getElementById('editAccFirstName')?.value || '',
+      lastName: document.getElementById('editAccLastName')?.value || '',
+      nickname: document.getElementById('editAccNickname')?.value || '',
+      studentId: document.getElementById('editAccStudentId')?.value || '',
+      year: document.getElementById('editAccYear')?.value || '',
+      major: document.getElementById('editAccMajor')?.value || '',
+      position: document.getElementById('editAccPosition')?.value || 'สมาชิกชมรม',
+      accountStatus: document.getElementById('editAccStatus')?.value || 'APPROVED',
+      isAdmin: Boolean(document.getElementById('editAccIsAdmin')?.checked)
+    };
+
+    const newPass = (document.getElementById('editAccNewPassword')?.value || '').trim();
+    if (newPass) payload.password = newPass;
+
+    const res = await emitAccountAction('admin:updateAccount', payload);
+    if (res && res.ok) {
+      closeEditAccountModal();
+      if (typeof window.showToast === 'function') window.showToast('บันทึกข้อมูลบัญชีผู้ใช้สำเร็จ!', 'success');
+      renderAdminAccountsManager();
+    } else if (typeof window.showToast === 'function') {
+      window.showToast(res?.message || 'ไม่สามารถบันทึกการแก้ไขได้', 'error');
+    }
+  }
+
+  async function toggleUserAdminRole(userId) {
+    const user = (window.appState?.users || []).find(u => u && u.id === userId);
+    if (!user) return;
+    const nextAdmin = !user.isAdmin;
+    const res = await emitAccountAction('admin:toggleAdminRole', { userId, isAdmin: nextAdmin });
+    if (res && res.ok) {
+      if (typeof window.showToast === 'function') {
+        window.showToast(
+          nextAdmin ? `แต่งตั้ง "${user.nickname}" เป็นผู้ดูแลระบบ (ADMIN) แล้ว` : `ถอดสิทธิ์ Admin ของ "${user.nickname}" แล้ว`,
+          'success'
+        );
+      }
+      renderAdminAccountsManager();
+    }
+  }
+
+  async function toggleUserSuspendStatus(userId) {
+    const user = (window.appState?.users || []).find(u => u && u.id === userId);
+    if (!user) return;
+    const nextStatus = user.accountStatus === 'SUSPENDED' ? 'APPROVED' : 'SUSPENDED';
+    const res = await emitAccountAction('admin:toggleAccountStatus', { userId, accountStatus: nextStatus });
+    if (res && res.ok) {
+      if (typeof window.showToast === 'function') {
+        window.showToast(
+          nextStatus === 'SUSPENDED' ? `ระงับการใช้งานบัญชี "${user.nickname}" ชั่วคราวแล้ว` : `เปิดใช้งานบัญชี "${user.nickname}" อีกครั้งแล้ว`,
+          nextStatus === 'SUSPENDED' ? 'warning' : 'success'
+        );
+      }
+      renderAdminAccountsManager();
+    }
+  }
+
+  async function deleteUserAccount(userId) {
+    const user = (window.appState?.users || []).find(u => u && u.id === userId);
+    if (!user) return;
+    const msg = `ยืนยันการลบบัญชี "${user.nickname} (${user.firstName} ${user.lastName})" ออกจากระบบถาวรหรือไม่?`;
+    let confirmed = false;
+    if (typeof window.showConfirmDialog === 'function') {
+      confirmed = await window.showConfirmDialog({
+        title: 'ยืนยันการลบบัญชีผู้ใช้',
+        message: msg,
+        confirmText: 'ลบบัญชีถาวร',
+        type: 'danger'
+      });
+    } else {
+      confirmed = window.confirm(msg);
+    }
+    if (!confirmed) return;
+
+    const res = await emitAccountAction('admin:deleteAccount', { userId });
+    if (res && res.ok) {
+      if (typeof window.showToast === 'function') window.showToast(`ลบบัญชี "${user.nickname}" เรียบร้อยแล้ว`, 'info');
+      renderAdminAccountsManager();
+    }
+  }
+
+  // --- Expose Globals ---
+  window.renderAdminAccountsManager = renderAdminAccountsManager;
+  window.setAdminAccountFilter = setAdminAccountFilter;
+  window.handleAdminAccountSearch = handleAdminAccountSearch;
+  window.approvePendingAccount = approvePendingAccount;
+  window.rejectPendingAccount = rejectPendingAccount;
+  window.deletePendingAccount = deletePendingAccount;
+  window.openEditAccountModal = openEditAccountModal;
+  window.closeEditAccountModal = closeEditAccountModal;
+  window.saveEditAccountModal = saveEditAccountModal;
+  window.toggleUserAdminRole = toggleUserAdminRole;
+  window.toggleUserSuspendStatus = toggleUserSuspendStatus;
+  window.deleteUserAccount = deleteUserAccount;
+})();

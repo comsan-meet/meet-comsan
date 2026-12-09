@@ -1072,26 +1072,9 @@ function renderAll() {
         `).join('');
     }
 
-    // Members Roster list in aTab_MEMBERS
-    const rosterEl = document.getElementById('adminMembersRosterList');
-    if (rosterEl) {
-      const users = state.users || [];
-      rosterEl.innerHTML = users.length === 0
-        ? `<p class="text-xs text-muted-foreground text-center py-8">ยังไม่มีรายชื่อสมาชิกในระบบ</p>`
-        : users.map(u => `
-          <div class="p-2.5 rounded-xl bg-muted/30 border border-border flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2.5 min-w-0 cursor-pointer hover:opacity-80 transition" onclick="openMemberProfilePopup('${u.id}')" title="คลิกดูข้อมูล ${u.nickname}">
-              ${typeof window.getAvatarImageHtml === 'function' ? window.getAvatarImageHtml(u, 'w-8 h-8 rounded-full shrink-0') : `<div class="w-8 h-8 rounded-full bg-primary/10 text-primary font-bold text-xs flex items-center justify-center shrink-0">${(u.nickname || u.firstName || 'U')[0]}</div>`}
-              <div class="min-w-0 truncate">
-                <p class="text-xs font-bold text-foreground truncate hover:underline">${u.id} • ${u.nickname} <span class="font-normal text-muted-foreground">(${u.firstName} ${u.lastName})</span></p>
-                <p class="text-[10px] text-muted-foreground truncate">${u.position || 'สมาชิก'} | ${u.major || 'สาขา -'} ปี ${u.year || '-'}</p>
-              </div>
-            </div>
-            <span class="text-[10px] px-2 py-0.5 rounded-full font-semibold shrink-0 ${u.checkedIn ? 'bg-emerald-500/15 text-emerald-600' : 'bg-muted text-muted-foreground'}">
-              ${u.checkedIn ? (u.isLate ? 'มาสาย' : 'เช็คชื่อแล้ว') : (u.isLeave ? 'ลา' : 'ยังไม่มา')}
-            </span>
-          </div>
-        `).join('');
+    // Account Management section in aTab_MEMBERS
+    if (typeof window.renderAdminAccountsManager === 'function') {
+      window.renderAdminAccountsManager();
     }
 
     // Render Admin Summary Section if available
@@ -1656,6 +1639,12 @@ function updateAdminSidebarBadges(state) {
     ? state.motions.filter(m => m && m.isOpen).length
     : 0;
   setBadge('aBadge_VOTING', openMotions);
+
+  // 5. จัดการบัญชีผู้ใช้ (MEMBERS): Count pending self-registered accounts waiting for approval
+  const pendingAccCount = Array.isArray(state.pendingAccounts)
+    ? state.pendingAccounts.filter(p => p && p.accountStatus === 'PENDING').length
+    : 0;
+  setBadge('aBadge_MEMBERS', pendingAccCount);
 }
 window.updateAdminSidebarBadges = updateAdminSidebarBadges;
 

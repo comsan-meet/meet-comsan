@@ -130,8 +130,8 @@ function updateSidebarVisibility() {
   const isUserLogged = Boolean(window.isUserAuthenticated) && Boolean(window.currentUserId);
   const isAuthenticated = isAdminLogged || isUserLogged;
 
-  // 1. Maintenance Mode: Only Admin is permitted to enter
-  if (!isAdminLogged) {
+  // 1. Not authenticated -> redirect to /auth
+  if (!isAuthenticated) {
     const searchParams = window.location.search || '';
     window.location.replace('/auth' + searchParams);
     return;
@@ -325,7 +325,7 @@ function updateDesktopHeader() {
       PROJECTS: ['โครงการของชมรม', 'จัดการและติดตามความคืบหน้าโครงการ เล่มโครงการ งบประมาณ และผู้เกี่ยวข้อง'],
       FILES: ['จัดการเอกสาร', 'อัปโหลดเอกสารประกอบการประชุมสำหรับสมาชิก'],
       STREAM: ['ตั้งค่าถ่ายทอดสด', 'จัดการลิงก์สัญญาณภาพสดและห้องประชุมออนไลน์'],
-      MEMBERS: ['จัดการสมาชิก', `นำเข้าและจัดการรายชื่อสมาชิกในองค์กร (${totalMembers} คน)`],
+      MEMBERS: ['จัดการบัญชีผู้ใช้', `อนุมัติคำขอสร้างบัญชี แก้ไขข้อมูล และจัดการสิทธิ์สมาชิก (${totalMembers} บัญชี)`],
       NOTES: ['โน้ตสรุปสมาชิก', 'ตรวจสอบบันทึกการประชุมที่สมาชิกส่งเข้ามา'],
       RANDOM: ['วงล้อสุ่มชื่อ', 'สุ่มชื่อสมาชิกในที่ประชุมพร้อมเอฟเฟกต์เสียง'],
       SUMMARY: ['ประวัติและสรุปผล', 'รายงานผลการประชุมและส่งออกข้อมูล'],
@@ -896,6 +896,14 @@ function handleUserLoginFromPopup(e) {
     return;
   }
 
+  if (found.accountStatus === 'SUSPENDED') {
+    if (err) {
+      err.textContent = 'บัญชีนี้ถูกระงับการใช้งานชั่วคราว กรุณาติดต่อผู้ดูแลระบบ';
+      err.classList.remove('hidden');
+    }
+    return;
+  }
+
   if (typeof window.setSessionUser === 'function') window.setSessionUser(found.id, true);
   else {
     window.currentUserId = found.id;
@@ -1398,6 +1406,10 @@ function actuallySwitchAdminTab(tab, updateUrl = true) {
 
   if (tab === 'RANDOM') {
     if (typeof window.rebuildRandomMemberPool === 'function') window.rebuildRandomMemberPool();
+  }
+
+  if (tab === 'MEMBERS') {
+    if (typeof window.renderAdminAccountsManager === 'function') window.renderAdminAccountsManager();
   }
 
   if (tab === 'SETTINGS') {

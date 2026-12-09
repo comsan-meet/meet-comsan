@@ -1,10 +1,25 @@
 /**
- * COMSAN Meeting System - Authentication Controller (/auth)
- * Maintenance Mode: Exclusively for ADMIN access during system upgrades
+ * COMSAN Meeting System - Unified Authentication & Account Controller (/auth)
+ * Supports:
+ * - KKU Account Login via Supabase Google OAuth (@kkumail.com / @kku.ac.th -> KKU SSO)
+ * - Self-Service Email/Password Account Creation & Login
+ * - Mandatory Admin Pending Approval Workflow with Live Auto-Redirect on Approval
+ * - Admin Passcode / Org Account Login
  */
 
-(function() {
+(function () {
   'use strict';
+
+  const ALLOWED_KKU_DOMAINS = ['kkumail.com', 'kku.ac.th'];
+  const PENDING_EMAIL_KEY = 'comsan_pending_approval_email';
+  const TABLE_NAME = (window.COMSAN_SUPABASE_CONFIG && window.COMSAN_SUPABASE_CONFIG.tableName) || 'comsan_meeting_state';
+  const CHANNEL_NAME = (window.COMSAN_SUPABASE_CONFIG && window.COMSAN_SUPABASE_CONFIG.channelName) || 'comsan-meeting-room';
+
+  let _supabaseClient = null;
+  let _kkuOnboardingDraft = null;
+  let _lastRejectedAccount = null;
+  let _pendingPollTimer = null;
+  let _currentPanel = 'LOGIN';
 
   // --- Theme Management ---
   function initTheme() {
@@ -12,22 +27,14 @@
       const savedTheme = localStorage.getItem('comsan_theme');
       const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
       const isDark = savedTheme ? (savedTheme === 'dark') : prefersDark;
-      if (isDark) {
-        document.documentElement.classList.add('dark');
-      } else {
-        document.documentElement.classList.remove('dark');
-      }
+      document.documentElement.classList.toggle('dark', isDark);
       updateThemeToggleIcons(isDark);
-    } catch (e) {
-      console.warn('Theme init warning:', e);
-    }
+    } catch (e) {}
   }
 
   function toggleTheme() {
     const isDark = document.documentElement.classList.toggle('dark');
-    try {
-      localStorage.setItem('comsan_theme', isDark ? 'dark' : 'light');
-    } catch (e) {}
+    try { localStorage.setItem('comsan_theme', isDark ? 'dark' : 'light'); } catch (e) {}
     updateThemeToggleIcons(isDark);
   }
 
@@ -35,209 +42,891 @@
     const sunIcon = document.getElementById('themeSunIcon');
     const moonIcon = document.getElementById('themeMoonIcon');
     if (sunIcon && moonIcon) {
-      if (isDark) {
-        sunIcon.classList.remove('hidden');
-        moonIcon.classList.add('hidden');
-      } else {
-        sunIcon.classList.add('hidden');
-        moonIcon.classList.remove('hidden');
-      }
+      sunIcon.classList.toggle('hidden', !isDark);
+      moonIcon.classList.toggle('hidden', isDark);
     }
   }
 
-  // --- Query Params & Redirect Helpers ---
-  function getRedirectTarget() {
+  // --- Helpers ---
+  function isAllowedKkuEmail(email) {
+    if (!email || typeof email !== 'string') return false;
+    const parts = email.trim().toLowerCase().split('@');
+    return parts.length === 2 && ALLOWED_KKU_DOMAINS.includes(parts[1]);
+  }
+
+  function getSupabaseClient() {
+    if (_supabaseClient) return _supabaseClient;
+    const cfg = window.COMSAN_SUPABASE_CONFIG;
+    if (cfg && cfg.url && cfg.anonKey && window.supabase && typeof window.supabase.createClient === 'function') {
+      _supabaseClient = window.supabase.createClient(cfg.url, cfg.anonKey, {
+        auth: {
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: true
+        }
+      });
+      return _supabaseClient;
+    }
+    return null;
+  }
+
+  function getRedirectTarget(defaultPath) {
     const params = new URLSearchParams(window.location.search);
     const redirect = params.get('redirect');
     const checkin = params.get('checkin');
-    if (checkin) {
-      return `/?checkin=${encodeURIComponent(checkin)}`;
-    }
-    if (redirect && redirect.startsWith('/') && redirect !== '/auth') {
-      return redirect;
-    }
-    return '/';
+    if (checkin) return `/home?checkin=${encodeURIComponent(checkin)}`;
+    if (redirect && redirect.startsWith('/') && redirect !== '/auth') return redirect;
+    return defaultPath || '/home';
   }
 
-  // --- Guard: Check if already authenticated as ADMIN ---
-  function checkExistingSession() {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('force') === 'true') {
-      return;
-    }
-    const adminAuth = localStorage.getItem('comsan_admin_auth') === 'true';
+  function splitDisplayName(fullName) {
+    const clean = String(fullName || '').trim().replace(/\s+/g, ' ');
+    if (!clean) return { firstName: '', lastName: '' };
+    const parts = clean.split(' ');
+    if (parts.length === 1) return { firstName: parts[0], lastName: '' };
+    return { firstName: parts[0], lastName: parts.slice(1).join(' ') };
+  }
 
-    // In maintenance mode: ONLY ADMIN is permitted to pass
-    if (adminAuth) {
-      window.location.replace(getRedirectTarget());
-    } else {
-      // Clear any non-admin member sessions during maintenance
-      localStorage.removeItem('comsan_user_auth');
-      localStorage.removeItem('comsan_user_id');
-      localStorage.removeItem('comsan_role');
+  function formatThaiDateTime(isoStr) {
+    if (!isoStr) return '-';
+    try {
+      const d = new Date(isoStr);
+      if (isNaN(d.getTime())) return '-';
+      return d.toLocaleString('th-TH', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    } catch (e) {
+      return '-';
     }
   }
 
-  // --- Password Visibility Toggle ---
+  function refreshIcons() {
+    if (window.lucide && typeof window.lucide.createIcons === 'function') {
+      window.lucide.createIcons();
+    }
+  }
+
   function togglePasswordVisibility(inputId, btnEl) {
     const input = document.getElementById(inputId);
     if (!input) return;
     const isPass = input.type === 'password';
     input.type = isPass ? 'text' : 'password';
-    const icon = btnEl ? btnEl.querySelector('[data-lucide]') : null;
+    const icon = btnEl ? btnEl.querySelector('[data-lucide], svg') : null;
     if (icon) {
       icon.setAttribute('data-lucide', isPass ? 'eye-off' : 'eye');
-      if (window.lucide && typeof window.lucide.createIcons === 'function') {
-        window.lucide.createIcons();
+      refreshIcons();
+    }
+  }
+
+  function showBoxError(containerId, textId, msg) {
+    const box = document.getElementById(containerId);
+    const textEl = document.getElementById(textId);
+    if (textEl) textEl.textContent = msg;
+    else if (box) box.textContent = msg;
+    if (box) box.classList.remove('hidden');
+    refreshIcons();
+  }
+
+  function hideAllErrors() {
+    ['memberLoginError', 'userRegisterError', 'kkuOnboardingError', 'adminDirectLoginError'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('hidden');
+    });
+  }
+
+  // --- Cloud State Sync on /auth ---
+  async function fetchCloudState() {
+    const client = getSupabaseClient();
+    if (!client) return window.appState || {};
+    try {
+      const { data, error } = await client
+        .from(TABLE_NAME)
+        .select('state, updated_at')
+        .eq('id', 'current')
+        .maybeSingle();
+      if (!error && data && data.state) {
+        if (typeof window.normalizeState === 'function') {
+          window.appState = window.normalizeState(data.state);
+        } else {
+          window.appState = data.state;
+        }
+        try {
+          localStorage.setItem('COMSAN_HYBRID_STATE_V5', JSON.stringify(window.appState));
+        } catch (e) {}
+      }
+    } catch (e) {
+      console.warn('Cloud state fetch warning:', e);
+    }
+    return window.appState || {};
+  }
+
+  async function saveCloudStateAndBroadcast(state) {
+    const client = getSupabaseClient();
+    try {
+      localStorage.setItem('COMSAN_HYBRID_STATE_V5', JSON.stringify(state));
+    } catch (e) {}
+    if (!client) return false;
+    try {
+      const { error } = await client
+        .from(TABLE_NAME)
+        .upsert({
+          id: 'current',
+          state,
+          updated_at: new Date().toISOString()
+        });
+      if (error) {
+        console.error('Supabase upsert error:', error);
+        return false;
+      }
+      // Best-effort realtime broadcast so Admin sees new pending request immediately
+      try {
+        const ch = client.channel(CHANNEL_NAME);
+        ch.subscribe((status) => {
+          if (status === 'SUBSCRIBED') {
+            ch.send({ type: 'broadcast', event: 'state:update', payload: state })
+              .finally(() => { setTimeout(() => client.removeChannel(ch), 500); });
+          }
+        });
+      } catch (e) {}
+      return true;
+    } catch (e) {
+      console.error('Cloud save failed:', e);
+      return false;
+    }
+  }
+
+  // --- Panel Navigation ---
+  // Panels: 'LOGIN' | 'REGISTER' | 'KKU_ONBOARDING' | 'PENDING' | 'REJECTED' | 'SUSPENDED' | 'ADMIN'
+  function switchAuthPanel(panel, data) {
+    _currentPanel = panel;
+    hideAllErrors();
+
+    const panels = {
+      LOGIN: document.getElementById('authPanelLogin'),
+      REGISTER: document.getElementById('authPanelRegister'),
+      KKU_ONBOARDING: document.getElementById('authPanelKkuOnboarding'),
+      PENDING: document.getElementById('authPanelPending'),
+      REJECTED: document.getElementById('authPanelRejected'),
+      SUSPENDED: document.getElementById('authPanelSuspended'),
+      ADMIN: document.getElementById('authPanelAdmin')
+    };
+
+    Object.entries(panels).forEach(([key, el]) => {
+      if (!el) return;
+      el.classList.toggle('hidden', key !== panel);
+    });
+
+    const tabBar = document.getElementById('authMainTabBar');
+    if (tabBar) {
+      tabBar.classList.toggle('hidden', panel !== 'LOGIN' && panel !== 'REGISTER');
+    }
+
+    const tabLogin = document.getElementById('authTabBtn_LOGIN');
+    const tabRegister = document.getElementById('authTabBtn_REGISTER');
+    if (tabLogin && tabRegister) {
+      const activeCls = 'flex-1 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm';
+      const inactiveCls = 'flex-1 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200';
+      tabLogin.className = panel === 'LOGIN' ? activeCls : inactiveCls;
+      tabRegister.className = panel === 'REGISTER' ? activeCls : inactiveCls;
+    }
+
+    const topAdminText = document.getElementById('btnTopAdminToggleText');
+    if (topAdminText) {
+      topAdminText.textContent = panel === 'ADMIN' ? 'กลับหน้าสมาชิก' : 'เข้าสู่ระบบผู้ดูแลระบบ';
+    }
+
+    if (panel !== 'PENDING') {
+      stopPendingStatusPolling();
+    }
+
+    if (panel === 'KKU_ONBOARDING' && data) {
+      _kkuOnboardingDraft = data;
+      const emailEl = document.getElementById('kkuOnboardEmailBadge');
+      const avatarEl = document.getElementById('kkuOnboardAvatar');
+      if (emailEl) emailEl.textContent = data.email || '';
+      if (avatarEl) {
+        if (data.avatarUrl) {
+          avatarEl.innerHTML = `<img src="${data.avatarUrl}" alt="KKU Avatar" class="w-full h-full object-cover rounded-full" referrerpolicy="no-referrer" />`;
+        } else {
+          avatarEl.textContent = (data.firstName || data.email || 'K').charAt(0).toUpperCase();
+        }
+      }
+      const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
+      setVal('kkuOnboardFirstName', data.firstName);
+      setVal('kkuOnboardLastName', data.lastName);
+      setVal('kkuOnboardNickname', data.nickname);
+      setVal('kkuOnboardStudentId', data.studentId);
+      setVal('kkuOnboardYear', data.year || '1');
+      setVal('kkuOnboardMajor', data.major);
+      setVal('kkuOnboardPosition', data.position || 'สมาชิกชมรม');
+    } else if (panel === 'PENDING' && data) {
+      const setText = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v || '-'; };
+      setText('pendingAccountName', `${data.firstName || ''} ${data.lastName || ''} (${data.nickname || '-'})`.trim());
+      setText('pendingAccountEmail', data.email);
+      setText('pendingAccountProvider', data.authProvider === 'kku' ? 'KKU Account' : 'บัญชีอีเมล');
+      setText('pendingAccountTime', formatThaiDateTime(data.requestedAt));
+      if (data.email) {
+        try { sessionStorage.setItem(PENDING_EMAIL_KEY, String(data.email).trim().toLowerCase()); } catch (e) {}
+      }
+      startPendingStatusPolling();
+    } else if (panel === 'REJECTED' && data) {
+      _lastRejectedAccount = data;
+      const emailEl = document.getElementById('rejectedAccountEmail');
+      const reasonEl = document.getElementById('rejectedAccountReason');
+      if (emailEl) emailEl.textContent = data.email || '-';
+      if (reasonEl) reasonEl.textContent = data.rejectReason || 'ผู้ดูแลระบบยังไม่ได้อนุมัติคำขอในขณะนี้ กรุณาตรวจสอบข้อมูลแล้วส่งคำขอใหม่อีกครั้ง';
+    } else if (panel === 'SUSPENDED' && data) {
+      const emailEl = document.getElementById('suspendedAccountEmail');
+      if (emailEl) emailEl.textContent = data.email || data.nickname || '-';
+    } else if (panel === 'ADMIN') {
+      const passEl = document.getElementById('adminDirectPass');
+      if (passEl) setTimeout(() => passEl.focus(), 60);
+    }
+
+    refreshIcons();
+  }
+
+  function toggleAdminAuthPanel() {
+    if (_currentPanel === 'ADMIN') switchAuthPanel('LOGIN');
+    else switchAuthPanel('ADMIN');
+  }
+
+  // --- Complete Approved Login & Redirect to App ---
+  function finishApprovedLogin(user, options = {}) {
+    if (!user) return;
+    if (user.accountStatus === 'SUSPENDED') {
+      switchAuthPanel('SUSPENDED', user);
+      return;
+    }
+
+    try { sessionStorage.removeItem(PENDING_EMAIL_KEY); } catch (e) {}
+    stopPendingStatusPolling();
+
+    localStorage.setItem('comsan_user_id', user.id);
+    localStorage.setItem('comsan_user_auth', 'true');
+    if (user.isAdmin) {
+      localStorage.setItem('comsan_admin_auth', 'true');
+    } else {
+      localStorage.removeItem('comsan_admin_auth');
+    }
+
+    const role = (options.preferAdmin && user.isAdmin) ? 'ADMIN' : 'USER';
+    localStorage.setItem('comsan_role', role);
+
+    const dest = getRedirectTarget(role === 'ADMIN' ? '/dashboard' : '/home');
+    window.location.replace(dest);
+  }
+
+  // --- Guard: Check existing authenticated session ---
+  function checkExistingSession() {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('force') === 'true') return false;
+    // Do not auto-redirect while processing OAuth callback
+    if (window.location.hash.includes('access_token=') || params.has('code')) return false;
+
+    const adminAuth = localStorage.getItem('comsan_admin_auth') === 'true';
+    const userAuth = localStorage.getItem('comsan_user_auth') === 'true' && Boolean(localStorage.getItem('comsan_user_id'));
+    if (adminAuth || userAuth) {
+      const role = localStorage.getItem('comsan_role') || (adminAuth ? 'ADMIN' : 'USER');
+      window.location.replace(getRedirectTarget(role === 'ADMIN' ? '/dashboard' : '/home'));
+      return true;
+    }
+    return false;
+  }
+
+  // --- KKU Account Login (Google OAuth -> @kkumail.com -> KKU SSO) ---
+  async function handleKkuAccountLogin() {
+    hideAllErrors();
+    const client = getSupabaseClient();
+    const btn = document.getElementById('btnKkuAccountLogin');
+
+    if (!client || !client.auth) {
+      showBoxError('memberLoginError', 'memberLoginErrorText', 'ไม่สามารถเชื่อมต่อระบบยืนยันตัวตน Supabase ได้ กรุณาลองใหม่อีกครั้ง');
+      return;
+    }
+
+    if (btn) {
+      btn.disabled = true;
+      btn.classList.add('opacity-75', 'pointer-events-none');
+    }
+
+    try {
+      const redirectUrl = `${window.location.origin}/auth`;
+      const { error } = await client.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: redirectUrl,
+          queryParams: {
+            hd: 'kkumail.com',
+            prompt: 'select_account'
+          }
+        }
+      });
+      if (error) throw error;
+    } catch (err) {
+      console.error('KKU Account OAuth error:', err);
+      const msg = String(err?.message || '');
+      if (msg.toLowerCase().includes('provider is not enabled') || msg.toLowerCase().includes('unsupported provider')) {
+        showBoxError(
+          'memberLoginError',
+          'memberLoginErrorText',
+          'ยังไม่ได้เปิดใช้งาน Google Provider ใน Supabase Dashboard (Authentication → Providers → Google) กรุณาเปิดใช้งานก่อนใช้ปุ่ม KKU Account'
+        );
+      } else {
+        showBoxError('memberLoginError', 'memberLoginErrorText', `ไม่สามารถเชื่อมต่อ KKU Account ได้: ${msg || 'กรุณาลองใหม่อีกครั้ง'}`);
+      }
+      if (btn) {
+        btn.disabled = false;
+        btn.classList.remove('opacity-75', 'pointer-events-none');
       }
     }
   }
 
-  // --- Login Error Helpers ---
-  function showAdminError(msg) {
-    const errEl = document.getElementById('adminDirectLoginError');
-    const errText = document.getElementById('adminDirectLoginErrorText');
-    if (errText) errText.textContent = msg;
-    else if (errEl) errEl.textContent = msg;
-    if (errEl) errEl.classList.remove('hidden');
+  // --- Process KKU OAuth Callback Session ---
+  async function processOAuthSession(session) {
+    if (!session || !session.user) return;
+    const supaUser = session.user;
+    const email = String(supaUser.email || '').trim().toLowerCase();
+    const meta = supaUser.user_metadata || {};
+    const provider = supaUser.app_metadata?.provider || '';
+
+    // Enforce KKU domains for Google OAuth
+    if (provider === 'google' && !isAllowedKkuEmail(email)) {
+      const client = getSupabaseClient();
+      if (client && client.auth) {
+        try { await client.auth.signOut(); } catch (e) {}
+      }
+      switchAuthPanel('LOGIN');
+      showBoxError(
+        'memberLoginError',
+        'memberLoginErrorText',
+        `อีเมล "${email}" ไม่ใช่บัญชี KKU Account กรุณาใช้บัญชี @kkumail.com หรือ @kku.ac.th เท่านั้น`
+      );
+      return;
+    }
+
+    const state = await fetchCloudState();
+    const users = Array.isArray(state.users) ? state.users : [];
+    const pendingList = Array.isArray(state.pendingAccounts) ? state.pendingAccounts : [];
+
+    // 1. Approved / existing account
+    const existingUser = users.find(u =>
+      u && (
+        (u.email && String(u.email).trim().toLowerCase() === email) ||
+        (u.authUid && u.authUid === supaUser.id)
+      )
+    );
+    if (existingUser) {
+      if (existingUser.accountStatus === 'SUSPENDED') {
+        switchAuthPanel('SUSPENDED', existingUser);
+        return;
+      }
+      if ((!existingUser.avatarUrl && (meta.avatar_url || meta.picture)) || !existingUser.authUid) {
+        existingUser.avatarUrl = existingUser.avatarUrl || meta.avatar_url || meta.picture || '';
+        existingUser.authUid = existingUser.authUid || supaUser.id;
+        existingUser.authProvider = existingUser.authProvider === 'legacy' ? 'kku' : existingUser.authProvider;
+        existingUser.accountUpdatedAt = Date.now();
+        await saveCloudStateAndBroadcast(state);
+      }
+      finishApprovedLogin(existingUser);
+      return;
+    }
+
+    // 2. Pending / Rejected request
+    const existingPending = pendingList.find(p =>
+      p && (
+        (p.email && String(p.email).trim().toLowerCase() === email) ||
+        (p.authUid && p.authUid === supaUser.id)
+      )
+    );
+    if (existingPending) {
+      switchAuthPanel(existingPending.accountStatus === 'REJECTED' ? 'REJECTED' : 'PENDING', existingPending);
+      return;
+    }
+
+    // 3. First-time KKU user -> Profile Onboarding
+    if (provider === 'google' || isAllowedKkuEmail(email)) {
+      const { firstName, lastName } = splitDisplayName(meta.full_name || meta.name || '');
+      switchAuthPanel('KKU_ONBOARDING', {
+        email,
+        uid: supaUser.id,
+        avatarUrl: meta.avatar_url || meta.picture || '',
+        firstName,
+        lastName
+      });
+    }
   }
 
-  function hideAdminError() {
-    const errEl = document.getElementById('adminDirectLoginError');
-    if (errEl) errEl.classList.add('hidden');
-  }
-
-  // --- Direct Admin Passcode Authentication ---
-  function handleDirectAdminLogin(e) {
+  // --- Member Email / Password Login ---
+  async function handleMemberEmailLogin(e) {
     if (e && e.preventDefault) e.preventDefault();
-    hideAdminError();
+    hideAllErrors();
+
+    const nameInput = (document.getElementById('memberLoginEmail')?.value || '').trim().toLowerCase();
+    const passInput = (document.getElementById('memberLoginPass')?.value || '').trim();
+    const btn = document.getElementById('btnMemberLoginSubmit');
+
+    if (!nameInput) {
+      showBoxError('memberLoginError', 'memberLoginErrorText', 'กรุณากรอกอีเมลหรือชื่อผู้ใช้งาน');
+      return;
+    }
+
+    const validAdminPass = window.ADMIN_PASSWORD || 'admincomsan26';
+    const isAdminOrg = ['comsan.meet@gmail.com', 'comsan.meet', 'admin', 'ผู้ดูแลระบบ', 'admincomsan'].includes(nameInput) && passInput === validAdminPass;
+    if (isAdminOrg) {
+      const state = await fetchCloudState();
+      const defaultUser = (state?.users && state.users[0]) ? state.users[0].id : 'COMSAN-01';
+      localStorage.setItem('comsan_admin_auth', 'true');
+      localStorage.setItem('comsan_user_id', defaultUser);
+      localStorage.setItem('comsan_user_auth', 'true');
+      localStorage.setItem('comsan_role', 'ADMIN');
+      window.location.replace(getRedirectTarget('/dashboard'));
+      return;
+    }
+
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = 'กำลังตรวจสอบบัญชี...';
+    }
+
+    try {
+      const state = await fetchCloudState();
+      const users = Array.isArray(state.users) ? state.users : [];
+      const pendingList = Array.isArray(state.pendingAccounts) ? state.pendingAccounts : [];
+
+      const checkName = (u, q) => {
+        if (typeof window.isUserNameMatch === 'function') return window.isUserNameMatch(u, q);
+        return (u.email && u.email.toLowerCase() === q) ||
+               (u.nickname && u.nickname.toLowerCase() === q) ||
+               (u.id && u.id.toLowerCase() === q);
+      };
+      const checkPass = (u, p) => {
+        if (typeof window.isUserPasswordMatch === 'function') return window.isUserPasswordMatch(u, p);
+        const up = String(u.password || '').trim();
+        const sid = String(u.studentId || '').trim();
+        return Boolean((up && p === up) || (sid && p.toLowerCase() === sid.toLowerCase()));
+      };
+
+      const candidates = users.filter(u => checkName(u, nameInput));
+
+      if (!candidates.length) {
+        const matchedPending = pendingList.find(p =>
+          p && (
+            (p.email && String(p.email).trim().toLowerCase() === nameInput) ||
+            (p.studentId && String(p.studentId).trim().toLowerCase() === nameInput) ||
+            (p.nickname && String(p.nickname).trim().toLowerCase() === nameInput)
+          )
+        );
+        if (matchedPending) {
+          if (matchedPending.authProvider === 'kku' && !matchedPending.password) {
+            switchAuthPanel(matchedPending.accountStatus === 'REJECTED' ? 'REJECTED' : 'PENDING', matchedPending);
+            return;
+          }
+          if (!passInput) {
+            showBoxError('memberLoginError', 'memberLoginErrorText', 'กรุณากรอกรหัสผ่านเพื่อตรวจสอบสถานะบัญชีของคุณ');
+            return;
+          }
+          if (checkPass(matchedPending, passInput)) {
+            switchAuthPanel(matchedPending.accountStatus === 'REJECTED' ? 'REJECTED' : 'PENDING', matchedPending);
+            return;
+          }
+          showBoxError('memberLoginError', 'memberLoginErrorText', 'รหัสผ่านไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง');
+          return;
+        }
+        showBoxError('memberLoginError', 'memberLoginErrorText', 'ไม่พบบัญชีผู้ใช้งานนี้ กรุณาตรวจสอบอีเมลหรือกด "สร้างบัญชีใหม่"');
+        return;
+      }
+
+      if (!passInput) {
+        if (candidates.some(u => u.authProvider === 'kku' && !u.password)) {
+          showBoxError('memberLoginError', 'memberLoginErrorText', 'บัญชีนี้เชื่อมต่อด้วย KKU Account กรุณากดปุ่ม "เข้าสู่ระบบด้วย KKU Account" ด้านบน');
+        } else {
+          showBoxError('memberLoginError', 'memberLoginErrorText', 'กรุณากรอกรหัสผ่าน');
+        }
+        return;
+      }
+
+      const found = candidates.find(u => checkPass(u, passInput));
+      if (!found) {
+        if (candidates.some(u => u.authProvider === 'kku' && !u.password)) {
+          showBoxError('memberLoginError', 'memberLoginErrorText', 'บัญชีนี้ลงทะเบียนด้วย KKU Account กรุณาเข้าสู่ระบบผ่านปุ่ม KKU Account ด้านบน');
+        } else {
+          showBoxError('memberLoginError', 'memberLoginErrorText', 'รหัสผ่านไม่ถูกต้อง กรุณาตรวจสอบรหัสผ่านอีกครั้ง');
+        }
+        return;
+      }
+
+      finishApprovedLogin(found);
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = 'เข้าสู่ระบบ';
+      }
+    }
+  }
+
+  // --- Self-Service Account Registration ---
+  async function handleAccountRegister(e) {
+    if (e && e.preventDefault) e.preventDefault();
+    hideAllErrors();
+
+    const email = (document.getElementById('regEmail')?.value || '').trim().toLowerCase();
+    const password = (document.getElementById('regPassword')?.value || '').trim();
+    const confirmPassword = (document.getElementById('regConfirmPassword')?.value || '').trim();
+    const firstName = (document.getElementById('regFirstName')?.value || '').trim();
+    const lastName = (document.getElementById('regLastName')?.value || '').trim();
+    const nickname = (document.getElementById('regNickname')?.value || '').trim();
+    const studentId = (document.getElementById('regStudentId')?.value || '').trim();
+    const year = (document.getElementById('regYear')?.value || '').trim();
+    const major = (document.getElementById('regMajor')?.value || '').trim();
+    const position = (document.getElementById('regPosition')?.value || 'สมาชิกชมรม').trim();
+
+    if (!email || !email.includes('@')) {
+      showBoxError('userRegisterError', 'userRegisterErrorText', 'กรุณากรอกอีเมลให้ถูกต้อง');
+      return;
+    }
+    if (password.length < 6) {
+      showBoxError('userRegisterError', 'userRegisterErrorText', 'รหัสผ่านต้องมีความยาวอย่างน้อย 6 ตัวอักษร');
+      return;
+    }
+    if (password !== confirmPassword) {
+      showBoxError('userRegisterError', 'userRegisterErrorText', 'รหัสผ่านและการยืนยันรหัสผ่านไม่ตรงกัน');
+      return;
+    }
+    if (!firstName || !lastName || !nickname) {
+      showBoxError('userRegisterError', 'userRegisterErrorText', 'กรุณากรอกชื่อ นามสกุล และชื่อเล่นให้ครบถ้วน');
+      return;
+    }
+
+    const btn = document.getElementById('btnSubmitAccountRegister');
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = '<span>กำลังส่งคำขอสร้างบัญชี...</span>';
+    }
+
+    try {
+      let authUid = '';
+      const client = getSupabaseClient();
+      if (client && client.auth) {
+        try {
+          const { data: suData } = await client.auth.signUp({
+            email,
+            password,
+            options: { data: { firstName, lastName, nickname, studentId, year, major, position } }
+          });
+          if (suData?.user?.id) authUid = suData.user.id;
+        } catch (sbErr) {
+          console.warn('Optional Supabase Auth signUp warning:', sbErr?.message || sbErr);
+        }
+      }
+
+      const state = await fetchCloudState();
+      const { state: nextState, result } = window.ActionReducer.applyAction(state, 'account:register', {
+        email,
+        password,
+        firstName,
+        lastName,
+        nickname,
+        studentId,
+        year,
+        major,
+        position,
+        authProvider: isAllowedKkuEmail(email) ? 'kku' : 'email',
+        authUid
+      });
+
+      if (!result || !result.ok) {
+        if (result && result.code === 'ALREADY_PENDING' && result.account) {
+          switchAuthPanel('PENDING', result.account);
+          return;
+        }
+        showBoxError('userRegisterError', 'userRegisterErrorText', (result && result.message) || 'ไม่สามารถสร้างบัญชีได้');
+        return;
+      }
+
+      window.appState = nextState;
+      await saveCloudStateAndBroadcast(nextState);
+      switchAuthPanel('PENDING', result.account);
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = '<i data-lucide="user-plus" class="w-4 h-4"></i><span>ส่งคำขอสร้างบัญชี</span>';
+        refreshIcons();
+      }
+    }
+  }
+
+  // --- KKU First-Time Profile Submit ---
+  async function handleKkuOnboardingSubmit(e) {
+    if (e && e.preventDefault) e.preventDefault();
+    hideAllErrors();
+
+    if (!_kkuOnboardingDraft || !_kkuOnboardingDraft.email) {
+      showBoxError('kkuOnboardingError', 'kkuOnboardingErrorText', 'ไม่พบข้อมูล KKU Account กรุณาเข้าสู่ระบบใหม่อีกครั้ง');
+      return;
+    }
+
+    const firstName = (document.getElementById('kkuOnboardFirstName')?.value || '').trim();
+    const lastName = (document.getElementById('kkuOnboardLastName')?.value || '').trim();
+    const nickname = (document.getElementById('kkuOnboardNickname')?.value || '').trim();
+    const studentId = (document.getElementById('kkuOnboardStudentId')?.value || '').trim();
+    const year = (document.getElementById('kkuOnboardYear')?.value || '').trim();
+    const major = (document.getElementById('kkuOnboardMajor')?.value || '').trim();
+    const position = (document.getElementById('kkuOnboardPosition')?.value || 'สมาชิกชมรม').trim();
+
+    if (!firstName || !lastName || !nickname) {
+      showBoxError('kkuOnboardingError', 'kkuOnboardingErrorText', 'กรุณากรอกชื่อ นามสกุล และชื่อเล่นให้ครบถ้วน');
+      return;
+    }
+
+    const btn = document.getElementById('btnSubmitKkuOnboarding');
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = '<span>กำลังบันทึกข้อมูล...</span>';
+    }
+
+    try {
+      const state = await fetchCloudState();
+      const { state: nextState, result } = window.ActionReducer.applyAction(state, 'account:register', {
+        email: _kkuOnboardingDraft.email,
+        authProvider: 'kku',
+        authUid: _kkuOnboardingDraft.uid || '',
+        avatarUrl: _kkuOnboardingDraft.avatarUrl || '',
+        password: '',
+        firstName,
+        lastName,
+        nickname,
+        studentId,
+        year,
+        major,
+        position
+      });
+
+      if (!result || !result.ok) {
+        if (result && result.code === 'ALREADY_PENDING' && result.account) {
+          switchAuthPanel('PENDING', result.account);
+          return;
+        }
+        if (result && result.existingUser) {
+          finishApprovedLogin(result.existingUser);
+          return;
+        }
+        showBoxError('kkuOnboardingError', 'kkuOnboardingErrorText', (result && result.message) || 'ไม่สามารถส่งคำขอได้');
+        return;
+      }
+
+      window.appState = nextState;
+      await saveCloudStateAndBroadcast(nextState);
+      switchAuthPanel('PENDING', result.account);
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = '<i data-lucide="send" class="w-4 h-4"></i><span>ยืนยันและส่งคำขออนุมัติบัญชี</span>';
+        refreshIcons();
+      }
+    }
+  }
+
+  // --- Pending Approval Live Watcher ---
+  async function checkPendingApprovalNow(showFeedback = false) {
+    let email = '';
+    try { email = (sessionStorage.getItem(PENDING_EMAIL_KEY) || '').trim().toLowerCase(); } catch (e) {}
+    if (!email) return;
+
+    const state = await fetchCloudState();
+    const approved = (state.users || []).find(u => u && String(u.email || '').trim().toLowerCase() === email);
+    if (approved) {
+      finishApprovedLogin(approved);
+      return;
+    }
+    const pend = (state.pendingAccounts || []).find(p => p && String(p.email || '').trim().toLowerCase() === email);
+    if (pend && pend.accountStatus === 'REJECTED') {
+      switchAuthPanel('REJECTED', pend);
+      return;
+    }
+    if (showFeedback) {
+      const btn = document.getElementById('btnCheckPendingStatus');
+      if (btn) {
+        const old = btn.innerHTML;
+        btn.innerHTML = '<span>ยังรอการอนุมัติจากผู้ดูแลระบบ...</span>';
+        setTimeout(() => { btn.innerHTML = old; refreshIcons(); }, 1800);
+      }
+    }
+  }
+
+  function startPendingStatusPolling() {
+    stopPendingStatusPolling();
+    _pendingPollTimer = setInterval(() => checkPendingApprovalNow(false), 3500);
+  }
+
+  function stopPendingStatusPolling() {
+    if (_pendingPollTimer) {
+      clearInterval(_pendingPollTimer);
+      _pendingPollTimer = null;
+    }
+  }
+
+  async function manualCheckPendingApprovalStatus() {
+    const btn = document.getElementById('btnCheckPendingStatus');
+    if (btn) btn.disabled = true;
+    try {
+      await checkPendingApprovalNow(true);
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  function reapplyRejectedAccount() {
+    const rej = _lastRejectedAccount;
+    if (!rej) {
+      switchAuthPanel('REGISTER');
+      return;
+    }
+    if (rej.authProvider === 'kku') {
+      switchAuthPanel('KKU_ONBOARDING', {
+        email: rej.email,
+        firstName: rej.firstName,
+        lastName: rej.lastName,
+        nickname: rej.nickname,
+        studentId: rej.studentId,
+        year: rej.year,
+        major: rej.major,
+        position: rej.position,
+        avatarUrl: rej.avatarUrl,
+        uid: rej.authUid
+      });
+    } else {
+      switchAuthPanel('REGISTER');
+      const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
+      setVal('regEmail', rej.email);
+      setVal('regFirstName', rej.firstName);
+      setVal('regLastName', rej.lastName);
+      setVal('regNickname', rej.nickname);
+      setVal('regStudentId', rej.studentId);
+      setVal('regYear', rej.year);
+      setVal('regMajor', rej.major);
+      setVal('regPosition', rej.position);
+    }
+  }
+
+  async function signOutPendingOrOAuth() {
+    try { sessionStorage.removeItem(PENDING_EMAIL_KEY); } catch (e) {}
+    _kkuOnboardingDraft = null;
+    stopPendingStatusPolling();
+    const client = getSupabaseClient();
+    if (client && client.auth) {
+      try { await client.auth.signOut(); } catch (e) {}
+    }
+    switchAuthPanel('LOGIN');
+  }
+
+  // --- Direct Admin Passcode Login ---
+  async function handleDirectAdminLogin(e) {
+    if (e && e.preventDefault) e.preventDefault();
+    hideAllErrors();
 
     const passInput = (document.getElementById('adminDirectPass')?.value || '').trim();
     const validAdminPass = window.ADMIN_PASSWORD || 'admincomsan26';
 
     if (!passInput) {
-      showAdminError('กรุณากรอกรหัสผ่านผู้ดูแลระบบ (ADMIN)');
+      showBoxError('adminDirectLoginError', 'adminDirectLoginErrorText', 'กรุณากรอกรหัสผ่านผู้ดูแลระบบ (ADMIN)');
       return;
     }
 
     if (passInput === validAdminPass) {
-      const state = window.appState;
+      const state = await fetchCloudState();
       const defaultUser = (state?.users && state.users[0]) ? state.users[0].id : 'COMSAN-01';
-
       localStorage.setItem('comsan_admin_auth', 'true');
       localStorage.setItem('comsan_user_id', defaultUser);
       localStorage.setItem('comsan_user_auth', 'true');
       localStorage.setItem('comsan_role', 'ADMIN');
-
-      showLoginSuccess('เข้าสู่ระบบผู้ดูแลระบบสำเร็จ กำลังพาเข้าสู่ระบบ...');
-      setTimeout(() => {
-        window.location.replace(getRedirectTarget());
-      }, 350);
+      window.location.replace(getRedirectTarget('/dashboard'));
     } else {
-      showAdminError('รหัสผ่านผู้ดูแลระบบไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง');
+      showBoxError('adminDirectLoginError', 'adminDirectLoginErrorText', 'รหัสผ่านผู้ดูแลระบบไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง');
     }
   }
 
-  // --- Org Email / Secondary Admin Login ---
-  function handleOrgAdminLogin(e) {
-    if (e && e.preventDefault) e.preventDefault();
-    hideAdminError();
-
-    const nameInput = (document.getElementById('orgAdminName')?.value || '').trim().toLowerCase();
-    const passInput = (document.getElementById('orgAdminPass')?.value || '').trim();
-    const validAdminPass = window.ADMIN_PASSWORD || 'admincomsan26';
-
-    const isOrgMatch = (nameInput === 'comsan.meet@gmail.com' || nameInput === 'comsan.meet' || nameInput === 'admin' || nameInput === 'ผู้ดูแลระบบ') &&
-                       (passInput === validAdminPass);
-
-    if (isOrgMatch) {
-      const state = window.appState;
-      const defaultUser = (state?.users && state.users[0]) ? state.users[0].id : 'COMSAN-01';
-
-      localStorage.setItem('comsan_admin_auth', 'true');
-      localStorage.setItem('comsan_user_id', defaultUser);
-      localStorage.setItem('comsan_user_auth', 'true');
-      localStorage.setItem('comsan_role', 'ADMIN');
-
-      showLoginSuccess('ยืนยันตัวตนผู้ดูแลระบบสำเร็จ...');
-      setTimeout(() => {
-        window.location.replace(getRedirectTarget());
-      }, 350);
-    } else {
-      showAdminError('ชื่อบัญชีผู้ดูแลระบบหรือรหัสผ่านไม่ถูกต้อง');
-    }
-  }
-
-  // --- Member Login Block Notice ---
-  function handleMemberLoginAttempt(e) {
-    if (e && e.preventDefault) e.preventDefault();
-    showAdminError('⚠️ ขณะนี้ระบบกำลังอยู่ระหว่างปรับปรุงชั่วคราว เปิดให้เฉพาะผู้ดูแลระบบ (ADMIN) เข้าใช้งานเท่านั้น');
-  }
-
-  // --- Toggle between Quick Passcode & Full Email Form ---
-  function toggleAdminLoginMode(mode) {
-    const passMode = document.getElementById('adminPasscodeMode');
-    const emailMode = document.getElementById('adminEmailMode');
-    hideAdminError();
-    if (mode === 'EMAIL') {
-      if (passMode) passMode.classList.add('hidden');
-      if (emailMode) emailMode.classList.remove('hidden');
-    } else {
-      if (emailMode) emailMode.classList.add('hidden');
-      if (passMode) passMode.classList.remove('hidden');
-    }
-  }
-
-  // --- Login Help Modal ---
+  // --- Help Modal ---
   function showLoginHelpModal() {
     const modal = document.getElementById('loginHelpModal');
-    if (modal) {
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
+    if (modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); refreshIcons(); }
   }
 
   function closeLoginHelpModal() {
     const modal = document.getElementById('loginHelpModal');
-    if (modal) {
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-  }
-
-  // --- Success Animation ---
-  function showLoginSuccess(msg) {
-    const submitBtn = document.getElementById('btnAdminDirectSubmit') || document.getElementById('btnOrgAdminSubmit');
-    if (submitBtn) {
-      submitBtn.disabled = true;
-      submitBtn.innerHTML = `
-        <svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-slate-900 inline" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
-        </svg>
-        <span>${msg || 'กำลังตรวจสอบสิทธิ์...'}</span>
-      `;
-    }
+    if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
   }
 
   // --- Expose Globals ---
   window.initTheme = initTheme;
   window.toggleTheme = toggleTheme;
   window.togglePasswordVisibility = togglePasswordVisibility;
+  window.switchAuthPanel = switchAuthPanel;
+  window.toggleAdminAuthPanel = toggleAdminAuthPanel;
+  window.handleKkuAccountLogin = handleKkuAccountLogin;
+  window.handleMemberEmailLogin = handleMemberEmailLogin;
+  window.handleAccountRegister = handleAccountRegister;
+  window.handleKkuOnboardingSubmit = handleKkuOnboardingSubmit;
+  window.manualCheckPendingApprovalStatus = manualCheckPendingApprovalStatus;
+  window.reapplyRejectedAccount = reapplyRejectedAccount;
+  window.signOutPendingOrOAuth = signOutPendingOrOAuth;
   window.handleDirectAdminLogin = handleDirectAdminLogin;
-  window.handleOrgAdminLogin = handleOrgAdminLogin;
-  window.handleMemberLoginAttempt = handleMemberLoginAttempt;
-  window.toggleAdminLoginMode = toggleAdminLoginMode;
   window.showLoginHelpModal = showLoginHelpModal;
   window.closeLoginHelpModal = closeLoginHelpModal;
 
-  // --- DOM Ready ---
-  document.addEventListener('DOMContentLoaded', () => {
+  // --- Init on DOM Ready ---
+  document.addEventListener('DOMContentLoaded', async () => {
     initTheme();
-    checkExistingSession();
-    if (window.lucide && typeof window.lucide.createIcons === 'function') {
-      window.lucide.createIcons();
-    }
-  });
+    refreshIcons();
 
+    if (checkExistingSession()) return;
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('mode') === 'register') switchAuthPanel('REGISTER');
+    else if (params.get('mode') === 'admin') switchAuthPanel('ADMIN');
+
+    // Check for Supabase Google OAuth callback session
+    const client = getSupabaseClient();
+    const hasOAuthParams = window.location.hash.includes('access_token=') || params.has('code');
+    if (client && client.auth) {
+      try {
+        const { data } = await client.auth.getSession();
+        if (data && data.session) {
+          await processOAuthSession(data.session);
+          if (hasOAuthParams) {
+            try { window.history.replaceState({}, document.title, window.location.pathname); } catch (e) {}
+          }
+          return;
+        }
+      } catch (e) {
+        console.warn('OAuth getSession check warning:', e);
+      }
+      client.auth.onAuthStateChange((event, session) => {
+        if ((event === 'SIGNED_IN' || event === 'INITIAL_SESSION') && session) {
+          processOAuthSession(session);
+        }
+      });
+    }
+
+    // Restore pending status view if user refreshed while waiting
+    try {
+      const pendingEmail = (sessionStorage.getItem(PENDING_EMAIL_KEY) || '').trim().toLowerCase();
+      if (pendingEmail) {
+        const state = await fetchCloudState();
+        const approved = (state.users || []).find(u => u && String(u.email || '').trim().toLowerCase() === pendingEmail);
+        if (approved) {
+          finishApprovedLogin(approved);
+          return;
+        }
+        const pend = (state.pendingAccounts || []).find(p => p && String(p.email || '').trim().toLowerCase() === pendingEmail);
+        if (pend) {
+          switchAuthPanel(pend.accountStatus === 'REJECTED' ? 'REJECTED' : 'PENDING', pend);
+        }
+      }
+    } catch (e) {}
+  });
 })();

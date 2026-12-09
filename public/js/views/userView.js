@@ -259,6 +259,10 @@ function logoutUser() {
   }
 
   if (typeof window.closeMobileSidebar === 'function') window.closeMobileSidebar();
+  try { sessionStorage.removeItem('comsan_pending_approval_email'); } catch (e) {}
+  if (window.comsanSupabaseClient && window.comsanSupabaseClient.auth) {
+    window.comsanSupabaseClient.auth.signOut().catch(() => {});
+  }
   // Clean redirect to dedicated auth page
   window.location.replace('/auth');
   showToast('ออกจากระบบเรียบร้อยแล้ว', 'info');

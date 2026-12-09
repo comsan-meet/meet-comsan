@@ -91,7 +91,18 @@
 
         // Persist to Supabase and broadcast state to all clients
         if (shouldPersist && this.supabase) {
-          if (event === 'file:upload') {
+          const immediateEvents = new Set([
+            'file:upload',
+            'account:register',
+            'admin:approveAccount',
+            'admin:rejectAccount',
+            'admin:deletePendingAccount',
+            'admin:updateAccount',
+            'admin:toggleAdminRole',
+            'admin:toggleAccountStatus',
+            'admin:deleteAccount'
+          ]);
+          if (immediateEvents.has(event)) {
             this.scheduleSaveToSupabase(window.appState, true);
           } else {
             this.scheduleSaveToSupabase(window.appState);
@@ -243,7 +254,14 @@
       }
 
       try {
-        this.supabase = window.supabase.createClient(credentials.url, credentials.anonKey);
+        this.supabase = window.supabase.createClient(credentials.url, credentials.anonKey, {
+          auth: {
+            persistSession: true,
+            autoRefreshToken: true,
+            detectSessionInUrl: true
+          }
+        });
+        window.comsanSupabaseClient = this.supabase;
         this.connected = true;
 
         // 1. Fetch initial active state from Supabase
@@ -325,7 +343,7 @@
               const userMerger = typeof window.mergeUsersAttendanceSafely === 'function' ? window.mergeUsersAttendanceSafely : null;
               const localUsers = (window.appState && Array.isArray(window.appState.users)) ? window.appState.users : [];
               const incomingUsers = Array.isArray(full.state.users) ? full.state.users : [];
-              full.state.users = userMerger ? userMerger(localUsers, incomingUsers, full.state.meeting) : incomingUsers;
+              full.state.users = userMerger ? userMerger(localUsers, incomingUsers, full.state.meeting, full.state.deletedUserIds) : incomingUsers;
 
               // Preserve meeting history safely
               const histMerger = typeof window.mergeMeetingHistorySafely === 'function' ? window.mergeMeetingHistorySafely : null;
@@ -380,7 +398,7 @@
           const userMerger = typeof window.mergeUsersAttendanceSafely === 'function' ? window.mergeUsersAttendanceSafely : null;
           const localUsers = (window.appState && Array.isArray(window.appState.users)) ? window.appState.users : [];
           const incomingUsers = Array.isArray(data.state.users) ? data.state.users : [];
-          data.state.users = userMerger ? userMerger(localUsers, incomingUsers, data.state.meeting) : incomingUsers;
+          data.state.users = userMerger ? userMerger(localUsers, incomingUsers, data.state.meeting, data.state.deletedUserIds) : incomingUsers;
 
               // Preserve meeting history safely
               const histMerger = typeof window.mergeMeetingHistorySafely === 'function' ? window.mergeMeetingHistorySafely : null;

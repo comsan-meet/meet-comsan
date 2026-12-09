@@ -363,8 +363,268 @@
       }
 
       // ==========================================
-      // 2. ATTENDANCE & CHECK-IN
+      // 2. ATTENDANCE, ACCOUNTS & CHECK-IN
       // ==========================================
+      case 'account:register': {
+        const data = payload || {};
+        const email = String(data.email || '').trim().toLowerCase();
+        const firstName = String(data.firstName || '').trim();
+        const lastName = String(data.lastName || '').trim();
+        const nickname = String(data.nickname || '').trim();
+        const studentId = String(data.studentId || '').trim();
+        const year = String(data.year || '').trim();
+        const major = String(data.major || '').trim();
+        const position = String(data.position || 'สมาชิกชมรม').trim();
+        const authProvider = data.authProvider === 'kku' ? 'kku' : 'email';
+        const authUid = String(data.authUid || '').trim();
+        const avatarUrl = String(data.avatarUrl || '').trim();
+        const password = String(data.password || '').trim();
+
+        if (!email || !firstName || !nickname) {
+          result = { ok: false, message: 'กรุณากรอกอีเมล ชื่อจริง และชื่อเล่นให้ครบถ้วน' };
+          shouldPersist = false;
+          break;
+        }
+        if (authProvider === 'email' && password.length < 6) {
+          result = { ok: false, message: 'รหัสผ่านต้องมีความยาวอย่างน้อย 6 ตัวอักษร' };
+          shouldPersist = false;
+          break;
+        }
+
+        state.users = Array.isArray(state.users) ? state.users : [];
+        state.pendingAccounts = Array.isArray(state.pendingAccounts) ? state.pendingAccounts : [];
+        state.deletedUserIds = Array.isArray(state.deletedUserIds) ? state.deletedUserIds : [];
+
+        const existingActive = state.users.find(u => u && String(u.email || '').trim().toLowerCase() === email);
+        if (existingActive) {
+          result = { ok: false, message: 'อีเมลนี้มีบัญชีอยู่ในระบบแล้ว กรุณาเข้าสู่ระบบแทน', existingUser: existingActive };
+          shouldPersist = false;
+          break;
+        }
+
+        const nowISO = new Date().toISOString();
+        const existingPendingIdx = state.pendingAccounts.findIndex(p => p && String(p.email || '').trim().toLowerCase() === email);
+
+        if (existingPendingIdx !== -1) {
+          const existingP = state.pendingAccounts[existingPendingIdx];
+          if (existingP.accountStatus === 'PENDING') {
+            result = { ok: false, code: 'ALREADY_PENDING', message: 'อีเมลนี้ได้ส่งคำขอสร้างบัญชีไว้แล้ว และกำลังรอผู้ดูแลระบบอนุมัติ', account: existingP };
+            shouldPersist = false;
+            break;
+          }
+          const refreshed = {
+            ...existingP,
+            email,
+            authProvider,
+            authUid: authUid || existingP.authUid || '',
+            password: password || existingP.password || '',
+            firstName,
+            lastName,
+            nickname,
+            studentId,
+            year,
+            major,
+            position,
+            avatarUrl: avatarUrl || existingP.avatarUrl || '',
+            accountStatus: 'PENDING',
+            rejectReason: '',
+            requestedAt: nowISO,
+            updatedAt: nowISO
+          };
+          state.pendingAccounts[existingPendingIdx] = refreshed;
+          state.deletedUserIds = state.deletedUserIds.filter(id => id !== refreshed.id);
+          result = { ok: true, account: refreshed };
+          break;
+        }
+
+        const newReq = {
+          id: `REQ-${Date.now()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`,
+          email,
+          authProvider,
+          authUid,
+          password,
+          firstName,
+          lastName,
+          nickname,
+          studentId,
+          year,
+          major,
+          position,
+          avatarUrl,
+          accountStatus: 'PENDING',
+          rejectReason: '',
+          requestedAt: nowISO,
+          updatedAt: nowISO
+        };
+        state.pendingAccounts.unshift(newReq);
+        result = { ok: true, account: newReq };
+        break;
+      }
+
+      case 'admin:approveAccount': {
+        const { requestId, position, isAdmin } = payload || {};
+        state.pendingAccounts = Array.isArray(state.pendingAccounts) ? state.pendingAccounts : [];
+        state.users = Array.isArray(state.users) ? state.users : [];
+        state.deletedUserIds = Array.isArray(state.deletedUserIds) ? state.deletedUserIds : [];
+
+        const idx = state.pendingAccounts.findIndex(p => p && p.id === requestId);
+        if (idx === -1) {
+          result = { ok: false, message: 'ไม่พบคำขอสร้างบัญชีนี้ในระบบ' };
+          shouldPersist = false;
+          break;
+        }
+
+        const req = state.pendingAccounts[idx];
+        state.pendingAccounts.splice(idx, 1);
+
+        let maxNum = 0;
+        state.users.forEach(u => {
+          if (u && u.id) {
+            const m = String(u.id).match(/^COMSAN-(\d+)$/i);
+            if (m) maxNum = Math.max(maxNum, parseInt(m[1], 10));
+          }
+        });
+        const newId = `COMSAN-${String(maxNum + 1).padStart(2, '0')}`;
+        const nowISO = new Date().toISOString();
+
+        const newUser = {
+          id: newId,
+          email: req.email || '',
+          authProvider: req.authProvider || 'email',
+          authUid: req.authUid || '',
+          avatarUrl: req.avatarUrl || '',
+          firstName: req.firstName || '',
+          lastName: req.lastName || '',
+          nickname: req.nickname || req.firstName || 'สมาชิก',
+          studentId: req.studentId || '',
+          year: req.year || '',
+          major: req.major || '',
+          position: (position && String(position).trim()) || req.position || 'สมาชิกชมรม',
+          password: req.password || req.studentId || '',
+          accountStatus: 'APPROVED',
+          isAdmin: Boolean(isAdmin),
+          createdAt: req.requestedAt || nowISO,
+          approvedAt: nowISO,
+          accountUpdatedAt: Date.now(),
+          checkedIn: false,
+          checkInTimeStr: '-',
+          checkInTimestamp: null,
+          isLate: false,
+          isLeave: false,
+          leaveReason: '',
+          attendedMinutes: 0,
+          raiseHandCount: 0,
+          note: '',
+          noteSubmitted: false,
+          filePermission: 'NONE',
+          streamPermission: 'NONE'
+        };
+
+        state.users.push(newUser);
+        if (!state.deletedUserIds.includes(req.id)) {
+          state.deletedUserIds.push(req.id);
+        }
+        result = { ok: true, user: newUser };
+        break;
+      }
+
+      case 'admin:rejectAccount': {
+        const { requestId, reason } = payload || {};
+        state.pendingAccounts = Array.isArray(state.pendingAccounts) ? state.pendingAccounts : [];
+        const req = state.pendingAccounts.find(p => p && p.id === requestId);
+        if (!req) {
+          result = { ok: false, message: 'ไม่พบคำขอสร้างบัญชีนี้' };
+          shouldPersist = false;
+          break;
+        }
+        req.accountStatus = 'REJECTED';
+        req.rejectReason = String(reason || '').trim();
+        req.updatedAt = new Date().toISOString();
+        result = { ok: true, account: req };
+        break;
+      }
+
+      case 'admin:deletePendingAccount': {
+        const { requestId } = payload || {};
+        state.pendingAccounts = Array.isArray(state.pendingAccounts) ? state.pendingAccounts : [];
+        state.deletedUserIds = Array.isArray(state.deletedUserIds) ? state.deletedUserIds : [];
+        state.pendingAccounts = state.pendingAccounts.filter(p => p && p.id !== requestId);
+        if (requestId && !state.deletedUserIds.includes(requestId)) {
+          state.deletedUserIds.push(requestId);
+        }
+        result = { ok: true, requestId };
+        break;
+      }
+
+      case 'admin:updateAccount': {
+        const data = payload || {};
+        const userId = data.userId || data.id;
+        const user = (state.users || []).find(u => u && u.id === userId);
+        if (!user) {
+          result = { ok: false, message: 'ไม่พบบัญชีผู้ใช้นี้' };
+          shouldPersist = false;
+          break;
+        }
+        if (data.firstName !== undefined) user.firstName = String(data.firstName).trim();
+        if (data.lastName !== undefined) user.lastName = String(data.lastName).trim();
+        if (data.nickname !== undefined) user.nickname = String(data.nickname).trim();
+        if (data.studentId !== undefined) user.studentId = String(data.studentId).trim();
+        if (data.year !== undefined) user.year = String(data.year).trim();
+        if (data.major !== undefined) user.major = String(data.major).trim();
+        if (data.position !== undefined) user.position = String(data.position).trim() || 'สมาชิกชมรม';
+        if (data.email !== undefined) user.email = String(data.email).trim().toLowerCase();
+        if (data.accountStatus !== undefined) user.accountStatus = data.accountStatus;
+        if (data.isAdmin !== undefined) user.isAdmin = Boolean(data.isAdmin);
+        if (data.password && String(data.password).trim()) user.password = String(data.password).trim();
+        user.accountUpdatedAt = Date.now();
+        result = { ok: true, user };
+        break;
+      }
+
+      case 'admin:toggleAdminRole': {
+        const { userId, isAdmin } = payload || {};
+        const user = (state.users || []).find(u => u && u.id === userId);
+        if (!user) {
+          result = { ok: false, message: 'ไม่พบบัญชีผู้ใช้นี้' };
+          shouldPersist = false;
+          break;
+        }
+        user.isAdmin = isAdmin !== undefined ? Boolean(isAdmin) : !user.isAdmin;
+        user.accountUpdatedAt = Date.now();
+        result = { ok: true, user };
+        break;
+      }
+
+      case 'admin:toggleAccountStatus': {
+        const { userId, accountStatus } = payload || {};
+        const user = (state.users || []).find(u => u && u.id === userId);
+        if (!user) {
+          result = { ok: false, message: 'ไม่พบบัญชีผู้ใช้นี้' };
+          shouldPersist = false;
+          break;
+        }
+        user.accountStatus = accountStatus || (user.accountStatus === 'SUSPENDED' ? 'APPROVED' : 'SUSPENDED');
+        user.accountUpdatedAt = Date.now();
+        result = { ok: true, user };
+        break;
+      }
+
+      case 'admin:deleteAccount': {
+        const { userId } = payload || {};
+        state.users = Array.isArray(state.users) ? state.users : [];
+        state.deletedUserIds = Array.isArray(state.deletedUserIds) ? state.deletedUserIds : [];
+        const beforeLen = state.users.length;
+        state.users = state.users.filter(u => u && u.id !== userId);
+        if (Array.isArray(state.raiseHandQueue)) {
+          state.raiseHandQueue = state.raiseHandQueue.filter(q => q && q.userId !== userId);
+        }
+        if (userId && !state.deletedUserIds.includes(userId)) {
+          state.deletedUserIds.push(userId);
+        }
+        result = { ok: state.users.length !== beforeLen, userId };
+        break;
+      }
+
       case 'admin:importUsers': {
         const newUsers = payload;
         if (Array.isArray(newUsers) && newUsers.length > 0) {

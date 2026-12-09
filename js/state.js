@@ -174,28 +174,74 @@ const defaultState = {
     { key: 'DEADLINE', label: 'กำหนดส่งงาน', color: 'rose', icon: 'clock' },
     { key: 'WORKSHOP', label: 'เวิร์กช็อป / อบรม', color: 'amber', icon: 'laptop' }
   ],
+  pendingAccounts: [],
+  deletedUserIds: [],
   systemVersion: '2.0.1',
   versionNotes: null
 };
 
-function mergeUsersAttendanceSafely(localUsers, incomingUsers, meeting) {
-  if (!Array.isArray(incomingUsers) || incomingUsers.length === 0) return localUsers || [];
-  if (!Array.isArray(localUsers) || localUsers.length === 0) return incomingUsers;
+function getDeletedUserIdSet(incomingDeletedIds) {
+  const set = new Set();
+  if (Array.isArray(incomingDeletedIds)) {
+    incomingDeletedIds.forEach(id => { if (id) set.add(String(id)); });
+  }
+  if (typeof window !== 'undefined' && window.appState && Array.isArray(window.appState.deletedUserIds)) {
+    window.appState.deletedUserIds.forEach(id => { if (id) set.add(String(id)); });
+  }
+  if (typeof localStorage !== 'undefined') {
+    try {
+      const raw = localStorage.getItem('comsan_deleted_user_ids');
+      if (raw) {
+        const arr = JSON.parse(raw);
+        if (Array.isArray(arr)) arr.forEach(id => { if (id) set.add(String(id)); });
+      }
+    } catch (e) {}
+  }
+  return set;
+}
+
+function mergeUsersAttendanceSafely(localUsers, incomingUsers, meeting, deletedIds) {
+  const delSet = deletedIds instanceof Set ? deletedIds : getDeletedUserIdSet(deletedIds);
+  const cleanIncoming = Array.isArray(incomingUsers) ? incomingUsers.filter(u => u && u.id && !delSet.has(String(u.id))) : [];
+  const cleanLocal = Array.isArray(localUsers) ? localUsers.filter(u => u && u.id && !delSet.has(String(u.id))) : [];
+
+  if (cleanIncoming.length === 0) return cleanLocal;
+  if (cleanLocal.length === 0) return cleanIncoming;
 
   const isLive = Boolean(meeting && meeting.isStarted && !meeting.isEnded);
   const meetingStartMs = Number(meeting?.startedAtMs || 0);
   const userMap = new Map();
 
-  incomingUsers.forEach(u => {
+  cleanIncoming.forEach(u => {
     if (u && u.id) userMap.set(u.id, { ...u });
   });
 
-  localUsers.forEach(localU => {
-    if (!localU || !localU.id) return;
+  cleanLocal.forEach(localU => {
+    if (!localU || !localU.id || delSet.has(String(localU.id))) return;
     const incomingU = userMap.get(localU.id);
     if (!incomingU) {
       userMap.set(localU.id, { ...localU });
       return;
+    }
+
+    const localMetaTime = Number(localU.accountUpdatedAt || 0);
+    const incomingMetaTime = Number(incomingU.accountUpdatedAt || 0);
+    if (localMetaTime > incomingMetaTime) {
+      incomingU.firstName = localU.firstName;
+      incomingU.lastName = localU.lastName;
+      incomingU.nickname = localU.nickname;
+      incomingU.studentId = localU.studentId;
+      incomingU.year = localU.year;
+      incomingU.major = localU.major;
+      incomingU.position = localU.position;
+      incomingU.email = localU.email;
+      incomingU.authProvider = localU.authProvider;
+      incomingU.authUid = localU.authUid;
+      incomingU.avatarUrl = localU.avatarUrl;
+      incomingU.accountStatus = localU.accountStatus;
+      incomingU.isAdmin = localU.isAdmin;
+      incomingU.password = localU.password;
+      incomingU.accountUpdatedAt = localMetaTime;
     }
 
     if (isLive) {
@@ -317,9 +363,11 @@ function normalizeState(raw) {
 
   let existingUsers = [];
   let existingHistory = [];
+  let existingPending = [];
   if (typeof window !== 'undefined' && window.appState) {
     if (Array.isArray(window.appState.users)) existingUsers = window.appState.users;
     if (Array.isArray(window.appState.meetingHistory)) existingHistory = window.appState.meetingHistory;
+    if (Array.isArray(window.appState.pendingAccounts)) existingPending = window.appState.pendingAccounts;
   } else if (typeof localStorage !== 'undefined') {
     try {
       const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
@@ -327,26 +375,78 @@ function normalizeState(raw) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed.users)) existingUsers = parsed.users;
         if (Array.isArray(parsed.meetingHistory)) existingHistory = parsed.meetingHistory;
+        if (Array.isArray(parsed.pendingAccounts)) existingPending = parsed.pendingAccounts;
       }
     } catch (e) {}
   }
 
-  const baseUsers = Array.isArray(raw.users) && raw.users.length > 0 ? raw.users : defaultState.users;
-  const mergedUsers = mergeUsersAttendanceSafely(existingUsers, baseUsers, meeting);
+  const deletedUserIdSet = getDeletedUserIdSet(raw.deletedUserIds);
+  const deletedUserIds = Array.from(deletedUserIdSet).slice(-300);
+  if (typeof localStorage !== 'undefined' && deletedUserIds.length > 0) {
+    try { localStorage.setItem('comsan_deleted_user_ids', JSON.stringify(deletedUserIds)); } catch (e) {}
+  }
 
-  const rawUsers = mergedUsers.map(u => ({
-    isLeave: false,
-    leaveReason: '',
-    filePermission: 'NONE',
-    streamPermission: 'NONE',
-    ...u
-  }));
+  const baseUsers = Array.isArray(raw.users) ? raw.users : defaultState.users;
+  const mergedUsers = mergeUsersAttendanceSafely(existingUsers, baseUsers, meeting, deletedUserIdSet);
 
-  // ตรวจสอบให้มั่นใจว่าสมาชิกพื้นฐาน (บอม, พลอย, ฟีฟ่า, แมทธิว, เจมส์) มีอยู่ในระบบเสมอ
-  defaultState.users.forEach(defU => {
-    if (!rawUsers.some(u => (u.nickname && u.nickname.trim() === defU.nickname) || u.id === defU.id)) {
-      rawUsers.push(JSON.parse(JSON.stringify(defU)));
+  const rawUsers = mergedUsers
+    .filter(u => u && u.id && !deletedUserIdSet.has(String(u.id)))
+    .map(u => ({
+      isLeave: false,
+      leaveReason: '',
+      filePermission: 'NONE',
+      streamPermission: 'NONE',
+      email: '',
+      authProvider: 'legacy',
+      authUid: '',
+      avatarUrl: '',
+      accountStatus: 'APPROVED',
+      isAdmin: false,
+      accountUpdatedAt: 0,
+      ...u
+    }));
+
+  if (rawUsers.length === 0 && deletedUserIdSet.size === 0) {
+    defaultState.users.forEach(defU => {
+      if (!deletedUserIdSet.has(String(defU.id))) {
+        rawUsers.push(JSON.parse(JSON.stringify({
+          email: '',
+          authProvider: 'legacy',
+          authUid: '',
+          avatarUrl: '',
+          accountStatus: 'APPROVED',
+          isAdmin: false,
+          accountUpdatedAt: 0,
+          ...defU
+        })));
+      }
+    });
+  }
+
+  const approvedEmailSet = new Set(rawUsers.map(u => String(u.email || '').trim().toLowerCase()).filter(Boolean));
+  const pendingMap = new Map();
+  const incomingPending = Array.isArray(raw.pendingAccounts) ? raw.pendingAccounts : [];
+  const mergePendingItem = (acc) => {
+    if (!acc || !acc.id) return;
+    const pid = String(acc.id);
+    if (deletedUserIdSet.has(pid)) return;
+    const emailLow = String(acc.email || '').trim().toLowerCase();
+    if (emailLow && approvedEmailSet.has(emailLow)) return;
+    if (!pendingMap.has(pid)) {
+      pendingMap.set(pid, { accountStatus: 'PENDING', authProvider: 'email', ...acc });
+    } else {
+      const cur = pendingMap.get(pid);
+      const curT = new Date(cur.updatedAt || cur.requestedAt || 0).getTime();
+      const incT = new Date(acc.updatedAt || acc.requestedAt || 0).getTime();
+      if (incT >= curT) pendingMap.set(pid, { ...cur, ...acc });
     }
+  };
+  existingPending.forEach(mergePendingItem);
+  incomingPending.forEach(mergePendingItem);
+  const mergedPendingAccounts = Array.from(pendingMap.values()).sort((a, b) => {
+    const tA = new Date(a.requestedAt || 0).getTime();
+    const tB = new Date(b.requestedAt || 0).getTime();
+    return tB - tA;
   });
 
   const sampleProjectIds = new Set(['PRJ-2569-01', 'PRJ-2568-02', 'PRJ-2569-03']);
@@ -423,6 +523,8 @@ function normalizeState(raw) {
   return {
     meeting,
     users: rawUsers,
+    pendingAccounts: mergedPendingAccounts,
+    deletedUserIds,
     raiseHandQueue: Array.isArray(raw.raiseHandQueue) ? raw.raiseHandQueue : [],
     motions,
     chats: Array.isArray(raw.chats) ? raw.chats : [],

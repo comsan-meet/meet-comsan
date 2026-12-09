@@ -155,14 +155,22 @@ function isUserNameMatch(user, nameInput) {
     if (numPart && (numPart === rawInput || `comsan-${rawInput}` === uid || `comsan-${rawInput.padStart(2, '0')}` === uid)) return true;
   }
 
-  // 6. Student ID
+  // 6. Email (case-insensitive)
+  if (user.email) {
+    const em = String(user.email).trim().toLowerCase();
+    if (em === rawInput) return true;
+    const localPart = em.split('@')[0];
+    if (localPart && rawInput.includes('@') === false && localPart === rawInput) return true;
+  }
+
+  // 7. Student ID
   if (user.studentId) {
     const sid = String(user.studentId).trim().toLowerCase();
     const sidClean = sid.replace(/[-\s]/g, '');
     if (sid === rawInput || sidClean === inputNoDash) return true;
   }
 
-  // 7. Password treated as Student ID if in numeric format
+  // 8. Password treated as Student ID if in numeric format
   if (user.password && /^\d{8,12}/.test(user.password)) {
     const passClean = String(user.password).replace(/[-\s]/g, '');
     if (passClean === inputNoDash) return true;
