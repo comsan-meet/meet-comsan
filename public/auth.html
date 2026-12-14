@@ -182,32 +182,12 @@
         </div>
 
         <!-- ======================================================== -->
-        <!-- PANEL 1: LOGIN (Aura Minimalist Layout + KKU Account)    -->
+        <!-- PANEL 1: LOGIN (Email/Password first, then KKU Account)  -->
         <!-- ======================================================== -->
         <div id="authPanelLogin" class="space-y-5">
           <div class="text-center space-y-1">
             <h1 class="text-2xl sm:text-[26px] font-bold tracking-tight text-slate-900 dark:text-white leading-snug">ยินดีต้อนรับกลับ</h1>
-            <p class="text-xs sm:text-[13px] text-slate-500 dark:text-slate-400">เข้าสู่ระบบด้วย KKU Account หรือกรอกข้อมูลบัญชีของคุณ</p>
-          </div>
-
-          <!-- Quick Auth Row (KKU Account Official Emblem Pill/Button) -->
-          <div class="pt-0.5">
-            <button type="button" id="btnKkuAccountLogin" onclick="handleKkuAccountLogin()"
-              class="group w-full py-2.5 px-4 rounded-2xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-900/90 hover:border-[#A63A22]/60 hover:bg-slate-50/80 dark:hover:bg-slate-800/80 transition-all duration-200 flex items-center justify-center gap-3 cursor-pointer shadow-[0_1px_3px_rgba(15,23,42,0.04)] active:scale-[0.99]">
-              <span class="w-7 h-7 rounded-lg bg-white border border-slate-100 flex items-center justify-center p-0.5 shrink-0 shadow-2xs">
-                <img src="/kku_logo.png" alt="ตรามหาวิทยาลัยขอนแก่น (KKU)" class="w-full h-full object-contain" />
-              </span>
-              <span class="text-sm font-semibold text-slate-800 dark:text-slate-100 group-hover:text-[#A63A22] dark:group-hover:text-amber-200 transition-colors">
-                เข้าสู่ระบบด้วย KKU Account
-              </span>
-            </button>
-          </div>
-
-          <!-- Clean OR Divider -->
-          <div class="relative flex items-center">
-            <div class="flex-grow border-t border-slate-200/80 dark:border-slate-800"></div>
-            <span class="px-3 text-[11px] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">หรือ</span>
-            <div class="flex-grow border-t border-slate-200/80 dark:border-slate-800"></div>
+            <p class="text-xs sm:text-[13px] text-slate-500 dark:text-slate-400">กรอกข้อมูลบัญชีของคุณ หรือเข้าสู่ระบบด้วย KKU Account</p>
           </div>
 
           <!-- Email / Password Form -->
@@ -234,7 +214,7 @@
               </div>
             </div>
 
-            <!-- Remember me + Forgot password row (Exact Aura Row) -->
+            <!-- Remember me + Forgot password row -->
             <div class="flex items-center justify-between text-xs pt-0.5">
               <label class="inline-flex items-center gap-2 text-slate-600 dark:text-slate-400 cursor-pointer select-none">
                 <input type="checkbox" id="memberRememberMe" checked
@@ -257,6 +237,26 @@
               <span>เข้าสู่ระบบ</span>
             </button>
           </form>
+
+          <!-- Clean OR Divider -->
+          <div class="relative flex items-center">
+            <div class="flex-grow border-t border-slate-200/80 dark:border-slate-800"></div>
+            <span class="px-3 text-[11px] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">หรือ</span>
+            <div class="flex-grow border-t border-slate-200/80 dark:border-slate-800"></div>
+          </div>
+
+          <!-- KKU Account Button -->
+          <div>
+            <button type="button" id="btnKkuAccountLogin" onclick="handleKkuAccountLogin()"
+              class="group w-full py-2.5 px-4 rounded-2xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-900/90 hover:border-[#A63A22]/60 hover:bg-slate-50/80 dark:hover:bg-slate-800/80 transition-all duration-200 flex items-center justify-center gap-3 cursor-pointer shadow-[0_1px_3px_rgba(15,23,42,0.04)] active:scale-[0.99]">
+              <span class="w-7 h-7 rounded-lg bg-white border border-slate-100 flex items-center justify-center p-0.5 shrink-0 shadow-2xs">
+                <img src="/kku_logo.png" alt="ตรามหาวิทยาลัยขอนแก่น (KKU)" class="w-full h-full object-contain" />
+              </span>
+              <span class="text-sm font-semibold text-slate-800 dark:text-slate-100 group-hover:text-[#A63A22] dark:group-hover:text-amber-200 transition-colors">
+                เข้าสู่ระบบด้วย KKU Account
+              </span>
+            </button>
+          </div>
 
           <p class="text-center text-xs text-slate-500 dark:text-slate-400 pt-1">
             ยังไม่มีบัญชีสมาชิก?
