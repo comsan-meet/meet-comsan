@@ -114,11 +114,11 @@
     }
     @media (max-width: 639px) {
       .aura-btn-primary {
-        background: linear-gradient(180deg, #4f46e5 0%, #3730a3 100%);
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 6px 18px rgba(67, 56, 202, 0.30);
+        background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 6px 20px rgba(37, 99, 235, 0.32);
       }
       .aura-btn-primary:hover {
-        background: linear-gradient(180deg, #5b54ec 0%, #4338ca 100%);
+        background: linear-gradient(180deg, #60a5fa 0%, #2563eb 100%);
       }
     }
     .dark .aura-btn-primary {
@@ -127,6 +127,45 @@
     }
     .dark .aura-btn-primary:hover {
       background: linear-gradient(180deg, #7577f5 0%, #4f46e5 100%);
+    }
+
+    /* Mobile Full-Screen Onboarding Splash (Matches Circled Mobile App Mockup) */
+    .onboarding-photo-layer {
+      position: absolute;
+      inset: 0;
+      background-size: cover;
+      background-position: center;
+      transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: opacity, transform;
+    }
+    .onboarding-scrim {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        180deg,
+        rgba(7, 9, 15, 0.14) 0%,
+        rgba(7, 9, 15, 0.20) 32%,
+        rgba(7, 9, 15, 0.72) 58%,
+        rgba(7, 9, 15, 0.93) 82%,
+        #07090f 100%
+      );
+      pointer-events: none;
+    }
+    .onboarding-btn-next {
+      background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 10px 26px rgba(37, 99, 235, 0.40);
+    }
+    .onboarding-btn-next:active {
+      background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%);
+    }
+    .onboarding-btn-skip {
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+    .onboarding-btn-skip:active {
+      background: rgba(255, 255, 255, 0.22);
     }
 
     /* Mobile Dark Architectural Grid Hero (Matches Native App Mockup) */
@@ -167,6 +206,93 @@
 </head>
 
 <body class="bg-[#07090f] sm:bg-[#f7f8fb] dark:bg-[#070a12] text-foreground min-h-screen flex flex-col sm:items-center sm:justify-center sm:p-6 antialiased selection:bg-indigo-500/15 selection:text-indigo-600 relative overflow-x-hidden">
+
+  <!-- ====================================================================== -->
+  <!-- MOBILE FULL-SCREEN ONBOARDING CAROUSEL (< sm only, Native App Splash)  -->
+  <!-- ====================================================================== -->
+  <section id="mobileOnboardingScreen" aria-label="แนะนำระบบ Meeting by Comsan"
+    class="sm:hidden fixed inset-0 z-50 h-[100dvh] w-full bg-[#07090f] text-white overflow-hidden select-none transition-all duration-300 ease-out">
+    <!-- Preloaded 3 Full-Bleed Editorial Background Photos -->
+    <div id="onboardingBg0" class="onboarding-photo-layer opacity-100 scale-100" style="background-image: url('/onboarding-1.jpg');"></div>
+    <div id="onboardingBg1" class="onboarding-photo-layer opacity-0 scale-105" style="background-image: url('/onboarding-2.jpg');"></div>
+    <div id="onboardingBg2" class="onboarding-photo-layer opacity-0 scale-105" style="background-image: url('/onboarding-3.jpg');"></div>
+
+    <!-- Smooth Dark Cinematic Bottom Scrim for Crisp Text Legibility -->
+    <div class="onboarding-scrim"></div>
+
+    <!-- Foreground Content Layout -->
+    <div class="relative z-10 h-full w-full flex flex-col justify-between px-6 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.75rem,env(safe-area-inset-bottom))]">
+      <!-- Subtle Top Brand Pill -->
+      <div class="flex items-center justify-between">
+        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/30 border border-white/15 backdrop-blur-md">
+          <span class="w-1.5 h-1.5 rounded-full bg-blue-400"></span>
+          <span class="font-poppins text-[11px] font-semibold tracking-wide text-white/90">Meeting by Comsan</span>
+        </div>
+        <span id="onboardingStepCounter" class="font-poppins text-[11px] font-medium text-white/70 bg-black/25 px-2.5 py-1 rounded-full backdrop-blur-md border border-white/10">1 / 3</span>
+      </div>
+
+      <!-- Bottom Copy, Carousel Dots & Pill Action Buttons (Exact Mockup Hierarchy) -->
+      <div class="space-y-6">
+        <div class="space-y-3.5">
+          <!-- Brand Icon Mark on Left -->
+          <div class="w-11 h-11 rounded-2xl overflow-hidden shadow-lg ring-1 ring-white/20 bg-white/10">
+            <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NjAgOTYwIiB3aWR0aD0iOTYwIiBoZWlnaHQ9Ijk2MCI+CiAgPHJlY3Qgd2lkdGg9Ijk2MCIgaGVpZ2h0PSI5NjAiIHJ4PSIyMjAiIHJ5PSIyMjAiIGZpbGw9IiM2OTYxZmIiLz4KICA8cmVjdCB4PSI3OCIgeT0iNzgiIHdpZHRoPSI4MDQiIGhlaWdodD0iODA0IiByeD0iMTUwIiByeT0iMTUwIiBmaWxsPSIjZmZmZmZmIi8+CiAgPGcgZmlsbD0iIzBmZDhiZSI+CiAgICA8Y2lyY2xlIGN4PSI0ODAiIGN5PSIzNjIiIHI9Ijg3IiAvPgogICAgPGNpcmNsZSBjeD0iMjQ2IiBjeT0iNDM1IiByPSI4NyIgLz4KICAgIDxjaXJjbGUgY3g9IjcxNCIgY3k9IjQzNSIgcj0iODciIC8+CiAgICA8cGF0aCBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGQ9Ik0gMzUwIDcxMCBWIDU4MiBDIDM1MCA1MTAgNDA4IDQ2NyA0ODAgNDY3IEMgNTUyIDQ2NyA2MTAgNTEwIDYxMCA1ODIgViA3MTAgSCAzNTAgWiBNIDM4NyA2NzQgSCA1NzMgViA1ODIgQyA1NzMgNTMxIDUzMSA1MDMgNDgwIDUwMyBDIDQyOSA1MDMgMzg3IDUzMSAzODcgNTgyIFYgNjc0IFoiIC8+CiAgPC9nPgogIDxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzBmZDhiZSIgc3Ryb2tlLXdpZHRoPSIzNyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj4KICAgIDxwYXRoIGQ9Ik0gMTU2IDcxMCBWIDY1MCBDIDE1NiA2MTIgMTk1IDU4MiAzMjggNTgyIiAvPgogICAgPHBhdGggZD0iTSA4MDQgNzEwIFYgNjUwIEMgODA0IDYxMiA3NjUgNTgyIDYzMiA1ODIiIC8+CiAgPC9nPgo8L3N2Zz4=" alt="Meeting by Comsan" class="w-full h-full object-contain" />
+          </div>
+
+          <!-- Dynamic Slide Headline & Description -->
+          <div id="onboardingTextWrap" class="space-y-2.5 transition-opacity duration-300">
+            <h1 id="onboardingTitle" class="text-[31px] font-bold tracking-tight text-white leading-[1.18]">
+              จัดการการประชุมชมรม<br />ได้ง่ายและเป็นระบบ
+            </h1>
+            <p id="onboardingDesc" class="text-[13px] text-white/75 leading-relaxed max-w-[320px]">
+              รวมตารางประชุม สรุปกิจกรรม และข้อมูลสมาชิกชมรมคมสันไว้ครบจบในที่เดียว
+            </p>
+          </div>
+
+          <!-- 3-Step Pill Indicator (Left-Aligned) -->
+          <div id="onboardingDots" class="flex items-center gap-1.5 pt-1" role="tablist" aria-label="สไลด์แนะนำระบบ">
+            <button type="button" onclick="goToOnboardingSlide(0)" aria-label="สไลด์ที่ 1"
+              class="onboarding-dot h-1.5 w-7 rounded-full bg-white transition-all duration-300 cursor-pointer"></button>
+            <button type="button" onclick="goToOnboardingSlide(1)" aria-label="สไลด์ที่ 2"
+              class="onboarding-dot h-1.5 w-1.5 rounded-full bg-white/40 transition-all duration-300 cursor-pointer"></button>
+            <button type="button" onclick="goToOnboardingSlide(2)" aria-label="สไลด์ที่ 3"
+              class="onboarding-dot h-1.5 w-1.5 rounded-full bg-white/40 transition-all duration-300 cursor-pointer"></button>
+          </div>
+        </div>
+
+        <!-- Stacked Full-Width Pill CTA Buttons (Next + Skip) -->
+        <div class="space-y-3">
+          <button type="button" id="btnOnboardingNext" onclick="nextMobileOnboardingSlide()"
+            class="onboarding-btn-next w-full py-3.5 px-6 rounded-full text-white font-semibold text-sm transition-all active:scale-[0.98] cursor-pointer">
+            ถัดไป
+          </button>
+          <button type="button" id="btnOnboardingSkip" onclick="skipMobileOnboarding()"
+            class="onboarding-btn-skip w-full py-3.5 px-6 rounded-full text-white/95 font-medium text-sm transition-all active:scale-[0.98] cursor-pointer">
+            ข้าม
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+  <script>
+    (function() {
+      try {
+        var s = window.location.search || '';
+        var h = window.location.hash || '';
+        var bypass =
+          s.indexOf('logged_out=1') !== -1 ||
+          s.indexOf('mode=') !== -1 ||
+          s.indexOf('code=') !== -1 ||
+          h.indexOf('access_token=') !== -1 ||
+          localStorage.getItem('comsan_user_auth') === 'true' ||
+          !!sessionStorage.getItem('comsan_pending_approval_email');
+        if (bypass) {
+          var el = document.getElementById('mobileOnboardingScreen');
+          if (el) el.classList.add('hidden');
+        }
+      } catch (e) {}
+    })();
+  </script>
 
   <!-- Soft Ambient Canvas Glow behind card (Desktop only) -->
   <div class="hidden sm:block fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[560px] h-[560px] bg-indigo-500/[0.06] dark:bg-indigo-500/[0.08] rounded-full blur-3xl pointer-events-none"></div>
@@ -797,6 +923,6 @@
   <script src="js/defaultProjects.js?v=20261214_01"></script>
   <script src="js/state.js?v=20261214_01"></script>
   <script src="js/utils/format.js?v=20261214_01"></script>
-  <script src="js/auth.js?v=20261214_02"></script>
+  <script src="js/auth.js?v=20261214_03"></script>
 </body>
 </html>

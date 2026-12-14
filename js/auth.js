@@ -23,6 +23,131 @@
   let _currentPanel = 'LOGIN';
   let _isRegistering = false;
   let _oauthProcessingPromise = null;
+  let _onboardingIndex = 0;
+
+  const MOBILE_ONBOARDING_SLIDES = [
+    {
+      titleHtml: 'จัดการการประชุมชมรม<br />ได้ง่ายและเป็นระบบ',
+      desc: 'รวมตารางประชุม สรุปกิจกรรม และข้อมูลสมาชิกชมรมคมสันไว้ครบจบในที่เดียว',
+      nextLabel: 'ถัดไป',
+      skipLabel: 'ข้าม'
+    },
+    {
+      titleHtml: 'ลงชื่อ โหวตมติ<br />และติดตามวาระเรียลไทม์',
+      desc: 'เช็กชื่อเข้าประชุม โหวตมติสำคัญ และอัปเดตงานร่วมกับเพื่อนในชมรมได้ทุกที่ทุกเวลา',
+      nextLabel: 'ถัดไป',
+      skipLabel: 'ข้าม'
+    },
+    {
+      titleHtml: 'เชื่อมต่อ KKU Account<br />พร้อมเข้าใช้งานทันที',
+      desc: 'เข้าสู่ระบบด้วยอีเมล @kkumail.com หรือบัญชีสมาชิกชมรมได้อย่างสะดวกรวดเร็ว',
+      nextLabel: 'เริ่มต้นใช้งาน',
+      skipLabel: 'สร้างบัญชีใหม่'
+    }
+  ];
+
+  function goToOnboardingSlide(index) {
+    const total = MOBILE_ONBOARDING_SLIDES.length;
+    const nextIdx = Math.max(0, Math.min(total - 1, Number(index) || 0));
+    _onboardingIndex = nextIdx;
+    const slide = MOBILE_ONBOARDING_SLIDES[nextIdx];
+
+    for (let i = 0; i < total; i++) {
+      const bg = document.getElementById(`onboardingBg${i}`);
+      if (bg) {
+        bg.classList.toggle('opacity-100', i === nextIdx);
+        bg.classList.toggle('scale-100', i === nextIdx);
+        bg.classList.toggle('opacity-0', i !== nextIdx);
+        bg.classList.toggle('scale-105', i !== nextIdx);
+      }
+    }
+
+    const textWrap = document.getElementById('onboardingTextWrap');
+    const titleEl = document.getElementById('onboardingTitle');
+    const descEl = document.getElementById('onboardingDesc');
+    const counterEl = document.getElementById('onboardingStepCounter');
+    const nextBtn = document.getElementById('btnOnboardingNext');
+    const skipBtn = document.getElementById('btnOnboardingSkip');
+
+    if (textWrap) {
+      textWrap.style.opacity = '0';
+      setTimeout(() => {
+        if (titleEl) titleEl.innerHTML = slide.titleHtml;
+        if (descEl) descEl.textContent = slide.desc;
+        textWrap.style.opacity = '1';
+      }, 120);
+    } else {
+      if (titleEl) titleEl.innerHTML = slide.titleHtml;
+      if (descEl) descEl.textContent = slide.desc;
+    }
+
+    if (counterEl) counterEl.textContent = `${nextIdx + 1} / ${total}`;
+    if (nextBtn) nextBtn.textContent = slide.nextLabel;
+    if (skipBtn) skipBtn.textContent = slide.skipLabel;
+
+    document.querySelectorAll('#onboardingDots .onboarding-dot').forEach((dot, i) => {
+      const active = i === nextIdx;
+      dot.classList.toggle('w-7', active);
+      dot.classList.toggle('bg-white', active);
+      dot.classList.toggle('w-1.5', !active);
+      dot.classList.toggle('bg-white/40', !active);
+    });
+  }
+
+  function dismissMobileOnboarding(targetPanel, immediate) {
+    const el = document.getElementById('mobileOnboardingScreen');
+    if (el && !el.classList.contains('hidden')) {
+      if (immediate) {
+        el.classList.add('hidden');
+      } else {
+        el.classList.add('opacity-0', '-translate-y-4', 'pointer-events-none');
+        setTimeout(() => {
+          el.classList.add('hidden');
+          el.classList.remove('opacity-0', '-translate-y-4', 'pointer-events-none');
+        }, 300);
+      }
+    }
+    if (targetPanel && targetPanel !== _currentPanel) {
+      switchAuthPanel(targetPanel);
+    }
+  }
+
+  function nextMobileOnboardingSlide() {
+    if (_onboardingIndex < MOBILE_ONBOARDING_SLIDES.length - 1) {
+      goToOnboardingSlide(_onboardingIndex + 1);
+    } else {
+      dismissMobileOnboarding('LOGIN');
+    }
+  }
+
+  function skipMobileOnboarding() {
+    if (_onboardingIndex === MOBILE_ONBOARDING_SLIDES.length - 1) {
+      dismissMobileOnboarding('REGISTER');
+    } else {
+      dismissMobileOnboarding('LOGIN');
+    }
+  }
+
+  function initMobileOnboardingSwipe() {
+    const el = document.getElementById('mobileOnboardingScreen');
+    if (!el || el.dataset.swipeBound === '1') return;
+    el.dataset.swipeBound = '1';
+    let startX = 0;
+    let startY = 0;
+    el.addEventListener('touchstart', (e) => {
+      if (!e.touches || !e.touches.length) return;
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+    }, { passive: true });
+    el.addEventListener('touchend', (e) => {
+      if (!e.changedTouches || !e.changedTouches.length) return;
+      const dx = e.changedTouches[0].clientX - startX;
+      const dy = e.changedTouches[0].clientY - startY;
+      if (Math.abs(dx) < 42 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+      if (dx < 0) nextMobileOnboardingSlide();
+      else if (_onboardingIndex > 0) goToOnboardingSlide(_onboardingIndex - 1);
+    }, { passive: true });
+  }
 
   // --- Theme Management (Default Light like Aura clean card unless user chose dark) ---
   function initTheme() {
@@ -369,6 +494,11 @@
     const mobileAdminText = document.getElementById('btnMobileAdminToggleText');
     if (mobileAdminText) {
       mobileAdminText.textContent = panel === 'ADMIN' ? 'สมาชิก' : 'ผู้ดูแลระบบ';
+    }
+
+    // Automatically dismiss mobile onboarding overlay if navigating to any specific workflow panel
+    if (panel !== 'LOGIN') {
+      dismissMobileOnboarding(null, true);
     }
 
     // Update Mobile Segmented Pill Tab Bar & Dynamic Hero Copy
@@ -1172,10 +1302,15 @@
   window.handleDirectAdminLogin = handleDirectAdminLogin;
   window.showLoginHelpModal = showLoginHelpModal;
   window.closeLoginHelpModal = closeLoginHelpModal;
+  window.goToOnboardingSlide = goToOnboardingSlide;
+  window.nextMobileOnboardingSlide = nextMobileOnboardingSlide;
+  window.skipMobileOnboarding = skipMobileOnboarding;
+  window.dismissMobileOnboarding = dismissMobileOnboarding;
 
   // --- Init on DOM Ready ---
   document.addEventListener('DOMContentLoaded', async () => {
     initTheme();
+    initMobileOnboardingSwipe();
     refreshIcons();
 
     try {
