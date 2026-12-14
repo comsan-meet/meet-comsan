@@ -14,6 +14,8 @@
   const PENDING_EMAIL_KEY = 'comsan_pending_approval_email';
   const TABLE_NAME = (window.COMSAN_SUPABASE_CONFIG && window.COMSAN_SUPABASE_CONFIG.tableName) || 'comsan_meeting_state';
   const ACCOUNTS_ROW_ID = 'accounts_registry';
+  const ONBOARDING_ROW_ID = 'auth_onboarding';
+  const ONBOARDING_CACHE_KEY = 'comsan_mobile_onboarding_cfg';
   const CHANNEL_NAME = (window.COMSAN_SUPABASE_CONFIG && window.COMSAN_SUPABASE_CONFIG.channelName) || 'comsan-meeting-room';
 
   let _supabaseClient = null;
@@ -147,6 +149,79 @@
       if (dx < 0) nextMobileOnboardingSlide();
       else if (_onboardingIndex > 0) goToOnboardingSlide(_onboardingIndex - 1);
     }, { passive: true });
+  }
+
+  function escapeOnboardingHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function applyCustomMobileOnboardingConfig(rawCfg) {
+    if (!rawCfg || typeof rawCfg !== 'object') return;
+    if (rawCfg.enabled === false) {
+      dismissMobileOnboarding(null, true);
+      return;
+    }
+    if (Array.isArray(rawCfg.slides)) {
+      for (let i = 0; i < MOBILE_ONBOARDING_SLIDES.length; i++) {
+        const custom = rawCfg.slides[i];
+        if (!custom || typeof custom !== 'object') continue;
+        if (typeof custom.title === 'string' && custom.title.trim()) {
+          MOBILE_ONBOARDING_SLIDES[i].titleHtml = escapeOnboardingHtml(custom.title.trim()).replace(/\n/g, '<br />');
+        }
+        if (typeof custom.desc === 'string' && custom.desc.trim()) {
+          MOBILE_ONBOARDING_SLIDES[i].desc = custom.desc.trim();
+        }
+        if (typeof custom.bgImage === 'string' && custom.bgImage.trim()) {
+          const bgEl = document.getElementById(`onboardingBg${i}`);
+          if (bgEl) {
+            const safeUrl = custom.bgImage.trim().replace(/"/g, '\\"');
+            bgEl.style.backgroundImage = `url("${safeUrl}")`;
+          }
+        }
+      }
+      // Refresh currently visible slide text without flicker
+      const activeSlide = MOBILE_ONBOARDING_SLIDES[_onboardingIndex];
+      const titleEl = document.getElementById('onboardingTitle');
+      const descEl = document.getElementById('onboardingDesc');
+      if (activeSlide && titleEl) titleEl.innerHTML = activeSlide.titleHtml;
+      if (activeSlide && descEl) descEl.textContent = activeSlide.desc;
+    }
+  }
+
+  async function loadCustomMobileOnboardingConfig() {
+    // 1. Apply cached config immediately
+    try {
+      const cached = JSON.parse(localStorage.getItem(ONBOARDING_CACHE_KEY) || 'null');
+      if (cached) applyCustomMobileOnboardingConfig(cached);
+    } catch (e) {}
+
+    // 2. Fetch fresh config from Supabase row id = 'auth_onboarding'
+    const cfg = window.COMSAN_SUPABASE_CONFIG;
+    if (!cfg || !cfg.url || !cfg.anonKey) return;
+    try {
+      const res = await fetch(`${cfg.url}/rest/v1/${TABLE_NAME}?id=eq.${ONBOARDING_ROW_ID}&select=state`, {
+        method: 'GET',
+        headers: {
+          apikey: cfg.anonKey,
+          Authorization: `Bearer ${cfg.anonKey}`
+        }
+      });
+      if (!res.ok) return;
+      const rows = await res.json();
+      if (Array.isArray(rows) && rows[0] && rows[0].state && typeof rows[0].state === 'object') {
+        try {
+          localStorage.setItem(ONBOARDING_CACHE_KEY, JSON.stringify(rows[0].state));
+        } catch (e) {}
+        applyCustomMobileOnboardingConfig(rows[0].state);
+      }
+    } catch (e) {
+      console.warn('loadCustomMobileOnboardingConfig warning:', e);
+    }
   }
 
   // --- Theme Management (Default Light like Aura clean card unless user chose dark) ---
@@ -1311,6 +1386,7 @@
   document.addEventListener('DOMContentLoaded', async () => {
     initTheme();
     initMobileOnboardingSwipe();
+    loadCustomMobileOnboardingConfig();
     refreshIcons();
 
     try {

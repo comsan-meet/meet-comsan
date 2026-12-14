@@ -1419,6 +1419,7 @@ function actuallySwitchAdminTab(tab, updateUrl = true) {
 
   if (tab === 'SETTINGS') {
     if (typeof window.initAdminSupabaseSettingsUI === 'function') window.initAdminSupabaseSettingsUI();
+    if (typeof window.initAdminOnboardingSettingsUI === 'function') window.initAdminOnboardingSettingsUI();
   }
 
   if (tab === 'DATABASE') {

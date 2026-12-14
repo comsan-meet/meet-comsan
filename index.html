@@ -5496,6 +5496,48 @@
             </div>
 
           </div>
+
+          <!-- Mobile Onboarding Background & Slides Customizer Card -->
+          <div class="max-w-4xl bg-card text-card-foreground border border-border rounded-2xl p-5 sm:p-6 shadow-sm space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-border gap-3">
+              <div>
+                <h3 class="font-bold text-base sm:text-lg flex items-center gap-2 text-primary">
+                  <i data-lucide="smartphone" class="w-5 h-5"></i>
+                  <span>ปรับแต่งหน้าต้อนรับบนมือถือ (Mobile Onboarding)</span>
+                </h3>
+                <p class="text-xs text-muted-foreground mt-0.5">
+                  อัปโหลดภาพพื้นหลัง วางลิงก์รูปภาพ หรือปรับหัวข้อ/คำอธิบายทั้ง 3 สไลด์ที่แสดงก่อนเข้าหน้า Login บนมือถือ
+                </p>
+              </div>
+              <div class="inline-flex items-center gap-2.5 bg-muted/60 p-1.5 pl-3 rounded-2xl border border-border self-start sm:self-center">
+                <span id="cfgOnboardingEnabledLabel" class="text-xs font-semibold text-foreground select-none">แสดงหน้าต้อนรับบนมือถือ</span>
+                <label class="relative inline-flex items-center cursor-pointer select-none">
+                  <input type="checkbox" id="cfgOnboardingEnabledToggle" checked onchange="handleOnboardingEnabledToggle(this.checked)" class="sr-only peer" />
+                  <div class="w-11 h-6 bg-slate-300 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary shadow-inner"></div>
+                </label>
+              </div>
+            </div>
+
+            <!-- 3 Slide Editor Cards (Populated by js/components/onboardingSettings.js) -->
+            <div id="adminOnboardingSlidesGrid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+
+            <!-- Save & Reset Bar -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-border">
+              <div class="flex items-center gap-2 flex-wrap">
+                <button type="button" onclick="resetAllOnboardingDefaults()"
+                  class="px-3.5 py-2 rounded-xl border border-border bg-background hover:bg-muted text-xs font-semibold text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 transition cursor-pointer">
+                  <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                  <span>คืนค่าเริ่มต้นทั้งหมด</span>
+                </button>
+                <span id="cfgOnboardingLastSaved" class="text-[11px] text-muted-foreground"></span>
+              </div>
+              <button type="button" id="btnSaveOnboardingSettings" onclick="saveAdminOnboardingSettings()"
+                class="px-5 py-2.5 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition shadow-sm cursor-pointer active:scale-[0.99]">
+                <i data-lucide="save" class="w-4 h-4"></i>
+                <span>บันทึกการตั้งค่าหน้าต้อนรับ</span>
+              </button>
+            </div>
+          </div>
         </section>
 
         <!-- ADMIN TAB: DATABASE (เชื่อมต่อฐานข้อมูล Supabase & MySQL) -->
@@ -6929,6 +6971,7 @@
   <script src="js/utils/logoAsset.js?v=20261209_01"></script>
   <script src="js/utils/export.js?v=20261209_01"></script>
   <script src="js/components/accountManager.js?v=20261210_05"></script>
+  <script src="js/components/onboardingSettings.js?v=20261214_01"></script>
   <script src="js/components/seatingChart.js?v=20261104_08"></script>
   <script src="js/components/voting.js?v=20261104_08"></script>
   <script src="js/components/chat.js?v=20261104_08"></script>

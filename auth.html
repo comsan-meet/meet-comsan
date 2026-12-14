@@ -293,9 +293,32 @@
           h.indexOf('access_token=') !== -1 ||
           localStorage.getItem('comsan_user_auth') === 'true' ||
           !!sessionStorage.getItem('comsan_pending_approval_email');
-        if (bypass) {
-          var el = document.getElementById('mobileOnboardingScreen');
+        var el = document.getElementById('mobileOnboardingScreen');
+        var cachedRaw = localStorage.getItem('comsan_mobile_onboarding_cfg');
+        var cachedCfg = cachedRaw ? JSON.parse(cachedRaw) : null;
+        if (bypass || (cachedCfg && cachedCfg.enabled === false)) {
           if (el) el.classList.add('hidden');
+          return;
+        }
+        if (cachedCfg && Array.isArray(cachedCfg.slides)) {
+          for (var i = 0; i < 3; i++) {
+            var sl = cachedCfg.slides[i];
+            if (sl && sl.bgImage) {
+              var bgEl = document.getElementById('onboardingBg' + i);
+              if (bgEl) bgEl.style.backgroundImage = 'url("' + String(sl.bgImage).replace(/"/g, '\\"') + '")';
+            }
+          }
+          if (cachedCfg.slides[0]) {
+            var tEl = document.getElementById('onboardingTitle');
+            var dEl = document.getElementById('onboardingDesc');
+            if (tEl && cachedCfg.slides[0].title) {
+              tEl.innerHTML = String(cachedCfg.slides[0].title)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br />');
+            }
+            if (dEl && cachedCfg.slides[0].desc) {
+              dEl.textContent = String(cachedCfg.slides[0].desc);
+            }
+          }
         }
       } catch (e) {}
     })();
@@ -930,6 +953,6 @@
   <script src="js/defaultProjects.js?v=20261214_01"></script>
   <script src="js/state.js?v=20261214_01"></script>
   <script src="js/utils/format.js?v=20261214_01"></script>
-  <script src="js/auth.js?v=20261214_03"></script>
+  <script src="js/auth.js?v=20261214_04"></script>
 </body>
 </html>
