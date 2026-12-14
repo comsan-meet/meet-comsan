@@ -16,7 +16,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Prompt:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet" />
 
   <!-- Core Design System CSS -->
-  <link rel="stylesheet" href="css/comsan-core.css?v=20261209_01" />
+  <link rel="stylesheet" href="css/comsan-core.css?v=20261214_01" />
 
   <!-- Lucide Icons -->
   <script defer src="js/lucide.min.js"></script>
@@ -70,12 +70,75 @@
 
   <style>
     html { transition: background-color 0.2s ease, color 0.2s ease; }
+
+    /* Signature Aura Top Grid & Soft Indigo Halo inside the Auth Card */
+    .aura-card-top {
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 190px;
+      pointer-events: none;
+      background-image:
+        linear-gradient(to right, rgba(99, 102, 241, 0.085) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(99, 102, 241, 0.085) 1px, transparent 1px);
+      background-size: 32px 32px;
+      -webkit-mask-image: radial-gradient(ellipse 85% 95% at 50% 0%, #000 35%, transparent 100%);
+      mask-image: radial-gradient(ellipse 85% 95% at 50% 0%, #000 35%, transparent 100%);
+    }
+    .aura-card-glow {
+      position: absolute;
+      top: -64px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 320px;
+      height: 180px;
+      background: radial-gradient(ellipse at center, rgba(99, 102, 241, 0.20) 0%, rgba(129, 140, 248, 0.08) 45%, transparent 75%);
+      pointer-events: none;
+      filter: blur(18px);
+    }
+    .dark .aura-card-top {
+      background-image:
+        linear-gradient(to right, rgba(129, 140, 248, 0.11) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(129, 140, 248, 0.11) 1px, transparent 1px);
+    }
+    .dark .aura-card-glow {
+      background: radial-gradient(ellipse at center, rgba(99, 102, 241, 0.28) 0%, rgba(79, 70, 229, 0.10) 50%, transparent 78%);
+    }
+
+    /* Glossy Obsidian Primary CTA Button (Aura Signature) */
+    .aura-btn-primary {
+      background: linear-gradient(180deg, #2d3340 0%, #14171f 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 4px 12px rgba(15, 23, 42, 0.16);
+    }
+    .aura-btn-primary:hover {
+      background: linear-gradient(180deg, #384050 0%, #1b1f2a 100%);
+    }
+    .dark .aura-btn-primary {
+      background: linear-gradient(180deg, #6366f1 0%, #4338ca 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 6px 18px rgba(79, 70, 229, 0.35);
+    }
+    .dark .aura-btn-primary:hover {
+      background: linear-gradient(180deg, #7577f5 0%, #4f46e5 100%);
+    }
+
+    /* Soft Elevated Card Shadow */
+    .aura-card-shell {
+      box-shadow:
+        0 1px 2px rgba(15, 23, 42, 0.04),
+        0 18px 50px -12px rgba(79, 70, 229, 0.10),
+        0 8px 24px -8px rgba(15, 23, 42, 0.06);
+    }
+    .dark .aura-card-shell {
+      box-shadow:
+        0 0 0 1px rgba(255, 255, 255, 0.06),
+        0 24px 64px -16px rgba(0, 0, 0, 0.65),
+        0 0 48px -18px rgba(99, 102, 241, 0.18);
+    }
   </style>
   <script>
     (function() {
       try {
         var t = localStorage.getItem('comsan_theme');
-        var d = t === 'dark' || (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        var d = t === 'dark';
         if (d) document.documentElement.classList.add('dark');
         else document.documentElement.classList.remove('dark');
       } catch (e) {}
@@ -83,274 +146,366 @@
   </script>
 </head>
 
-<body class="bg-slate-50 dark:bg-[#090d16] text-foreground min-h-screen antialiased selection:bg-[#A63A22]/20 selection:text-[#A63A22]">
-  <div class="min-h-screen grid grid-cols-1 lg:grid-cols-12 relative overflow-x-hidden">
+<body class="bg-[#f7f8fb] dark:bg-[#070a12] text-foreground min-h-screen flex flex-col items-center justify-center p-4 sm:p-6 antialiased selection:bg-indigo-500/15 selection:text-indigo-600 relative overflow-x-hidden">
 
-    <!-- Left Split Showcase Panel (Desktop >= lg, inspired by COCO LABS) -->
-    <aside class="hidden lg:flex lg:col-span-5 xl:col-span-6 relative flex-col justify-between p-10 xl:p-14 bg-[#0b1120] text-white overflow-hidden border-r border-slate-800/80">
-      <!-- Ambient Architectural Glows (KKU Brick-Red + Comsan Indigo) -->
-      <div class="absolute -top-28 -left-24 w-96 h-96 bg-[#A63A22]/25 rounded-full blur-3xl pointer-events-none"></div>
-      <div class="absolute bottom-0 right-0 w-[440px] h-[440px] bg-indigo-600/20 rounded-full blur-3xl pointer-events-none"></div>
-      <div class="absolute inset-0 opacity-[0.06] pointer-events-none" style="background-image: radial-gradient(#ffffff 1px, transparent 1px); background-size: 24px 24px;"></div>
+  <!-- Soft Ambient Canvas Glow behind card -->
+  <div class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[560px] h-[560px] bg-indigo-500/[0.06] dark:bg-indigo-500/[0.08] rounded-full blur-3xl pointer-events-none"></div>
 
-      <!-- Top Brand Header -->
-      <div class="relative z-10 flex items-center gap-3.5">
-        <div class="w-12 h-12 rounded-2xl bg-white/10 border border-white/15 backdrop-blur-md flex items-center justify-center shadow-lg">
-          <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NjAgOTYwIiB3aWR0aD0iOTYwIiBoZWlnaHQ9Ijk2MCI+CiAgPCEtLSBPdXRlciBSb3VuZGVkIFNxdWlyY2xlIEZyYW1lIC0tPgogIDxyZWN0IHdpZHRoPSI5NjAiIGhlaWdodD0iOTYwIiByeD0iMjIwIiByeT0iMjIwIiBmaWxsPSIjNjk2MWZiIi8+CiAgPCEtLSBJbm5lciBXaGl0ZSBTcXVpcmNsZSBDYXJkIC0tPgogIDxyZWN0IHg9Ijc4IiB5PSI3OCIgd2lkdGg9IjgwNCIgaGVpZ2h0PSI4MDQiIHJ4PSIxNTAiIHJ5PSIxNTAiIGZpbGw9IiNmZmZmZmYiLz4KICAKICA8IS0tIFRlYWwgRmlndXJlcyAoIzBmZDhiZSkgLS0+CiAgPGcgZmlsbD0iIzBmZDhiZSkgIj4KICAgIDxjaXJjbGUgY3g9IjQ4MCIgY3k9IjM2MiIgcj0iODciIC8+CiAgICA8Y2lyY2xlIGN4PSIyNDYiIGN5PSI0MzUiIHI9Ijg3IiAvPgogICAgPGNpcmNsZSBjeD0iNzE0IiBjeT0iNDM1IiByPSI4NyIgLz4KICAgIDxwYXRoIGZpbGwtcnVsZT0iZXZlbm9kZCIgZD0iTSAzNTAgNzEwIFYgNTgyIEMgMzUwIDUxMCA0MDggNDY3IDQ4MCA0NjcgQyA1NTIgNDY3IDYxMCA1MTAgNjEwIDU4MiBWIDcxMCBIIDM1MCBaIE0gMzg3IDY3NCBIIDU3MyBWIDU4MiBDIDU3MyA1MzEgNTMxIDUwMyA0ODAgNTAzIEMgNDI5IDUwMyAzODcgNTMxIDM4NyA1ODIgViA2NzQgWiIgLz4KICA8L2c+CiAgPGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMGZkOGJlIiBzdHJva2Utd2lkdGg9IjM3IiBzdHJva2UtbGluZWNhcD0icm91bmQiPgogICAgPHBhdGggZD0iTSAxNTYgNzEwIFYgNjUwIEMgMTU2IDYxMiAxOTUgNTgyIDMyOCA1ODIiIC8+CiAgICA8cGF0aCBkPSJNIDgwNCA3MTAgViA2NTAgQyA4MDQgNjEyIDc2NSA1ODIgNjMyIDU4MiIgLz4KICA8L2c+Cjwvc3ZnPg==" alt="Meeting Logo" class="w-8 h-8 object-contain" />
-        </div>
-        <div>
-          <p class="text-lg font-extrabold font-poppins tracking-tight leading-none text-white">Meeting by Comsan</p>
-          <p class="text-[11px] text-slate-400 mt-1">Khon Kaen University • COMSAN Club</p>
-        </div>
-      </div>
+  <!-- Floating Top-Right Minimal Controls (Theme + Admin Toggle) -->
+  <div class="fixed top-4 right-4 sm:top-6 sm:right-6 z-30 flex items-center gap-2">
+    <button type="button" onclick="toggleTheme()" title="สลับธีมสว่าง/มืด"
+      class="w-9 h-9 rounded-full border border-slate-200/90 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center transition cursor-pointer shadow-2xs backdrop-blur-md">
+      <i data-lucide="sun" id="themeSunIcon" class="w-4 h-4 hidden"></i>
+      <i data-lucide="moon" id="themeMoonIcon" class="w-4 h-4"></i>
+    </button>
+    <button type="button" id="btnTopAdminToggle" onclick="toggleAdminAuthPanel()"
+      class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-slate-200/90 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 hover:border-slate-300 dark:hover:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 transition cursor-pointer shadow-2xs backdrop-blur-md">
+      <i data-lucide="shield" class="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400"></i>
+      <span id="btnTopAdminToggleText">ผู้ดูแลระบบ</span>
+    </button>
+  </div>
 
-      <!-- Center Hero Message -->
-      <div class="relative z-10 space-y-6 my-auto py-10 max-w-lg">
-        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#A63A22]/20 border border-[#A63A22]/40 text-amber-200 text-xs font-semibold">
-          <span class="w-2 h-2 rounded-full bg-[#e05b3c]"></span>
-          <span>รองรับการเข้าสู่ระบบด้วย KKU Account</span>
-        </div>
-        <h2 class="text-3xl xl:text-4xl font-extrabold leading-tight tracking-tight text-white">
-          ระบบจัดการการประชุม<br />และการลงมติแบบเรียลไทม์
-        </h2>
-        <p class="text-sm xl:text-base text-slate-300/90 leading-relaxed">
-          สร้างบัญชีสมาชิกด้วยตนเอง หรือยืนยันตัวตนด้วยบัญชีมหาวิทยาลัยขอนแก่น (<span class="font-mono text-amber-200/95">@kkumail.com</span>) เพื่อเช็คชื่อ ยกมือ ลงมติ และติดตามโครงการของชมรมได้ในที่เดียว
-        </p>
+  <!-- Centered Aura-Inspired Auth Card -->
+  <main class="w-full max-w-[432px] mx-auto relative z-10 my-auto pt-12 sm:pt-4 pb-6">
+    <div class="aura-card-shell relative overflow-hidden rounded-[28px] border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#0f1422] px-6 py-8 sm:px-9 sm:py-9 transition-all">
+      <!-- Signature Top Grid & Soft Glow -->
+      <div class="aura-card-top"></div>
+      <div class="aura-card-glow"></div>
 
-        <div class="grid grid-cols-1 gap-3 pt-2">
-          <div class="flex items-center gap-3 p-3.5 rounded-2xl bg-white/[0.04] border border-white/10 backdrop-blur-xs">
-            <div class="w-9 h-9 rounded-xl bg-[#A63A22]/25 text-amber-300 flex items-center justify-center shrink-0">
-              <i data-lucide="graduation-cap" class="w-4 h-4"></i>
-            </div>
-            <div>
-              <p class="text-xs font-bold text-white">KKU Account Single Sign-On</p>
-              <p class="text-[11px] text-slate-400">ใช้อีเมล @kkumail.com ของนักศึกษาเข้าสู่ระบบได้ทันที</p>
-            </div>
-          </div>
-          <div class="flex items-center gap-3 p-3.5 rounded-2xl bg-white/[0.04] border border-white/10 backdrop-blur-xs">
-            <div class="w-9 h-9 rounded-xl bg-indigo-500/25 text-indigo-300 flex items-center justify-center shrink-0">
-              <i data-lucide="user-check" class="w-4 h-4"></i>
-            </div>
-            <div>
-              <p class="text-xs font-bold text-white">ตรวจสอบและอนุมัติบัญชีโดยผู้ดูแลระบบ</p>
-              <p class="text-[11px] text-slate-400">ปลอดภัย เฉพาะสมาชิกชมรมที่ได้รับอนุมัติเท่านั้นที่เข้าประชุมได้</p>
-            </div>
+      <div class="relative z-10">
+        <!-- Centered Brand Header (Aura Style: Compact Logo + Brand Name) -->
+        <div class="flex flex-col items-center text-center mb-6">
+          <div class="inline-flex items-center gap-2 mb-3">
+            <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NjAgOTYwIiB3aWR0aD0iOTYwIiBoZWlnaHQ9Ijk2MCI+CiAgPHJlY3Qgd2lkdGg9Ijk2MCIgaGVpZ2h0PSI5NjAiIHJ4PSIyMjAiIHJ5PSIyMjAiIGZpbGw9IiM2OTYxZmIiLz4KICA8cmVjdCB4PSI3OCIgeT0iNzgiIHdpZHRoPSI4MDQiIGhlaWdodD0iODA0IiByeD0iMTUwIiByeT0iMTUwIiBmaWxsPSIjZmZmZmZmIi8+CiAgPGcgZmlsbD0iIzBmZDhiZSI+CiAgICA8Y2lyY2xlIGN4PSI0ODAiIGN5PSIzNjIiIHI9Ijg3IiAvPgogICAgPGNpcmNsZSBjeD0iMjQ2IiBjeT0iNDM1IiByPSI4NyIgLz4KICAgIDxjaXJjbGUgY3g9IjcxNCIgY3k9IjQzNSIgcj0iODciIC8+CiAgICA8cGF0aCBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGQ9Ik0gMzUwIDcxMCBWIDU4MiBDIDM1MCA1MTAgNDA4IDQ2NyA0ODAgNDY3IEMgNTUyIDQ2NyA2MTAgNTEwIDYxMCA1ODIgViA3MTAgSCAzNTAgWiBNIDM4NyA2NzQgSCA1NzMgViA1ODIgQyA1NzMgNTMxIDUzMSA1MDMgNDgwIDUwMyBDIDQyOSA1MDMgMzg3IDUzMSAzODcgNTgyIFYgNjc0IFoiIC8+CiAgPC9nPgogIDxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzBmZDhiZSIgc3Ryb2tlLXdpZHRoPSIzNyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj4KICAgIDxwYXRoIGQ9Ik0gMTU2IDcxMCBWIDY1MCBDIDE1NiA2MTIgMTk1IDU4MiAzMjggNTgyIiAvPgogICAgPHBhdGggZD0iTSA4MDQgNzEwIFYgNjUwIEMgODA0IDYxMiA3NjUgNTgyIDYzMiA1ODIiIC8+CiAgPC9nPgo8L3N2Zz4=" alt="Meeting by Comsan" class="w-6 h-6 object-contain rounded-md shadow-2xs" />
+            <span class="font-poppins font-bold text-base tracking-tight text-slate-900 dark:text-white">Meeting by Comsan</span>
           </div>
         </div>
-      </div>
 
-      <!-- Bottom Credits -->
-      <div class="relative z-10 flex items-center justify-between text-xs text-slate-400 pt-6 border-t border-white/10">
-        <span>ชมรมสันทนาการ (COMSAN) • มหาวิทยาลัยขอนแก่น</span>
-        <span class="opacity-70">© 2026 Meeting by Comsan</span>
-      </div>
-    </aside>
-
-    <!-- Right Auth Workspace -->
-    <main class="lg:col-span-7 xl:col-span-6 flex flex-col min-h-screen relative p-4 sm:p-6 lg:p-10">
-      <!-- Top Bar: Mobile Brand + Theme Toggle + Admin Access Pill (COCO LABS Style) -->
-      <div class="w-full max-w-2xl mx-auto flex items-center justify-between gap-3 mb-4 lg:mb-6">
-        <div class="flex items-center gap-2.5 lg:invisible">
-          <div class="w-9 h-9 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-center shadow-xs">
-            <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NjAgOTYwIiB3aWR0aD0iOTYwIiBoZWlnaHQ9Ijk2MCI+CiAgPHJlY3Qgd2lkdGg9Ijk2MCIgaGVpZ2h0PSI5NjAiIHJ4PSIyMjAiIHJ5PSIyMjAiIGZpbGw9IiM2OTYxZmIiLz4KICA8cmVjdCB4PSI3OCIgeT0iNzgiIHdpZHRoPSI4MDQiIGhlaWdodD0iODA0IiByeD0iMTUwIiByeT0iMTUwIiBmaWxsPSIjZmZmZmZmIi8+CiAgPGcgZmlsbD0iIzBmZDhiZSI+CiAgICA8Y2lyY2xlIGN4PSI0ODAiIGN5PSIzNjIiIHI9Ijg3IiAvPgogICAgPGNpcmNsZSBjeD0iMjQ2IiBjeT0iNDM1IiByPSI4NyIgLz4KICAgIDxjaXJjbGUgY3g9IjcxNCIgY3k9IjQzNSIgcj0iODciIC8+CiAgICA8cGF0aCBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGQ9Ik0gMzUwIDcxMCBWIDU4MiBDIDM1MCA1MTAgNDA4IDQ2NyA0ODAgNDY3IEMgNTUyIDQ2NyA2MTAgNTEwIDYxMCA1ODIgViA3MTAgSCAzNTAgWiBNIDM4NyA2NzQgSCA1NzMgViA1ODIgQyA1NzMgNTMxIDUzMSA1MDMgNDgwIDUwMyBDIDQyOSA1MDMgMzg3IDUzMSAzODcgNTgyIFYgNjc0IFoiIC8+CiAgPC9nPgogIDxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzBmZDhiZSIgc3Ryb2tlLXdpZHRoPSIzNyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj4KICAgIDxwYXRoIGQ9Ik0gMTU2IDcxMCBWIDY1MCBDIDE1NiA2MTIgMTk1IDU4MiAzMjggNTgyIiAvPgogICAgPHBhdGggZD0iTSA4MDQgNzEwIFYgNjUwIEMgODA0IDYxMiA3NjUgNTgyIDYzMiA1ODIiIC8+CiAgPC9nPgo8L3N2Zz4=" alt="Meeting Logo" class="w-6 h-6 object-contain" />
+        <!-- ======================================================== -->
+        <!-- PANEL 1: LOGIN (Aura Minimalist Layout + KKU Account)    -->
+        <!-- ======================================================== -->
+        <div id="authPanelLogin" class="space-y-5">
+          <div class="text-center space-y-1">
+            <h1 class="text-2xl sm:text-[26px] font-bold tracking-tight text-slate-900 dark:text-white leading-snug">ยินดีต้อนรับกลับ</h1>
+            <p class="text-xs sm:text-[13px] text-slate-500 dark:text-slate-400">เข้าสู่ระบบด้วย KKU Account หรือกรอกข้อมูลบัญชีของคุณ</p>
           </div>
-          <span class="font-extrabold font-poppins text-base text-slate-900 dark:text-white tracking-tight">Meeting</span>
-        </div>
 
-        <div class="flex items-center gap-2">
-          <button type="button" onclick="toggleTheme()" title="สลับธีมสว่าง/มืด"
-            class="w-9 h-9 rounded-full border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center transition cursor-pointer">
-            <i data-lucide="sun" id="themeSunIcon" class="w-4 h-4 hidden"></i>
-            <i data-lucide="moon" id="themeMoonIcon" class="w-4 h-4"></i>
-          </button>
-          <button type="button" id="btnTopAdminToggle" onclick="toggleAdminAuthPanel()"
-            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-indigo-500/50 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 text-xs font-semibold text-slate-700 dark:text-slate-200 transition cursor-pointer shadow-2xs">
-            <i data-lucide="shield" class="w-3.5 h-3.5 text-[#4338ca] dark:text-indigo-400"></i>
-            <span id="btnTopAdminToggleText">เข้าสู่ระบบผู้ดูแลระบบ</span>
-            <i data-lucide="arrow-right" class="w-3.5 h-3.5 opacity-70"></i>
-          </button>
-        </div>
-      </div>
-
-      <!-- Centered Auth Card Container -->
-      <div class="w-full max-w-[460px] mx-auto my-auto relative z-10 py-2">
-        <div class="rounded-3xl border border-slate-200/90 dark:border-slate-800/90 bg-white dark:bg-slate-900/95 text-card-foreground shadow-xl shadow-slate-200/50 dark:shadow-black/30 p-6 sm:p-7 backdrop-blur-md transition-all">
-
-          <!-- Mode Tabs: Sign In / Create Account -->
-          <div id="authMainTabBar" class="flex items-center gap-1 p-1 rounded-2xl bg-slate-100 dark:bg-slate-950/90 border border-slate-200/70 dark:border-slate-800 mb-6">
-            <button type="button" id="authTabBtn_LOGIN" onclick="switchAuthPanel('LOGIN')"
-              class="flex-1 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm">
-              เข้าสู่ระบบ
+          <!-- Quick Auth Row (KKU Account Official Emblem Pill/Button) -->
+          <div class="pt-0.5">
+            <button type="button" id="btnKkuAccountLogin" onclick="handleKkuAccountLogin()"
+              class="group w-full py-2.5 px-4 rounded-2xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-900/90 hover:border-[#A63A22]/60 hover:bg-slate-50/80 dark:hover:bg-slate-800/80 transition-all duration-200 flex items-center justify-center gap-3 cursor-pointer shadow-[0_1px_3px_rgba(15,23,42,0.04)] active:scale-[0.99]">
+              <span class="w-7 h-7 rounded-lg bg-white border border-slate-100 flex items-center justify-center p-0.5 shrink-0 shadow-2xs">
+                <img src="/kku_logo.png" alt="ตรามหาวิทยาลัยขอนแก่น (KKU)" class="w-full h-full object-contain" />
+              </span>
+              <span class="text-sm font-semibold text-slate-800 dark:text-slate-100 group-hover:text-[#A63A22] dark:group-hover:text-amber-200 transition-colors">
+                เข้าสู่ระบบด้วย KKU Account
+              </span>
+              <span class="text-[11px] font-mono text-slate-400 dark:text-slate-500 hidden sm:inline">@kkumail.com</span>
             </button>
-            <button type="button" id="authTabBtn_REGISTER" onclick="switchAuthPanel('REGISTER')"
-              class="flex-1 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200">
+          </div>
+
+          <!-- Clean OR Divider -->
+          <div class="relative flex items-center">
+            <div class="flex-grow border-t border-slate-200/80 dark:border-slate-800"></div>
+            <span class="px-3 text-[11px] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">หรือ</span>
+            <div class="flex-grow border-t border-slate-200/80 dark:border-slate-800"></div>
+          </div>
+
+          <!-- Email / Password Form -->
+          <form onsubmit="handleMemberEmailLogin(event)" class="space-y-4">
+            <div class="space-y-1.5">
+              <label class="block text-xs font-medium text-slate-700 dark:text-slate-300" for="memberLoginEmail">
+                อีเมล หรือ ชื่อผู้ใช้งาน
+              </label>
+              <input type="text" id="memberLoginEmail" placeholder="name@kkumail.com หรือชื่อเล่น" required autocomplete="username"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition shadow-[0_1px_2px_rgba(15,23,42,0.03)]" />
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="block text-xs font-medium text-slate-700 dark:text-slate-300" for="memberLoginPass">
+                รหัสผ่าน
+              </label>
+              <div class="relative flex items-center">
+                <input type="password" id="memberLoginPass" placeholder="••••••••••" autocomplete="current-password"
+                  class="w-full pl-3.5 pr-10 py-2.5 rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition shadow-[0_1px_2px_rgba(15,23,42,0.03)]" />
+                <button type="button" onclick="togglePasswordVisibility('memberLoginPass', this)" aria-label="แสดงหรือซ่อนรหัสผ่าน"
+                  class="absolute right-3 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 p-1 transition cursor-pointer">
+                  <i data-lucide="eye-off" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Remember me + Forgot password row (Exact Aura Row) -->
+            <div class="flex items-center justify-between text-xs pt-0.5">
+              <label class="inline-flex items-center gap-2 text-slate-600 dark:text-slate-400 cursor-pointer select-none">
+                <input type="checkbox" id="memberRememberMe" checked
+                  class="w-4 h-4 rounded border-slate-300 dark:border-slate-700 accent-slate-900 dark:accent-indigo-500 cursor-pointer" />
+                <span>จดจำฉันไว้</span>
+              </label>
+              <button type="button" onclick="showLoginHelpModal()"
+                class="font-medium text-slate-700 dark:text-slate-300 underline underline-offset-4 decoration-slate-300 dark:decoration-slate-600 hover:text-slate-950 dark:hover:text-white transition cursor-pointer">
+                ลืมรหัสผ่าน?
+              </button>
+            </div>
+
+            <div id="memberLoginError" class="text-xs text-rose-600 dark:text-rose-400 hidden font-medium flex items-center gap-1.5 p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20">
+              <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+              <span id="memberLoginErrorText">ไม่พบบัญชีผู้ใช้งาน หรือรหัสผ่านไม่ถูกต้อง</span>
+            </div>
+
+            <button type="submit" id="btnMemberLoginSubmit"
+              class="aura-btn-primary w-full py-3 px-4 rounded-xl text-white font-semibold text-sm transition-all active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2">
+              <span>เข้าสู่ระบบ</span>
+            </button>
+          </form>
+
+          <p class="text-center text-xs text-slate-500 dark:text-slate-400 pt-1">
+            ยังไม่มีบัญชีสมาชิก?
+            <button type="button" onclick="switchAuthPanel('REGISTER')" class="font-bold text-slate-900 dark:text-white hover:underline cursor-pointer ml-1">
               สร้างบัญชีใหม่
             </button>
+          </p>
+        </div>
+
+        <!-- ======================================================== -->
+        <!-- PANEL 2: CREATE ACCOUNT (Self-Service Registration)      -->
+        <!-- ======================================================== -->
+        <div id="authPanelRegister" class="hidden space-y-4">
+          <div class="text-center space-y-1">
+            <h2 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">สร้างบัญชีสมาชิกใหม่</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">ลงทะเบียนด้วย KKU Account หรืออีเมล (รอ Admin อนุมัติ)</p>
           </div>
 
-          <!-- ======================================================== -->
-          <!-- PANEL 1: LOGIN (KKU Account + Email/Password)            -->
-          <!-- ======================================================== -->
-          <div id="authPanelLogin" class="space-y-5">
+          <button type="button" onclick="handleKkuAccountLogin()"
+            class="group w-full py-2.5 px-4 rounded-2xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-900/90 hover:border-[#A63A22]/60 hover:bg-slate-50/80 dark:hover:bg-slate-800/80 text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 transition flex items-center justify-center gap-2.5 cursor-pointer shadow-2xs">
+            <span class="w-6 h-6 rounded-md bg-white border border-slate-100 flex items-center justify-center p-0.5 shrink-0">
+              <img src="/kku_logo.png" alt="KKU" class="w-full h-full object-contain" />
+            </span>
+            <span>สมัครรวดเร็วด้วย KKU Account</span>
+          </button>
+
+          <div class="relative flex items-center">
+            <div class="flex-grow border-t border-slate-200/80 dark:border-slate-800"></div>
+            <span class="px-3 text-[11px] font-medium text-slate-400 dark:text-slate-500">หรือกรอกข้อมูลด้วยอีเมล</span>
+            <div class="flex-grow border-t border-slate-200/80 dark:border-slate-800"></div>
+          </div>
+
+          <form onsubmit="handleAccountRegister(event)" class="space-y-3">
             <div class="space-y-1">
-              <h1 class="text-xl sm:text-2xl font-bold leading-tight text-slate-900 dark:text-white">เข้าสู่ระบบบัญชีของคุณ</h1>
-              <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">ใช้บัญชี KKUMail ของนักศึกษา หรืออีเมลที่ลงทะเบียนไว้</p>
+              <label class="block text-xs font-medium text-slate-700 dark:text-slate-300" for="regEmail">อีเมล *</label>
+              <input type="email" id="regEmail" placeholder="name@kkumail.com หรืออีเมลของคุณ" required autocomplete="email"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition" />
             </div>
 
-            <!-- KKU Account Button (COCO LABS Inspired Card Button) -->
-            <button type="button" id="btnKkuAccountLogin" onclick="handleKkuAccountLogin()"
-              class="group w-full p-3.5 rounded-2xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-950/70 hover:border-[#A63A22] hover:bg-[#A63A22]/[0.05] dark:hover:border-[#A63A22] dark:hover:bg-[#A63A22]/15 transition-all duration-200 flex items-center gap-3.5 text-left cursor-pointer shadow-2xs active:scale-[0.99]">
-              <div class="w-11 h-11 rounded-xl bg-white border border-slate-200/80 flex items-center justify-center shrink-0 shadow-xs p-1">
-                <img src="/kku_logo.png" alt="ตรามหาวิทยาลัยขอนแก่น (KKU)" class="w-full h-full object-contain" />
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div class="space-y-1">
+                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300" for="regPassword">รหัสผ่าน (6+ ตัวอักษร) *</label>
+                <div class="relative flex items-center">
+                  <input type="password" id="regPassword" placeholder="••••••••" required minlength="6" autocomplete="new-password"
+                    class="w-full pl-3.5 pr-9 py-2.5 rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition" />
+                  <button type="button" onclick="togglePasswordVisibility('regPassword', this)" class="absolute right-2.5 text-slate-400 hover:text-foreground p-1 cursor-pointer">
+                    <i data-lucide="eye-off" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
               </div>
-              <div class="flex-1 min-w-0">
-                <p class="text-sm font-bold text-slate-900 dark:text-white group-hover:text-[#A63A22] dark:group-hover:text-amber-200 transition-colors">
-                  เข้าสู่ระบบด้วย KKU Account
-                </p>
-                <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                  ใช้บัญชีเดียวกับระบบของมหาวิทยาลัยขอนแก่น (@kkumail.com)
-                </p>
+              <div class="space-y-1">
+                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300" for="regConfirmPassword">ยืนยันรหัสผ่าน *</label>
+                <input type="password" id="regConfirmPassword" placeholder="••••••••" required minlength="6" autocomplete="new-password"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition" />
               </div>
-              <i data-lucide="arrow-right" class="w-4 h-4 text-slate-400 group-hover:text-[#A63A22] dark:group-hover:text-amber-300 group-hover:translate-x-0.5 transition-all shrink-0"></i>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <div class="space-y-1">
+                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300" for="regFirstName">ชื่อจริง *</label>
+                <input type="text" id="regFirstName" placeholder="เช่น ธนกฤต" required
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition" />
+              </div>
+              <div class="space-y-1">
+                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300" for="regLastName">นามสกุล *</label>
+                <input type="text" id="regLastName" placeholder="เช่น ยอดเยี่ยม" required
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <div class="space-y-1">
+                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300" for="regNickname">ชื่อเล่น *</label>
+                <input type="text" id="regNickname" placeholder="เช่น บอม" required
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition" />
+              </div>
+              <div class="space-y-1">
+                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300" for="regStudentId">รหัสนักศึกษา</label>
+                <input type="text" id="regStudentId" placeholder="เช่น 683380xxx-x"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2.5">
+              <div class="space-y-1">
+                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300" for="regYear">ชั้นปี</label>
+                <select id="regYear"
+                  class="w-full px-3 py-2.5 rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition">
+                  <option value="1">ปี 1</option>
+                  <option value="2">ปี 2</option>
+                  <option value="3">ปี 3</option>
+                  <option value="4">ปี 4</option>
+                  <option value="อื่นๆ">อื่นๆ</option>
+                </select>
+              </div>
+              <div class="col-span-2 space-y-1">
+                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300" for="regMajor">สาขาวิชา</label>
+                <input type="text" id="regMajor" placeholder="เช่น CS, IT, AI, GIS, CySec"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition" />
+              </div>
+            </div>
+
+            <div class="space-y-1">
+              <label class="block text-xs font-medium text-slate-700 dark:text-slate-300" for="regPosition">ฝ่าย / ตำแหน่งในชมรม</label>
+              <input type="text" id="regPosition" list="comsanDeptSuggestions" value="สมาชิกชมรม"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition" />
+              <datalist id="comsanDeptSuggestions">
+                <option value="สมาชิกชมรม"></option>
+                <option value="ประธานชมรม"></option>
+                <option value="รองประธานชมรม"></option>
+                <option value="เลขานุการ"></option>
+                <option value="ฝ่ายเหรัญญิก"></option>
+                <option value="ฝ่ายกิจกรรม"></option>
+                <option value="ฝ่ายสันทนาการ"></option>
+                <option value="ฝ่ายเทคโนโลยีสารสนเทศ"></option>
+                <option value="ฝ่ายประชาสัมพันธ์"></option>
+                <option value="ฝ่ายสวัสดิการ"></option>
+                <option value="ฝ่ายสถานที่และอุปกรณ์"></option>
+                <option value="ฝ่ายสปอนเซอร์"></option>
+              </datalist>
+            </div>
+
+            <div id="userRegisterError" class="text-xs text-rose-600 dark:text-rose-400 hidden font-medium flex items-center gap-1.5 p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20">
+              <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+              <span id="userRegisterErrorText">กรุณาตรวจสอบข้อมูลให้ครบถ้วน</span>
+            </div>
+
+            <button type="submit" id="btnSubmitAccountRegister"
+              class="aura-btn-primary w-full py-3 px-4 rounded-xl text-white font-semibold text-sm transition-all active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2">
+              <i data-lucide="user-plus" class="w-4 h-4"></i>
+              <span>ส่งคำขอสร้างบัญชี</span>
             </button>
+          </form>
 
-            <!-- Divider -->
-            <div class="relative flex items-center">
-              <div class="flex-grow border-t border-slate-200 dark:border-slate-800"></div>
-              <span class="px-3 text-[11px] font-medium text-slate-400 dark:text-slate-500">หรือเข้าสู่ระบบด้วยบัญชีอีเมล</span>
-              <div class="flex-grow border-t border-slate-200 dark:border-slate-800"></div>
+          <p class="text-center text-xs text-slate-500 dark:text-slate-400 pt-1">
+            มีบัญชีสมาชิกอยู่แล้ว?
+            <button type="button" onclick="switchAuthPanel('LOGIN')" class="font-bold text-slate-900 dark:text-white hover:underline cursor-pointer ml-1">
+              เข้าสู่ระบบ
+            </button>
+          </p>
+        </div>
+
+        <!-- ======================================================== -->
+        <!-- PANEL 3: KKU FIRST-TIME LINK EXISTING OR CREATE NEW      -->
+        <!-- ======================================================== -->
+        <div id="authPanelKkuOnboarding" class="hidden space-y-4">
+          <div class="flex items-center gap-3 p-3.5 rounded-2xl bg-[#A63A22]/[0.07] border border-[#A63A22]/25">
+            <div id="kkuOnboardAvatar" class="w-11 h-11 rounded-full bg-[#A63A22] text-white font-bold flex items-center justify-center shrink-0 overflow-hidden">K</div>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs font-bold text-[#A63A22] dark:text-amber-300">ยืนยันตัวตนด้วย KKU Account แล้ว</span>
+                <i data-lucide="badge-check" class="w-3.5 h-3.5 text-emerald-500 shrink-0"></i>
+              </div>
+              <p id="kkuOnboardEmailBadge" class="text-xs font-mono text-foreground truncate mt-0.5">-</p>
+            </div>
+          </div>
+
+          <!-- 2-Mode Switcher: Link Existing Legacy Account vs Create New Account -->
+          <div class="flex items-center gap-1 p-1 rounded-2xl bg-slate-100 dark:bg-slate-950/90 border border-slate-200/70 dark:border-slate-800">
+            <button type="button" id="kkuSubTab_LINK" onclick="switchKkuOnboardMode('LINK')"
+              class="flex-1 py-2 px-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm">
+              เชื่อมบัญชีสมาชิกเดิม
+            </button>
+            <button type="button" id="kkuSubTab_NEW" onclick="switchKkuOnboardMode('NEW')"
+              class="flex-1 py-2 px-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200">
+              สร้างบัญชีสมาชิกใหม่
+            </button>
+          </div>
+
+          <!-- SUB-PANEL A: Link KKU Mail to Existing Legacy Account -->
+          <div id="kkuModeLinkPanel" class="space-y-3.5">
+            <div class="space-y-1">
+              <h2 class="text-base font-bold text-slate-900 dark:text-white">เชื่อม KKU Mail กับบัญชีเดิมของคุณ</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                ยืนยันชื่อและรหัสผ่านเดิมเพื่อผูกกับ <span class="font-semibold text-[#A63A22] dark:text-amber-300">KKU Account</span> และเข้าใช้งานได้ทันทีโดยไม่ต้องรออนุมัติใหม่
+              </p>
             </div>
 
-            <!-- Email / Password Login Form -->
-            <form onsubmit="handleMemberEmailLogin(event)" class="space-y-3.5">
-              <div class="space-y-1.5">
-                <label class="block text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200" for="memberLoginEmail">
-                  อีเมล หรือ ชื่อผู้ใช้งาน
-                </label>
-                <div class="relative flex items-center">
-                  <i data-lucide="mail" class="absolute left-3.5 text-muted-foreground w-4 h-4 pointer-events-none"></i>
-                  <input type="text" id="memberLoginEmail" placeholder="เช่น name@kkumail.com หรือชื่อเล่น" required autocomplete="username"
-                    class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-[#4338ca] transition shadow-2xs font-medium" />
-                </div>
+            <form onsubmit="handleKkuLinkExistingAccount(event)" class="space-y-3">
+              <div class="space-y-1">
+                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300" for="kkuLinkUsername">ชื่อผู้ใช้งานเดิม *</label>
+                <input type="text" id="kkuLinkUsername" placeholder="ชื่อเล่น, ชื่อจริง, รหัส COMSAN-XX หรือรหัสนักศึกษา" required
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition" />
               </div>
 
-              <div class="space-y-1.5">
-                <div class="flex items-center justify-between">
-                  <label class="block text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200" for="memberLoginPass">
-                    รหัสผ่าน
-                  </label>
-                  <button type="button" onclick="showLoginHelpModal()" class="text-[11px] text-[#4338ca] dark:text-indigo-400 hover:underline font-semibold cursor-pointer">
-                    ลืมรหัสผ่าน?
-                  </button>
-                </div>
+              <div class="space-y-1">
+                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300" for="kkuLinkPassword">รหัสผ่านเดิม (หรือรหัสนักศึกษา) *</label>
                 <div class="relative flex items-center">
-                  <i data-lucide="lock" class="absolute left-3.5 text-muted-foreground w-4 h-4 pointer-events-none"></i>
-                  <input type="password" id="memberLoginPass" placeholder="••••••••" autocomplete="current-password"
-                    class="w-full pl-10 pr-10 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-[#4338ca] transition shadow-2xs font-medium" />
-                  <button type="button" onclick="togglePasswordVisibility('memberLoginPass', this)" class="absolute right-3 text-muted-foreground hover:text-foreground p-1 cursor-pointer">
-                    <i data-lucide="eye" class="w-4 h-4"></i>
+                  <input type="password" id="kkuLinkPassword" placeholder="กรอกรหัสผ่านเดิมของคุณ..." required
+                    class="w-full pl-3.5 pr-9 py-2.5 rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition" />
+                  <button type="button" onclick="togglePasswordVisibility('kkuLinkPassword', this)" class="absolute right-2.5 text-slate-400 hover:text-foreground p-1 cursor-pointer">
+                    <i data-lucide="eye-off" class="w-3.5 h-3.5"></i>
                   </button>
                 </div>
               </div>
 
-              <div id="memberLoginError" class="text-xs text-rose-600 dark:text-rose-400 hidden font-medium flex items-center gap-1.5 p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20">
+              <div id="kkuLinkError" class="text-xs text-rose-600 dark:text-rose-400 hidden font-medium flex items-center gap-1.5 p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20">
                 <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
-                <span id="memberLoginErrorText">ไม่พบบัญชีผู้ใช้งาน หรือรหัสผ่านไม่ถูกต้อง</span>
+                <span id="kkuLinkErrorText">ไม่พบบัญชีเดิมหรือรหัสผ่านไม่ถูกต้อง</span>
               </div>
 
-              <button type="submit" id="btnMemberLoginSubmit" class="w-full py-3.5 px-4 rounded-xl bg-[#4338ca] hover:bg-[#3730a3] text-white font-bold text-sm shadow-md transition-all active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2">
-                <span>เข้าสู่ระบบ</span>
+              <button type="submit" id="btnSubmitKkuLink"
+                class="aura-btn-primary w-full py-3 px-4 rounded-xl text-white font-semibold text-sm transition-all active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2">
+                <i data-lucide="link-2" class="w-4 h-4"></i>
+                <span>เชื่อมบัญชีและเข้าสู่ระบบทันที</span>
               </button>
             </form>
-
-            <p class="text-center text-xs text-slate-500 dark:text-slate-400 pt-1">
-              ยังไม่มีบัญชีสมาชิก?
-              <button type="button" onclick="switchAuthPanel('REGISTER')" class="text-[#4338ca] dark:text-indigo-400 font-bold hover:underline cursor-pointer ml-1">
-                สร้างบัญชีใหม่
-              </button>
-            </p>
           </div>
 
-          <!-- ======================================================== -->
-          <!-- PANEL 2: CREATE ACCOUNT (Self-Service Registration)      -->
-          <!-- ======================================================== -->
-          <div id="authPanelRegister" class="hidden space-y-4">
+          <!-- SUB-PANEL B: Create Brand New Account -->
+          <div id="kkuModeNewPanel" class="hidden space-y-3">
             <div class="space-y-1">
-              <h2 class="text-xl font-bold leading-tight text-slate-900 dark:text-white">สร้างบัญชีสมาชิกใหม่</h2>
-              <p class="text-xs text-slate-500 dark:text-slate-400">สมัครด้วย KKU Account หรืออีเมล (รอผู้ดูแลระบบอนุมัติก่อนเข้าใช้งาน)</p>
+              <h2 class="text-base font-bold text-slate-900 dark:text-white">กรอกข้อมูลโปรไฟล์สมาชิกใหม่</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">สำหรับสมาชิกที่ยังไม่มีรายชื่อในระบบ (ส่งคำขอให้ Admin อนุมัติ)</p>
             </div>
 
-            <button type="button" onclick="handleKkuAccountLogin()"
-              class="group w-full py-2.5 px-3.5 rounded-xl border border-[#A63A22]/40 bg-[#A63A22]/[0.06] hover:bg-[#A63A22]/15 text-xs font-bold text-[#A63A22] dark:text-amber-200 transition flex items-center justify-center gap-2 cursor-pointer">
-              <span class="w-5 h-5 rounded-md bg-white border border-slate-200/80 flex items-center justify-center p-0.5 shrink-0">
-                <img src="/kku_logo.png" alt="KKU" class="w-full h-full object-contain" />
-              </span>
-              <span>สมัครรวดเร็วด้วย KKU Account (@kkumail.com)</span>
-              <i data-lucide="arrow-right" class="w-3.5 h-3.5 group-hover:translate-x-0.5 transition"></i>
-            </button>
-
-            <div class="relative flex items-center">
-              <div class="flex-grow border-t border-slate-200 dark:border-slate-800"></div>
-              <span class="px-3 text-[11px] font-medium text-slate-400 dark:text-slate-500">หรือกรอกข้อมูลด้วยอีเมล</span>
-              <div class="flex-grow border-t border-slate-200 dark:border-slate-800"></div>
-            </div>
-
-            <form onsubmit="handleAccountRegister(event)" class="space-y-3">
-              <div class="space-y-1">
-                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300" for="regEmail">อีเมล *</label>
-                <input type="email" id="regEmail" placeholder="name@kkumail.com หรืออีเมลของคุณ" required autocomplete="email"
-                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-[#4338ca] transition" />
-              </div>
-
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <form onsubmit="handleKkuOnboardingSubmit(event)" class="space-y-3">
+              <div class="grid grid-cols-2 gap-2.5">
                 <div class="space-y-1">
-                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300" for="regPassword">รหัสผ่าน (6+ ตัวอักษร) *</label>
-                  <div class="relative flex items-center">
-                    <input type="password" id="regPassword" placeholder="••••••••" required minlength="6" autocomplete="new-password"
-                      class="w-full pl-3.5 pr-9 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-[#4338ca] transition" />
-                    <button type="button" onclick="togglePasswordVisibility('regPassword', this)" class="absolute right-2.5 text-muted-foreground hover:text-foreground p-1 cursor-pointer">
-                      <i data-lucide="eye" class="w-3.5 h-3.5"></i>
-                    </button>
-                  </div>
+                  <label class="block text-xs font-medium text-slate-700 dark:text-slate-300" for="kkuOnboardFirstName">ชื่อจริง *</label>
+                  <input type="text" id="kkuOnboardFirstName" required
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition" />
                 </div>
                 <div class="space-y-1">
-                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300" for="regConfirmPassword">ยืนยันรหัสผ่าน *</label>
-                  <input type="password" id="regConfirmPassword" placeholder="••••••••" required minlength="6" autocomplete="new-password"
-                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-[#4338ca] transition" />
+                  <label class="block text-xs font-medium text-slate-700 dark:text-slate-300" for="kkuOnboardLastName">นามสกุล *</label>
+                  <input type="text" id="kkuOnboardLastName" required
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition" />
                 </div>
               </div>
 
               <div class="grid grid-cols-2 gap-2.5">
                 <div class="space-y-1">
-                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300" for="regFirstName">ชื่อจริง *</label>
-                  <input type="text" id="regFirstName" placeholder="เช่น ธนกฤต" required
-                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-[#4338ca] transition" />
+                  <label class="block text-xs font-medium text-slate-700 dark:text-slate-300" for="kkuOnboardNickname">ชื่อเล่น *</label>
+                  <input type="text" id="kkuOnboardNickname" placeholder="เช่น บอม" required
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition" />
                 </div>
                 <div class="space-y-1">
-                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300" for="regLastName">นามสกุล *</label>
-                  <input type="text" id="regLastName" placeholder="เช่น ยอดเยี่ยม" required
-                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-[#4338ca] transition" />
-                </div>
-              </div>
-
-              <div class="grid grid-cols-2 gap-2.5">
-                <div class="space-y-1">
-                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300" for="regNickname">ชื่อเล่น *</label>
-                  <input type="text" id="regNickname" placeholder="เช่น บอม" required
-                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-[#4338ca] transition" />
-                </div>
-                <div class="space-y-1">
-                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300" for="regStudentId">รหัสนักศึกษา</label>
-                  <input type="text" id="regStudentId" placeholder="เช่น 683380xxx-x"
-                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-[#4338ca] transition" />
+                  <label class="block text-xs font-medium text-slate-700 dark:text-slate-300" for="kkuOnboardStudentId">รหัสนักศึกษา</label>
+                  <input type="text" id="kkuOnboardStudentId" placeholder="เช่น 683380xxx-x"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition" />
                 </div>
               </div>
 
               <div class="grid grid-cols-3 gap-2.5">
                 <div class="space-y-1">
-                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300" for="regYear">ชั้นปี</label>
-                  <select id="regYear"
-                    class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-[#4338ca] transition">
+                  <label class="block text-xs font-medium text-slate-700 dark:text-slate-300" for="kkuOnboardYear">ชั้นปี</label>
+                  <select id="kkuOnboardYear"
+                    class="w-full px-3 py-2.5 rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition">
                     <option value="1">ปี 1</option>
                     <option value="2">ปี 2</option>
                     <option value="3">ปี 3</option>
@@ -359,351 +514,186 @@
                   </select>
                 </div>
                 <div class="col-span-2 space-y-1">
-                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300" for="regMajor">สาขาวิชา</label>
-                  <input type="text" id="regMajor" placeholder="เช่น CS, IT, AI, GIS, CySec"
-                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-[#4338ca] transition" />
+                  <label class="block text-xs font-medium text-slate-700 dark:text-slate-300" for="kkuOnboardMajor">สาขาวิชา</label>
+                  <input type="text" id="kkuOnboardMajor" placeholder="เช่น CS, IT, AI, GIS"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition" />
                 </div>
               </div>
 
               <div class="space-y-1">
-                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300" for="regPosition">ฝ่าย / ตำแหน่งในชมรม</label>
-                <input type="text" id="regPosition" list="comsanDeptSuggestions" value="สมาชิกชมรม"
-                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-[#4338ca] transition" />
-                <datalist id="comsanDeptSuggestions">
-                  <option value="สมาชิกชมรม"></option>
-                  <option value="ประธานชมรม"></option>
-                  <option value="รองประธานชมรม"></option>
-                  <option value="เลขานุการ"></option>
-                  <option value="ฝ่ายเหรัญญิก"></option>
-                  <option value="ฝ่ายกิจกรรม"></option>
-                  <option value="ฝ่ายสันทนาการ"></option>
-                  <option value="ฝ่ายเทคโนโลยีสารสนเทศ"></option>
-                  <option value="ฝ่ายประชาสัมพันธ์"></option>
-                  <option value="ฝ่ายสวัสดิการ"></option>
-                  <option value="ฝ่ายสถานที่และอุปกรณ์"></option>
-                  <option value="ฝ่ายสปอนเซอร์"></option>
-                </datalist>
+                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300" for="kkuOnboardPosition">ฝ่าย / ตำแหน่งในชมรม</label>
+                <input type="text" id="kkuOnboardPosition" list="comsanDeptSuggestions" value="สมาชิกชมรม"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition" />
               </div>
 
-              <div class="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-[11px] text-amber-800 dark:text-amber-300 flex items-start gap-2">
-                <i data-lucide="clock" class="w-4 h-4 shrink-0 mt-0.5 text-amber-500"></i>
-                <span>เมื่อสร้างบัญชีแล้ว คำขอจะถูกส่งไปยังผู้ดูแลระบบเพื่ออนุมัติก่อนเข้าใช้งานระบบประชุม</span>
-              </div>
-
-              <div id="userRegisterError" class="text-xs text-rose-600 dark:text-rose-400 hidden font-medium flex items-center gap-1.5 p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20">
+              <div id="kkuOnboardingError" class="text-xs text-rose-600 dark:text-rose-400 hidden font-medium flex items-center gap-1.5 p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20">
                 <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
-                <span id="userRegisterErrorText">กรุณาตรวจสอบข้อมูลให้ครบถ้วน</span>
+                <span id="kkuOnboardingErrorText">กรุณากรอกข้อมูลให้ครบถ้วน</span>
               </div>
 
-              <button type="submit" id="btnSubmitAccountRegister" class="w-full py-3 px-4 rounded-xl bg-[#4338ca] hover:bg-[#3730a3] text-white font-bold text-sm shadow-md transition-all active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2">
-                <i data-lucide="user-plus" class="w-4 h-4"></i>
-                <span>ส่งคำขอสร้างบัญชี</span>
+              <button type="submit" id="btnSubmitKkuOnboarding"
+                class="aura-btn-primary w-full py-3 px-4 rounded-xl text-white font-semibold text-sm transition-all active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2">
+                <i data-lucide="send" class="w-4 h-4"></i>
+                <span>ยืนยันและส่งคำขออนุมัติบัญชีใหม่</span>
               </button>
             </form>
           </div>
 
-          <!-- ======================================================== -->
-          <!-- PANEL 3: KKU FIRST-TIME LINK EXISTING OR CREATE NEW      -->
-          <!-- ======================================================== -->
-          <div id="authPanelKkuOnboarding" class="hidden space-y-4">
-            <div class="flex items-center gap-3 p-3.5 rounded-2xl bg-[#A63A22]/10 border border-[#A63A22]/30">
-              <div id="kkuOnboardAvatar" class="w-11 h-11 rounded-full bg-[#A63A22] text-white font-bold flex items-center justify-center shrink-0 overflow-hidden">K</div>
-              <div class="min-w-0 flex-1">
-                <div class="flex items-center gap-1.5">
-                  <span class="text-xs font-bold text-[#A63A22] dark:text-amber-300">ยืนยันตัวตนด้วย KKU Account แล้ว</span>
-                  <i data-lucide="badge-check" class="w-3.5 h-3.5 text-emerald-500 shrink-0"></i>
-                </div>
-                <p id="kkuOnboardEmailBadge" class="text-xs font-mono text-foreground truncate mt-0.5">-</p>
-              </div>
-            </div>
+          <button type="button" onclick="signOutPendingOrOAuth()" class="w-full py-1.5 text-xs font-medium text-slate-500 hover:text-slate-900 dark:hover:text-white transition cursor-pointer">
+            ยกเลิก / เปลี่ยนบัญชี
+          </button>
+        </div>
 
-            <!-- 2-Mode Switcher: Link Existing Legacy Account vs Create New Account -->
-            <div class="flex items-center gap-1 p-1 rounded-2xl bg-slate-100 dark:bg-slate-950/90 border border-slate-200/70 dark:border-slate-800">
-              <button type="button" id="kkuSubTab_LINK" onclick="switchKkuOnboardMode('LINK')"
-                class="flex-1 py-2 px-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm">
-                เชื่อมบัญชีสมาชิกเดิม
-              </button>
-              <button type="button" id="kkuSubTab_NEW" onclick="switchKkuOnboardMode('NEW')"
-                class="flex-1 py-2 px-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200">
-                สร้างบัญชีสมาชิกใหม่
-              </button>
-            </div>
-
-            <!-- SUB-PANEL A: Link KKU Mail to Existing Legacy Account -->
-            <div id="kkuModeLinkPanel" class="space-y-3.5">
-              <div class="space-y-1">
-                <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">เชื่อม KKU Mail กับบัญชีเดิมของคุณ</h2>
-                <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                  หากคุณมีรายชื่ออยู่ในระบบเดิมแล้ว ให้ยืนยันชื่อและรหัสผ่านเดิมเพื่อผูกกับ <span class="font-semibold text-[#A63A22] dark:text-amber-300">KKU Account</span> และเข้าใช้งานได้ทันทีโดยไม่ต้องรออนุมัติใหม่
-                </p>
-              </div>
-
-              <form onsubmit="handleKkuLinkExistingAccount(event)" class="space-y-3">
-                <div class="space-y-1">
-                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300" for="kkuLinkUsername">ชื่อผู้ใช้งานเดิม *</label>
-                  <div class="relative flex items-center">
-                    <i data-lucide="user" class="absolute left-3.5 text-muted-foreground w-4 h-4 pointer-events-none"></i>
-                    <input type="text" id="kkuLinkUsername" placeholder="ชื่อเล่น, ชื่อจริง, รหัส COMSAN-XX หรือรหัสนักศึกษา" required
-                      class="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-[#A63A22]/30 focus:border-[#A63A22] transition" />
-                  </div>
-                </div>
-
-                <div class="space-y-1">
-                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300" for="kkuLinkPassword">รหัสผ่านเดิม (หรือรหัสนักศึกษา) *</label>
-                  <div class="relative flex items-center">
-                    <i data-lucide="lock" class="absolute left-3.5 text-muted-foreground w-4 h-4 pointer-events-none"></i>
-                    <input type="password" id="kkuLinkPassword" placeholder="กรอกรหัสผ่านเดิมของคุณ..." required
-                      class="w-full pl-10 pr-9 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-[#A63A22]/30 focus:border-[#A63A22] transition" />
-                    <button type="button" onclick="togglePasswordVisibility('kkuLinkPassword', this)" class="absolute right-2.5 text-muted-foreground hover:text-foreground p-1 cursor-pointer">
-                      <i data-lucide="eye" class="w-3.5 h-3.5"></i>
-                    </button>
-                  </div>
-                </div>
-
-                <div id="kkuLinkError" class="text-xs text-rose-600 dark:text-rose-400 hidden font-medium flex items-center gap-1.5 p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20">
-                  <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
-                  <span id="kkuLinkErrorText">ไม่พบบัญชีเดิมหรือรหัสผ่านไม่ถูกต้อง</span>
-                </div>
-
-                <button type="submit" id="btnSubmitKkuLink" class="w-full py-3 px-4 rounded-xl bg-[#A63A22] hover:bg-[#8c2f1b] text-white font-bold text-sm shadow-md transition-all active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2">
-                  <i data-lucide="link-2" class="w-4 h-4"></i>
-                  <span>เชื่อมบัญชี KKU Account และเข้าสู่ระบบทันที</span>
-                </button>
-              </form>
-            </div>
-
-            <!-- SUB-PANEL B: Create Brand New Account (Requires Admin Approval) -->
-            <div id="kkuModeNewPanel" class="hidden space-y-3">
-              <div class="space-y-1">
-                <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">กรอกข้อมูลโปรไฟล์สมาชิกใหม่</h2>
-                <p class="text-xs text-slate-500 dark:text-slate-400">สำหรับสมาชิกที่ยังไม่มีรายชื่อในระบบ (ส่งคำขอให้ผู้ดูแลระบบอนุมัติ)</p>
-              </div>
-
-              <form onsubmit="handleKkuOnboardingSubmit(event)" class="space-y-3">
-                <div class="grid grid-cols-2 gap-2.5">
-                  <div class="space-y-1">
-                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300" for="kkuOnboardFirstName">ชื่อจริง *</label>
-                    <input type="text" id="kkuOnboardFirstName" required
-                      class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-[#A63A22]/30 focus:border-[#A63A22] transition" />
-                  </div>
-                  <div class="space-y-1">
-                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300" for="kkuOnboardLastName">นามสกุล *</label>
-                    <input type="text" id="kkuOnboardLastName" required
-                      class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-[#A63A22]/30 focus:border-[#A63A22] transition" />
-                  </div>
-                </div>
-
-                <div class="grid grid-cols-2 gap-2.5">
-                  <div class="space-y-1">
-                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300" for="kkuOnboardNickname">ชื่อเล่น *</label>
-                    <input type="text" id="kkuOnboardNickname" placeholder="เช่น บอม" required
-                      class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-[#A63A22]/30 focus:border-[#A63A22] transition" />
-                  </div>
-                  <div class="space-y-1">
-                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300" for="kkuOnboardStudentId">รหัสนักศึกษา</label>
-                    <input type="text" id="kkuOnboardStudentId" placeholder="เช่น 683380xxx-x"
-                      class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-[#A63A22]/30 focus:border-[#A63A22] transition" />
-                  </div>
-                </div>
-
-                <div class="grid grid-cols-3 gap-2.5">
-                  <div class="space-y-1">
-                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300" for="kkuOnboardYear">ชั้นปี</label>
-                    <select id="kkuOnboardYear"
-                      class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-[#A63A22]/30 focus:border-[#A63A22] transition">
-                      <option value="1">ปี 1</option>
-                      <option value="2">ปี 2</option>
-                      <option value="3">ปี 3</option>
-                      <option value="4">ปี 4</option>
-                      <option value="อื่นๆ">อื่นๆ</option>
-                    </select>
-                  </div>
-                  <div class="col-span-2 space-y-1">
-                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300" for="kkuOnboardMajor">สาขาวิชา</label>
-                    <input type="text" id="kkuOnboardMajor" placeholder="เช่น CS, IT, AI, GIS"
-                      class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-[#A63A22]/30 focus:border-[#A63A22] transition" />
-                  </div>
-                </div>
-
-                <div class="space-y-1">
-                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300" for="kkuOnboardPosition">ฝ่าย / ตำแหน่งในชมรม</label>
-                  <input type="text" id="kkuOnboardPosition" list="comsanDeptSuggestions" value="สมาชิกชมรม"
-                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-[#A63A22]/30 focus:border-[#A63A22] transition" />
-                </div>
-
-                <div id="kkuOnboardingError" class="text-xs text-rose-600 dark:text-rose-400 hidden font-medium flex items-center gap-1.5 p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20">
-                  <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
-                  <span id="kkuOnboardingErrorText">กรุณากรอกข้อมูลให้ครบถ้วน</span>
-                </div>
-
-                <button type="submit" id="btnSubmitKkuOnboarding" class="w-full py-3 px-4 rounded-xl bg-[#A63A22] hover:bg-[#8c2f1b] text-white font-bold text-sm shadow-md transition-all active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2">
-                  <i data-lucide="send" class="w-4 h-4"></i>
-                  <span>ยืนยันและส่งคำขออนุมัติบัญชีใหม่</span>
-                </button>
-              </form>
-            </div>
-
-            <button type="button" onclick="signOutPendingOrOAuth()" class="w-full py-2 text-xs font-semibold text-muted-foreground hover:text-foreground transition cursor-pointer">
-              ยกเลิก / เปลี่ยนบัญชี
-            </button>
+        <!-- ======================================================== -->
+        <!-- PANEL 4: PENDING ADMIN APPROVAL                          -->
+        <!-- ======================================================== -->
+        <div id="authPanelPending" class="hidden text-center space-y-5 py-1">
+          <div class="w-14 h-14 mx-auto rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-500 flex items-center justify-center">
+            <i data-lucide="clock" class="w-7 h-7"></i>
           </div>
-
-          <!-- ======================================================== -->
-          <!-- PANEL 4: PENDING ADMIN APPROVAL                          -->
-          <!-- ======================================================== -->
-          <div id="authPanelPending" class="hidden text-center space-y-5 py-2">
-            <div class="w-16 h-16 mx-auto rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-500 flex items-center justify-center">
-              <i data-lucide="clock" class="w-8 h-8"></i>
-            </div>
-            <div class="space-y-1.5">
-              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[11px] font-bold">
-                <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
-                <span>สถานะ: รอผู้ดูแลระบบอนุมัติ (Pending)</span>
-              </span>
-              <h2 class="text-xl font-bold text-slate-900 dark:text-white pt-1">ส่งคำขอสร้างบัญชีเรียบร้อยแล้ว</h2>
-              <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                กรุณารอผู้ดูแลระบบ (Admin) ตรวจสอบและอนุมัติบัญชีของคุณ เมื่อได้รับอนุมัติระบบจะพาเข้าใช้งานโดยอัตโนมัติ
-              </p>
-            </div>
-
-            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-left text-xs space-y-2">
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-muted-foreground">ชื่อสมาชิก</span>
-                <span id="pendingAccountName" class="font-bold text-foreground truncate">-</span>
-              </div>
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-muted-foreground">อีเมล</span>
-                <span id="pendingAccountEmail" class="font-mono text-foreground truncate">-</span>
-              </div>
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-muted-foreground">ประเภทบัญชี</span>
-                <span id="pendingAccountProvider" class="font-semibold text-indigo-600 dark:text-indigo-400">-</span>
-              </div>
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-muted-foreground">เวลาที่ส่งคำขอ</span>
-                <span id="pendingAccountTime" class="text-muted-foreground">-</span>
-              </div>
-            </div>
-
-            <div class="space-y-2.5">
-              <button type="button" id="btnCheckPendingStatus" onclick="manualCheckPendingApprovalStatus()"
-                class="w-full py-3 px-4 rounded-xl bg-[#4338ca] hover:bg-[#3730a3] text-white font-bold text-xs sm:text-sm shadow-sm transition cursor-pointer flex items-center justify-center gap-2">
-                <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-                <span>ตรวจสอบสถานะการอนุมัติ</span>
-              </button>
-              <button type="button" onclick="signOutPendingOrOAuth()"
-                class="w-full py-2.5 px-4 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-muted-foreground hover:text-foreground transition cursor-pointer">
-                กลับหน้าเข้าสู่ระบบ / ใช้บัญชีอื่น
-              </button>
-            </div>
-          </div>
-
-          <!-- ======================================================== -->
-          <!-- PANEL 5: REJECTED ACCOUNT                                -->
-          <!-- ======================================================== -->
-          <div id="authPanelRejected" class="hidden text-center space-y-4 py-2">
-            <div class="w-16 h-16 mx-auto rounded-2xl bg-rose-500/15 border border-rose-500/30 text-rose-500 flex items-center justify-center">
-              <i data-lucide="user-x" class="w-8 h-8"></i>
-            </div>
-            <div class="space-y-1">
-              <h2 class="text-xl font-bold text-slate-900 dark:text-white">คำขอสร้างบัญชีไม่ได้รับการอนุมัติ</h2>
-              <p id="rejectedAccountEmail" class="text-xs font-mono text-muted-foreground">-</p>
-            </div>
-            <div class="p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-xs text-rose-700 dark:text-rose-300 leading-relaxed">
-              <p id="rejectedAccountReason">กรุณาตรวจสอบข้อมูลแล้วส่งคำขอใหม่อีกครั้ง</p>
-            </div>
-            <div class="space-y-2">
-              <button type="button" onclick="reapplyRejectedAccount()" class="w-full py-3 px-4 rounded-xl bg-[#4338ca] hover:bg-[#3730a3] text-white font-bold text-xs sm:text-sm transition cursor-pointer">
-                แก้ไขข้อมูลและส่งคำขอใหม่
-              </button>
-              <button type="button" onclick="signOutPendingOrOAuth()" class="w-full py-2.5 px-4 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-muted-foreground hover:text-foreground transition cursor-pointer">
-                กลับหน้าเข้าสู่ระบบ
-              </button>
-            </div>
-          </div>
-
-          <!-- ======================================================== -->
-          <!-- PANEL 6: SUSPENDED ACCOUNT                               -->
-          <!-- ======================================================== -->
-          <div id="authPanelSuspended" class="hidden text-center space-y-4 py-2">
-            <div class="w-16 h-16 mx-auto rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-600 flex items-center justify-center">
-              <i data-lucide="shield-ban" class="w-8 h-8"></i>
-            </div>
-            <div class="space-y-1">
-              <h2 class="text-xl font-bold text-slate-900 dark:text-white">บัญชีถูกระงับการใช้งานชั่วคราว</h2>
-              <p id="suspendedAccountEmail" class="text-xs font-mono text-muted-foreground">-</p>
-            </div>
+          <div class="space-y-1.5">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[11px] font-bold">
+              <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+              <span>สถานะ: รอผู้ดูแลระบบอนุมัติ</span>
+            </span>
+            <h2 class="text-xl font-bold text-slate-900 dark:text-white pt-1">ส่งคำขอสร้างบัญชีแล้ว</h2>
             <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-              บัญชีนี้ถูกระงับสิทธิ์การเข้าใช้งานโดยผู้ดูแลระบบ หากต้องการเปิดใช้งานอีกครั้ง กรุณาติดต่อ <a href="mailto:comsan.meet@gmail.com" class="text-[#4338ca] dark:text-indigo-400 font-semibold hover:underline">comsan.meet@gmail.com</a>
+              กรุณารอผู้ดูแลระบบตรวจสอบ เมื่อได้รับอนุมัติหน้านี้จะพาเข้าใช้งานอัตโนมัติ
             </p>
-            <button type="button" onclick="signOutPendingOrOAuth()" class="w-full py-2.5 px-4 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-muted-foreground hover:text-foreground transition cursor-pointer">
-              กลับหน้าเข้าสู่ระบบ
-            </button>
           </div>
 
-          <!-- ======================================================== -->
-          <!-- PANEL 7: ADMIN LOGIN (Passcode / Org Email)              -->
-          <!-- ======================================================== -->
-          <div id="authPanelAdmin" class="hidden space-y-4">
-            <div class="flex items-center gap-3 pb-2 border-b border-border/70">
-              <div class="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-                <i data-lucide="shield-check" class="w-5 h-5"></i>
-              </div>
-              <div>
-                <h2 class="text-lg font-bold text-slate-900 dark:text-white leading-tight">เข้าสู่ระบบผู้ดูแลระบบ (ADMIN)</h2>
-                <p class="text-xs text-slate-500 dark:text-slate-400">สำหรับผู้ดำเนินการประชุมและอนุมัติบัญชีสมาชิก</p>
-              </div>
+          <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800 text-left text-xs space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-slate-500">ชื่อสมาชิก</span>
+              <span id="pendingAccountName" class="font-bold text-foreground truncate">-</span>
             </div>
-
-            <form onsubmit="handleDirectAdminLogin(event)" class="space-y-4">
-              <div class="space-y-1.5">
-                <label class="block text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200" for="adminDirectPass">
-                  รหัสผ่านผู้ดูแลระบบ (ADMIN Passcode)
-                </label>
-                <div class="relative flex items-center">
-                  <i data-lucide="key" class="absolute left-3.5 text-amber-500 w-4 h-4 pointer-events-none"></i>
-                  <input type="password" id="adminDirectPass" placeholder="กรอกรหัสผ่านผู้ดูแลระบบ..." required autocomplete="current-password"
-                    class="w-full pl-10 pr-10 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 transition shadow-2xs font-medium" />
-                  <button type="button" onclick="togglePasswordVisibility('adminDirectPass', this)" class="absolute right-3 text-muted-foreground hover:text-foreground transition cursor-pointer p-1">
-                    <i data-lucide="eye" class="w-4 h-4"></i>
-                  </button>
-                </div>
-              </div>
-
-              <div id="adminDirectLoginError" class="text-xs text-rose-600 dark:text-rose-400 hidden font-medium flex items-center gap-1.5 p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20">
-                <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
-                <span id="adminDirectLoginErrorText">รหัสผ่านผู้ดูแลระบบไม่ถูกต้อง</span>
-              </div>
-
-              <button type="submit" id="btnAdminDirectSubmit" class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-bold text-sm shadow-md transition-all active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2">
-                <i data-lucide="shield-check" class="w-4 h-4"></i>
-                <span>เข้าสู่ระบบผู้ดำเนินการ (ADMIN)</span>
-              </button>
-            </form>
-
-            <div class="pt-1 text-center">
-              <button type="button" onclick="switchAuthPanel('LOGIN')" class="text-xs font-semibold text-[#4338ca] dark:text-indigo-400 hover:underline cursor-pointer">
-                ← กลับไปหน้าเข้าสู่ระบบสมาชิก / KKU Account
-              </button>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-slate-500">อีเมล</span>
+              <span id="pendingAccountEmail" class="font-mono text-foreground truncate">-</span>
             </div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-slate-500">ประเภทบัญชี</span>
+              <span id="pendingAccountProvider" class="font-semibold text-indigo-600 dark:text-indigo-400">-</span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-slate-500">เวลาที่ส่งคำขอ</span>
+              <span id="pendingAccountTime" class="text-slate-500">-</span>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <button type="button" id="btnCheckPendingStatus" onclick="manualCheckPendingApprovalStatus()"
+              class="aura-btn-primary w-full py-3 px-4 rounded-xl text-white font-semibold text-xs sm:text-sm transition cursor-pointer flex items-center justify-center gap-2">
+              <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+              <span>ตรวจสอบสถานะการอนุมัติ</span>
+            </button>
+            <button type="button" onclick="signOutPendingOrOAuth()"
+              class="w-full py-2.5 px-4 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-300 transition cursor-pointer">
+              กลับหน้าเข้าสู่ระบบ / ใช้บัญชีอื่น
+            </button>
           </div>
         </div>
 
-        <!-- Footer -->
-        <footer class="mt-6 text-center text-xs text-slate-500 dark:text-slate-400 space-y-1">
-          <p>หากพบปัญหาในการเข้าใช้งาน ติดต่อที่ <a href="mailto:comsan.meet@gmail.com" class="text-[#4338ca] dark:text-indigo-400 font-semibold hover:underline">comsan.meet@gmail.com</a></p>
-          <p class="opacity-70 lg:hidden">© 2026 Meeting by Comsan • มหาวิทยาลัยขอนแก่น</p>
-        </footer>
+        <!-- ======================================================== -->
+        <!-- PANEL 5: REJECTED ACCOUNT                                -->
+        <!-- ======================================================== -->
+        <div id="authPanelRejected" class="hidden text-center space-y-4 py-1">
+          <div class="w-14 h-14 mx-auto rounded-2xl bg-rose-500/15 border border-rose-500/30 text-rose-500 flex items-center justify-center">
+            <i data-lucide="user-x" class="w-7 h-7"></i>
+          </div>
+          <div class="space-y-1">
+            <h2 class="text-xl font-bold text-slate-900 dark:text-white">คำขอไม่ได้รับการอนุมัติ</h2>
+            <p id="rejectedAccountEmail" class="text-xs font-mono text-slate-500">-</p>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-xs text-rose-700 dark:text-rose-300 leading-relaxed">
+            <p id="rejectedAccountReason">กรุณาตรวจสอบข้อมูลแล้วส่งคำขอใหม่อีกครั้ง</p>
+          </div>
+          <div class="space-y-2">
+            <button type="button" onclick="reapplyRejectedAccount()" class="aura-btn-primary w-full py-3 px-4 rounded-xl text-white font-semibold text-xs sm:text-sm transition cursor-pointer">
+              แก้ไขข้อมูลและส่งคำขอใหม่
+            </button>
+            <button type="button" onclick="signOutPendingOrOAuth()" class="w-full py-2.5 px-4 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 transition cursor-pointer">
+              กลับหน้าเข้าสู่ระบบ
+            </button>
+          </div>
+        </div>
+
+        <!-- ======================================================== -->
+        <!-- PANEL 6: SUSPENDED ACCOUNT                               -->
+        <!-- ======================================================== -->
+        <div id="authPanelSuspended" class="hidden text-center space-y-4 py-1">
+          <div class="w-14 h-14 mx-auto rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-600 flex items-center justify-center">
+            <i data-lucide="shield-ban" class="w-7 h-7"></i>
+          </div>
+          <div class="space-y-1">
+            <h2 class="text-xl font-bold text-slate-900 dark:text-white">บัญชีถูกระงับการใช้งานชั่วคราว</h2>
+            <p id="suspendedAccountEmail" class="text-xs font-mono text-slate-500">-</p>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+            หากต้องการเปิดใช้งานอีกครั้ง กรุณาติดต่อ <a href="mailto:comsan.meet@gmail.com" class="text-indigo-600 dark:text-indigo-400 font-semibold hover:underline">comsan.meet@gmail.com</a>
+          </p>
+          <button type="button" onclick="signOutPendingOrOAuth()" class="w-full py-2.5 px-4 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 transition cursor-pointer">
+            กลับหน้าเข้าสู่ระบบ
+          </button>
+        </div>
+
+        <!-- ======================================================== -->
+        <!-- PANEL 7: ADMIN LOGIN (Passcode)                          -->
+        <!-- ======================================================== -->
+        <div id="authPanelAdmin" class="hidden space-y-5">
+          <div class="text-center space-y-1">
+            <h2 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">เข้าสู่ระบบผู้ดูแลระบบ</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">กรอกรหัสผ่านผู้ดำเนินการ (ADMIN Passcode)</p>
+          </div>
+
+          <form onsubmit="handleDirectAdminLogin(event)" class="space-y-4">
+            <div class="space-y-1.5">
+              <label class="block text-xs font-medium text-slate-700 dark:text-slate-300" for="adminDirectPass">
+                รหัสผ่านผู้ดูแลระบบ
+              </label>
+              <div class="relative flex items-center">
+                <input type="password" id="adminDirectPass" placeholder="••••••••••" required autocomplete="current-password"
+                  class="w-full pl-3.5 pr-10 py-2.5 rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-sm text-foreground placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition shadow-2xs" />
+                <button type="button" onclick="togglePasswordVisibility('adminDirectPass', this)" class="absolute right-3 text-slate-400 hover:text-foreground transition cursor-pointer p-1">
+                  <i data-lucide="eye-off" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+
+            <div id="adminDirectLoginError" class="text-xs text-rose-600 dark:text-rose-400 hidden font-medium flex items-center gap-1.5 p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20">
+              <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+              <span id="adminDirectLoginErrorText">รหัสผ่านผู้ดูแลระบบไม่ถูกต้อง</span>
+            </div>
+
+            <button type="submit" id="btnAdminDirectSubmit"
+              class="aura-btn-primary w-full py-3 px-4 rounded-xl text-white font-semibold text-sm transition-all active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2">
+              <i data-lucide="shield-check" class="w-4 h-4"></i>
+              <span>เข้าสู่ระบบผู้ดำเนินการ (ADMIN)</span>
+            </button>
+          </form>
+
+          <p class="text-center text-xs text-slate-500 dark:text-slate-400">
+            <button type="button" onclick="switchAuthPanel('LOGIN')" class="font-semibold text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white hover:underline cursor-pointer">
+              ← กลับหน้าเข้าสู่ระบบสมาชิก
+            </button>
+          </p>
+        </div>
       </div>
-    </main>
-  </div>
+    </div>
+
+    <!-- Minimal Footer below card -->
+    <footer class="mt-5 text-center text-[11px] text-slate-400 dark:text-slate-500 space-y-1">
+      <p>ชมรมสันทนาการ (COMSAN) • มหาวิทยาลัยขอนแก่น</p>
+      <p>พบปัญหาติดต่อ <a href="mailto:comsan.meet@gmail.com" class="text-slate-600 dark:text-slate-300 font-medium hover:underline">comsan.meet@gmail.com</a></p>
+    </footer>
+  </main>
 
   <!-- Help Modal -->
-  <div id="loginHelpModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs items-center justify-center p-4" onclick="if(event.target === this) closeLoginHelpModal()">
+  <div id="loginHelpModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs items-center justify-center p-4" onclick="if(event.target === this) closeLoginHelpModal()">
     <div class="w-full max-w-sm bg-card border border-border rounded-3xl p-6 shadow-2xl space-y-4">
       <div class="flex items-center justify-between">
         <h4 class="font-bold text-base text-foreground flex items-center gap-2">
-          <i data-lucide="help-circle" class="w-5 h-5 text-[#4338ca] dark:text-indigo-400"></i>
+          <i data-lucide="help-circle" class="w-5 h-5 text-indigo-600 dark:text-indigo-400"></i>
           <span>ช่วยเหลือการเข้าสู่ระบบ</span>
         </h4>
         <button type="button" onclick="closeLoginHelpModal()" class="w-8 h-8 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center cursor-pointer">
@@ -713,19 +703,15 @@
       <div class="space-y-3 text-xs text-muted-foreground leading-relaxed">
         <div class="p-3 rounded-xl bg-[#A63A22]/10 border border-[#A63A22]/25">
           <p class="font-semibold text-foreground mb-1">สำหรับนักศึกษา มข. (KKU Account):</p>
-          <p>กดปุ่ม <span class="font-bold text-[#A63A22] dark:text-amber-300">เข้าสู่ระบบด้วย KKU Account</span> และใช้อีเมล <span class="font-mono font-semibold">@kkumail.com</span> เพื่อเข้าสู่ระบบผ่าน KKU SSO</p>
+          <p>กดปุ่ม <span class="font-bold text-[#A63A22] dark:text-amber-300">เข้าสู่ระบบด้วย KKU Account</span> และใช้อีเมล <span class="font-mono font-semibold">@kkumail.com</span> เข้าสู่ระบบได้ทันที</p>
         </div>
         <div class="p-3 rounded-xl bg-muted/50 border border-border/60">
-          <p class="font-semibold text-foreground mb-1">สำหรับบัญชีที่สร้างด้วยอีเมล:</p>
-          <p>หากลืมรหัสผ่าน กรุณาติดต่อผู้ดูแลระบบ (Admin) เพื่อตั้งรหัสผ่านใหม่ในหน้าจัดการบัญชีผู้ใช้</p>
+          <p class="font-semibold text-foreground mb-1">สำหรับบัญชีอีเมล / รหัสเดิม:</p>
+          <p>หากลืมรหัสผ่าน กรุณาติดต่อผู้ดูแลระบบ (Admin) เพื่อรีเซ็ตรหัสผ่านในหน้าจัดการบัญชีผู้ใช้</p>
         </div>
-        <div class="p-3 rounded-xl bg-muted/50 border border-border/60">
-          <p class="font-semibold text-foreground mb-1">รอการอนุมัติบัญชี:</p>
-          <p>บัญชีที่สร้างใหม่ทุกบัญชีจะต้องได้รับการอนุมัติจากผู้ดูแลระบบก่อนจึงจะสามารถเข้าสู่ห้องประชุมได้</p>
-        </div>
-        <p>ติดต่อฝ่ายสนับสนุน: <a href="mailto:comsan.meet@gmail.com" class="text-[#4338ca] dark:text-indigo-400 font-semibold hover:underline">comsan.meet@gmail.com</a></p>
+        <p>ติดต่อฝ่ายสนับสนุน: <a href="mailto:comsan.meet@gmail.com" class="text-indigo-600 dark:text-indigo-400 font-semibold hover:underline">comsan.meet@gmail.com</a></p>
       </div>
-      <button type="button" onclick="closeLoginHelpModal()" class="w-full py-2.5 rounded-xl bg-[#4338ca] hover:bg-[#3730a3] text-white font-semibold text-xs shadow-xs cursor-pointer">
+      <button type="button" onclick="closeLoginHelpModal()" class="aura-btn-primary w-full py-2.5 rounded-xl text-white font-semibold text-xs cursor-pointer">
         เข้าใจแล้ว
       </button>
     </div>
@@ -733,11 +719,11 @@
 
   <!-- Lightweight Auth Scripts -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/supabaseConfig.js?v=20261210_05"></script>
-  <script src="js/services/actionReducer.js?v=20261210_05"></script>
-  <script src="js/defaultProjects.js?v=20261210_05"></script>
-  <script src="js/state.js?v=20261210_05"></script>
-  <script src="js/utils/format.js?v=20261210_05"></script>
-  <script src="js/auth.js?v=20261210_06"></script>
+  <script src="js/supabaseConfig.js?v=20261214_01"></script>
+  <script src="js/services/actionReducer.js?v=20261214_01"></script>
+  <script src="js/defaultProjects.js?v=20261214_01"></script>
+  <script src="js/state.js?v=20261214_01"></script>
+  <script src="js/utils/format.js?v=20261214_01"></script>
+  <script src="js/auth.js?v=20261214_01"></script>
 </body>
 </html>

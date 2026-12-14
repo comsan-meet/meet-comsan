@@ -24,12 +24,11 @@
   let _isRegistering = false;
   let _oauthProcessingPromise = null;
 
-  // --- Theme Management ---
+  // --- Theme Management (Default Light like Aura clean card unless user chose dark) ---
   function initTheme() {
     try {
       const savedTheme = localStorage.getItem('comsan_theme');
-      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-      const isDark = savedTheme ? (savedTheme === 'dark') : prefersDark;
+      const isDark = savedTheme === 'dark';
       document.documentElement.classList.toggle('dark', isDark);
       updateThemeToggleIcons(isDark);
     } catch (e) {}
@@ -120,7 +119,7 @@
     input.type = isPass ? 'text' : 'password';
     const icon = btnEl ? btnEl.querySelector('[data-lucide], svg') : null;
     if (icon) {
-      icon.setAttribute('data-lucide', isPass ? 'eye-off' : 'eye');
+      icon.setAttribute('data-lucide', isPass ? 'eye' : 'eye-off');
       refreshIcons();
     }
   }
@@ -360,7 +359,7 @@
 
     const topAdminText = document.getElementById('btnTopAdminToggleText');
     if (topAdminText) {
-      topAdminText.textContent = panel === 'ADMIN' ? 'กลับหน้าสมาชิก' : 'เข้าสู่ระบบผู้ดูแลระบบ';
+      topAdminText.textContent = panel === 'ADMIN' ? 'กลับหน้าสมาชิก' : 'ผู้ดูแลระบบ';
     }
 
     if (panel !== 'PENDING') {
@@ -615,7 +614,13 @@
 
     const nameInput = (document.getElementById('memberLoginEmail')?.value || '').trim().toLowerCase();
     const passInput = (document.getElementById('memberLoginPass')?.value || '').trim();
+    const rememberChecked = document.getElementById('memberRememberMe')?.checked;
     const btn = document.getElementById('btnMemberLoginSubmit');
+
+    try {
+      if (rememberChecked && nameInput) localStorage.setItem('comsan_remembered_login', nameInput);
+      else localStorage.removeItem('comsan_remembered_login');
+    } catch (e) {}
 
     if (!nameInput) {
       showBoxError('memberLoginError', 'memberLoginErrorText', 'กรุณากรอกอีเมลหรือชื่อผู้ใช้งาน');
@@ -1132,6 +1137,12 @@
   document.addEventListener('DOMContentLoaded', async () => {
     initTheme();
     refreshIcons();
+
+    try {
+      const remembered = localStorage.getItem('comsan_remembered_login');
+      const emailEl = document.getElementById('memberLoginEmail');
+      if (remembered && emailEl && !emailEl.value) emailEl.value = remembered;
+    } catch (e) {}
 
     const params = new URLSearchParams(window.location.search);
     const client = getSupabaseClient();
