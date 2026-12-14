@@ -168,8 +168,15 @@
       background: rgba(255, 255, 255, 0.22);
     }
 
-    /* Mobile Dark Architectural Grid Hero (Matches Native App Mockup) */
+    /* Mobile Architectural Grid Hero (Adapts cleanly to Light & Dark themes) */
     .mobile-hero-grid {
+      background-color: #f3f5fc;
+      background-image:
+        linear-gradient(to right, rgba(99, 102, 241, 0.085) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(99, 102, 241, 0.085) 1px, transparent 1px);
+      background-size: 46px 46px;
+    }
+    .dark .mobile-hero-grid {
       background-color: #07090f;
       background-image:
         linear-gradient(to right, rgba(255, 255, 255, 0.065) 1px, transparent 1px),
@@ -205,7 +212,7 @@
   </script>
 </head>
 
-<body class="bg-[#07090f] sm:bg-[#f7f8fb] dark:bg-[#070a12] text-foreground min-h-screen flex flex-col sm:items-center sm:justify-center sm:p-6 antialiased selection:bg-indigo-500/15 selection:text-indigo-600 relative overflow-x-hidden">
+<body class="bg-[#f3f5fc] sm:bg-[#f7f8fb] dark:bg-[#07090f] sm:dark:bg-[#070a12] text-foreground min-h-screen flex flex-col sm:items-center sm:justify-center sm:p-6 antialiased selection:bg-indigo-500/15 selection:text-indigo-600 relative overflow-x-hidden">
 
   <!-- ====================================================================== -->
   <!-- MOBILE FULL-SCREEN ONBOARDING CAROUSEL (< sm only, Native App Splash)  -->
@@ -311,26 +318,26 @@
     </button>
   </div>
 
-  <!-- Mobile Dark Architectural Grid Hero Header (< sm only, Native App Style) -->
-  <header class="sm:hidden mobile-hero-grid relative w-full px-6 pt-[max(1.25rem,env(safe-area-inset-top))] pb-7 text-white overflow-hidden shrink-0">
+  <!-- Mobile Architectural Grid Hero Header (< sm only, Theme-Aware Light & Dark) -->
+  <header class="sm:hidden mobile-hero-grid relative w-full px-6 pt-[max(1.25rem,env(safe-area-inset-top))] pb-7 text-slate-900 dark:text-white overflow-hidden shrink-0 transition-colors">
     <!-- Subtle top indigo glow -->
-    <div class="absolute -top-12 -left-10 w-52 h-52 bg-indigo-600/20 rounded-full blur-3xl pointer-events-none"></div>
+    <div class="absolute -top-12 -left-10 w-52 h-52 bg-indigo-500/15 dark:bg-indigo-600/20 rounded-full blur-3xl pointer-events-none"></div>
 
     <!-- Top Action Row: Logo on Left, Theme + Admin on Right -->
     <div class="relative z-10 flex items-center justify-between gap-3 mb-7">
       <div class="inline-flex items-center gap-2.5">
-        <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NjAgOTYwIiB3aWR0aD0iOTYwIiBoZWlnaHQ9Ijk2MCI+CiAgPHJlY3Qgd2lkdGg9Ijk2MCIgaGVpZ2h0PSI5NjAiIHJ4PSIyMjAiIHJ5PSIyMjAiIGZpbGw9IiM2OTYxZmIiLz4KICA8cmVjdCB4PSI3OCIgeT0iNzgiIHdpZHRoPSI4MDQiIGhlaWdodD0iODA0IiByeD0iMTUwIiByeT0iMTUwIiBmaWxsPSIjZmZmZmZmIi8+CiAgPGcgZmlsbD0iIzBmZDhiZSI+CiAgICA8Y2lyY2xlIGN4PSI0ODAiIGN5PSIzNjIiIHI9Ijg3IiAvPgogICAgPGNpcmNsZSBjeD0iMjQ2IiBjeT0iNDM1IiByPSI4NyIgLz4KICAgIDxjaXJjbGUgY3g9IjcxNCIgY3k9IjQzNSIgcj0iODciIC8+CiAgICA8cGF0aCBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGQ9Ik0gMzUwIDcxMCBWIDU4MiBDIDM1MCA1MTAgNDA4IDQ2NyA0ODAgNDY3IEMgNTUyIDQ2NyA2MTAgNTEwIDYxMCA1ODIgViA3MTAgSCAzNTAgWiBNIDM4NyA2NzQgSCA1NzMgViA1ODIgQyA1NzMgNTMxIDUzMSA1MDMgNDgwIDUwMyBDIDQyOSA1MDMgMzg3IDUzMSAzODcgNTgyIFYgNjc0IFoiIC8+CiAgPC9nPgogIDxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzBmZDhiZSIgc3Ryb2tlLXdpZHRoPSIzNyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj4KICAgIDxwYXRoIGQ9Ik0gMTU2IDcxMCBWIDY1MCBDIDE1NiA2MTIgMTk1IDU4MiAzMjggNTgyIiAvPgogICAgPHBhdGggZD0iTSA4MDQgNzEwIFYgNjUwIEMgODA0IDYxMiA3NjUgNTgyIDYzMiA1ODIiIC8+CiAgPC9nPgo8L3N2Zz4=" alt="Meeting by Comsan" class="w-8 h-8 object-contain rounded-lg shadow-md" />
-        <span class="font-poppins font-bold text-sm tracking-tight text-white/95">Meeting by Comsan</span>
+        <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NjAgOTYwIiB3aWR0aD0iOTYwIiBoZWlnaHQ9Ijk2MCI+CiAgPHJlY3Qgd2lkdGg9Ijk2MCIgaGVpZ2h0PSI5NjAiIHJ4PSIyMjAiIHJ5PSIyMjAiIGZpbGw9IiM2OTYxZmIiLz4KICA8cmVjdCB4PSI3OCIgeT0iNzgiIHdpZHRoPSI4MDQiIGhlaWdodD0iODA0IiByeD0iMTUwIiByeT0iMTUwIiBmaWxsPSIjZmZmZmZmIi8+CiAgPGcgZmlsbD0iIzBmZDhiZSI+CiAgICA8Y2lyY2xlIGN4PSI0ODAiIGN5PSIzNjIiIHI9Ijg3IiAvPgogICAgPGNpcmNsZSBjeD0iMjQ2IiBjeT0iNDM1IiByPSI4NyIgLz4KICAgIDxjaXJjbGUgY3g9IjcxNCIgY3k9IjQzNSIgcj0iODciIC8+CiAgICA8cGF0aCBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGQ9Ik0gMzUwIDcxMCBWIDU4MiBDIDM1MCA1MTAgNDA4IDQ2NyA0ODAgNDY3IEMgNTUyIDQ2NyA2MTAgNTEwIDYxMCA1ODIgViA3MTAgSCAzNTAgWiBNIDM4NyA2NzQgSCA1NzMgViA1ODIgQyA1NzMgNTMxIDUzMSA1MDMgNDgwIDUwMyBDIDQyOSA1MDMgMzg3IDUzMSAzODcgNTgyIFYgNjc0IFoiIC8+CiAgPC9nPgogIDxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzBmZDhiZSIgc3Ryb2tlLXdpZHRoPSIzNyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj4KICAgIDxwYXRoIGQ9Ik0gMTU2IDcxMCBWIDY1MCBDIDE1NiA2MTIgMTk1IDU4MiAzMjggNTgyIiAvPgogICAgPHBhdGggZD0iTSA4MDQgNzEwIFYgNjUwIEMgODA0IDYxMiA3NjUgNTgyIDYzMiA1ODIiIC8+CiAgPC9nPgo8L3N2Zz4=" alt="Meeting by Comsan" class="w-8 h-8 object-contain rounded-lg shadow-sm" />
+        <span class="font-poppins font-bold text-sm tracking-tight text-slate-900 dark:text-white/95">Meeting by Comsan</span>
       </div>
       <div class="flex items-center gap-1.5">
         <button type="button" onclick="toggleTheme()" title="สลับธีมสว่าง/มืด"
-          class="w-8 h-8 rounded-full border border-white/15 bg-white/10 hover:bg-white/15 text-slate-200 flex items-center justify-center transition cursor-pointer backdrop-blur-md">
+          class="w-8 h-8 rounded-full border border-slate-200/90 dark:border-white/15 bg-white/85 dark:bg-white/10 hover:bg-white dark:hover:bg-white/15 text-slate-600 dark:text-slate-200 flex items-center justify-center transition cursor-pointer shadow-2xs backdrop-blur-md">
           <i data-lucide="sun" id="mobileThemeSunIcon" class="w-3.5 h-3.5 hidden"></i>
           <i data-lucide="moon" id="mobileThemeMoonIcon" class="w-3.5 h-3.5"></i>
         </button>
         <button type="button" onclick="toggleAdminAuthPanel()"
-          class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-white/15 bg-white/10 hover:bg-white/15 text-[11px] font-semibold text-white transition cursor-pointer backdrop-blur-md">
-          <i data-lucide="shield" class="w-3 h-3 text-indigo-300"></i>
+          class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-slate-200/90 dark:border-white/15 bg-white/85 dark:bg-white/10 hover:bg-white dark:hover:bg-white/15 text-[11px] font-semibold text-slate-800 dark:text-white transition cursor-pointer shadow-2xs backdrop-blur-md">
+          <i data-lucide="shield" class="w-3 h-3 text-indigo-600 dark:text-indigo-300"></i>
           <span id="btnMobileAdminToggleText">ผู้ดูแลระบบ</span>
         </button>
       </div>
@@ -338,10 +345,10 @@
 
     <!-- Left-Aligned Bold Greeting (Exact Mobile App Mockup Style) -->
     <div class="relative z-10 space-y-1.5">
-      <h1 id="mobileHeroTitle" class="text-[32px] font-extrabold tracking-tight text-white leading-[1.15]">
+      <h1 id="mobileHeroTitle" class="text-[32px] font-extrabold tracking-tight text-slate-900 dark:text-white leading-[1.15]">
         ยินดีต้อนรับ<br />กลับมา
       </h1>
-      <p id="mobileHeroSubtitle" class="text-xs text-slate-400 leading-relaxed pt-1">
+      <p id="mobileHeroSubtitle" class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed pt-1">
         เข้าสู่ระบบเพื่อเริ่มต้นการประชุมชมรมของคุณ
       </p>
     </div>
@@ -349,7 +356,7 @@
 
   <!-- Main Sheet (Mobile: Full-Height Curved Top Bottom Sheet | Desktop: Centered Aura Card) -->
   <main class="w-full sm:max-w-[432px] mx-auto relative z-10 flex-1 sm:flex-none flex flex-col sm:my-auto sm:pt-4 sm:pb-6">
-    <div class="aura-card-shell flex-1 sm:flex-none flex flex-col justify-between relative overflow-hidden rounded-t-[32px] sm:rounded-[28px] sm:border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#0f1422] px-6 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-9 sm:py-9 transition-all">
+    <div class="aura-card-shell flex-1 sm:flex-none flex flex-col justify-between relative overflow-hidden rounded-t-[32px] sm:rounded-[28px] border-t sm:border border-slate-200/80 dark:border-slate-800/80 shadow-[0_-10px_30px_rgba(15,23,42,0.06)] dark:shadow-none bg-white dark:bg-[#0f1422] px-6 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-9 sm:py-9 transition-all">
       <!-- Signature Top Grid & Soft Glow (Desktop Aura Card only) -->
       <div class="aura-card-top hidden sm:block"></div>
       <div class="aura-card-glow hidden sm:block"></div>
