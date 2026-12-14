@@ -254,8 +254,7 @@
             <div id="cfgOnboardPreviewBg_${idx}" class="absolute inset-0 bg-cover bg-center transition-all duration-300" style="background-image: url('${escHtml(slide.bgImage)}');"></div>
             <div class="absolute inset-0" style="background: linear-gradient(180deg, rgba(7,9,15,0.14) 0%, rgba(7,9,15,0.22) 34%, rgba(7,9,15,0.78) 64%, #07090f 100%);"></div>
             <div class="relative z-10 h-full p-3.5 flex flex-col justify-between text-white">
-              <div class="flex items-center justify-between">
-                <span class="px-2 py-0.5 rounded-full bg-black/35 border border-white/15 text-[9px] font-semibold backdrop-blur-sm">Meeting by Comsan</span>
+              <div class="flex items-center justify-end">
                 <span class="px-1.5 py-0.5 rounded-full bg-black/35 text-[9px] text-white/75">${idx + 1} / 3</span>
               </div>
               <div class="space-y-1.5">
