@@ -41,12 +41,17 @@
   }
 
   function updateThemeToggleIcons(isDark) {
-    const sunIcon = document.getElementById('themeSunIcon');
-    const moonIcon = document.getElementById('themeMoonIcon');
-    if (sunIcon && moonIcon) {
-      sunIcon.classList.toggle('hidden', !isDark);
-      moonIcon.classList.toggle('hidden', isDark);
-    }
+    [
+      ['themeSunIcon', 'themeMoonIcon'],
+      ['mobileThemeSunIcon', 'mobileThemeMoonIcon']
+    ].forEach(([sunId, moonId]) => {
+      const sunIcon = document.getElementById(sunId);
+      const moonIcon = document.getElementById(moonId);
+      if (sunIcon && moonIcon) {
+        sunIcon.classList.toggle('hidden', !isDark);
+        moonIcon.classList.toggle('hidden', isDark);
+      }
+    });
   }
 
   // --- Helpers ---
@@ -360,6 +365,41 @@
     const topAdminText = document.getElementById('btnTopAdminToggleText');
     if (topAdminText) {
       topAdminText.textContent = panel === 'ADMIN' ? 'กลับหน้าสมาชิก' : 'ผู้ดูแลระบบ';
+    }
+    const mobileAdminText = document.getElementById('btnMobileAdminToggleText');
+    if (mobileAdminText) {
+      mobileAdminText.textContent = panel === 'ADMIN' ? 'สมาชิก' : 'ผู้ดูแลระบบ';
+    }
+
+    // Update Mobile Segmented Pill Tab Bar & Dynamic Hero Copy
+    const mobileTabBar = document.getElementById('mobileAuthTabBar');
+    if (mobileTabBar) {
+      mobileTabBar.classList.toggle('hidden', panel !== 'LOGIN' && panel !== 'REGISTER');
+    }
+    const mTabLogin = document.getElementById('mAuthTab_LOGIN');
+    const mTabReg = document.getElementById('mAuthTab_REGISTER');
+    if (mTabLogin && mTabReg) {
+      const mActive = 'flex-1 py-2.5 px-3 rounded-full text-xs font-bold transition-all cursor-pointer bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs';
+      const mInactive = 'flex-1 py-2.5 px-3 rounded-full text-xs font-semibold transition-all cursor-pointer text-slate-500 dark:text-slate-400';
+      mTabLogin.className = panel === 'LOGIN' ? mActive : mInactive;
+      mTabReg.className = panel === 'REGISTER' ? mActive : mInactive;
+    }
+
+    const heroTitle = document.getElementById('mobileHeroTitle');
+    const heroSub = document.getElementById('mobileHeroSubtitle');
+    if (heroTitle && heroSub) {
+      const heroCopy = {
+        LOGIN: ['ยินดีต้อนรับ<br />กลับมา', 'เข้าสู่ระบบเพื่อเริ่มต้นการประชุมชมรมของคุณ'],
+        REGISTER: ['สร้างบัญชี<br />สมาชิกใหม่', 'กรอกข้อมูลเพื่อส่งคำขออนุมัติเข้าใช้งานระบบ'],
+        KKU_ONBOARDING: ['เชื่อมต่อ<br />KKU Account', 'เชื่อมกับบัญชีเดิมหรือสร้างบัญชีสมาชิกใหม่'],
+        PENDING: ['รอการอนุมัติ<br />บัญชีของคุณ', 'ระบบจะพาเข้าใช้งานอัตโนมัติเมื่อผู้ดูแลอนุมัติ'],
+        REJECTED: ['คำขอไม่ได้รับ<br />การอนุมัติ', 'ตรวจสอบเหตุผลแล้วแก้ไขเพื่อส่งคำขอใหม่ได้'],
+        SUSPENDED: ['บัญชีถูกระงับ<br />ชั่วคราว', 'กรุณาติดต่อผู้ดูแลระบบเพื่อเปิดใช้งานอีกครั้ง'],
+        ADMIN: ['ผู้ดูแลระบบ<br />(ADMIN)', 'กรอกรหัสผ่านผู้ดำเนินการเพื่อเข้าสู่ระบบ']
+      };
+      const [tHtml, sText] = heroCopy[panel] || heroCopy.LOGIN;
+      heroTitle.innerHTML = tHtml;
+      heroSub.textContent = sText;
     }
 
     if (panel !== 'PENDING') {

@@ -104,13 +104,22 @@
       background: radial-gradient(ellipse at center, rgba(99, 102, 241, 0.28) 0%, rgba(79, 70, 229, 0.10) 50%, transparent 78%);
     }
 
-    /* Glossy Obsidian Primary CTA Button (Aura Signature) */
+    /* Glossy Obsidian Primary CTA Button (Desktop Aura) + Vibrant Blue-Indigo Pill (Mobile App Style) */
     .aura-btn-primary {
       background: linear-gradient(180deg, #2d3340 0%, #14171f 100%);
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 4px 12px rgba(15, 23, 42, 0.16);
     }
     .aura-btn-primary:hover {
       background: linear-gradient(180deg, #384050 0%, #1b1f2a 100%);
+    }
+    @media (max-width: 639px) {
+      .aura-btn-primary {
+        background: linear-gradient(180deg, #4f46e5 0%, #3730a3 100%);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 6px 18px rgba(67, 56, 202, 0.30);
+      }
+      .aura-btn-primary:hover {
+        background: linear-gradient(180deg, #5b54ec 0%, #4338ca 100%);
+      }
     }
     .dark .aura-btn-primary {
       background: linear-gradient(180deg, #6366f1 0%, #4338ca 100%);
@@ -120,18 +129,29 @@
       background: linear-gradient(180deg, #7577f5 0%, #4f46e5 100%);
     }
 
-    /* Soft Elevated Card Shadow */
-    .aura-card-shell {
-      box-shadow:
-        0 1px 2px rgba(15, 23, 42, 0.04),
-        0 18px 50px -12px rgba(79, 70, 229, 0.10),
-        0 8px 24px -8px rgba(15, 23, 42, 0.06);
+    /* Mobile Dark Architectural Grid Hero (Matches Native App Mockup) */
+    .mobile-hero-grid {
+      background-color: #07090f;
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.065) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.065) 1px, transparent 1px);
+      background-size: 46px 46px;
     }
-    .dark .aura-card-shell {
-      box-shadow:
-        0 0 0 1px rgba(255, 255, 255, 0.06),
-        0 24px 64px -16px rgba(0, 0, 0, 0.65),
-        0 0 48px -18px rgba(99, 102, 241, 0.18);
+
+    /* Soft Elevated Card Shadow (Desktop) */
+    @media (min-width: 640px) {
+      .aura-card-shell {
+        box-shadow:
+          0 1px 2px rgba(15, 23, 42, 0.04),
+          0 18px 50px -12px rgba(79, 70, 229, 0.10),
+          0 8px 24px -8px rgba(15, 23, 42, 0.06);
+      }
+      .dark .aura-card-shell {
+        box-shadow:
+          0 0 0 1px rgba(255, 255, 255, 0.06),
+          0 24px 64px -16px rgba(0, 0, 0, 0.65),
+          0 0 48px -18px rgba(99, 102, 241, 0.18);
+      }
     }
   </style>
   <script>
@@ -146,13 +166,13 @@
   </script>
 </head>
 
-<body class="bg-[#f7f8fb] dark:bg-[#070a12] text-foreground min-h-screen flex flex-col items-center justify-center p-4 sm:p-6 antialiased selection:bg-indigo-500/15 selection:text-indigo-600 relative overflow-x-hidden">
+<body class="bg-[#07090f] sm:bg-[#f7f8fb] dark:bg-[#070a12] text-foreground min-h-screen flex flex-col sm:items-center sm:justify-center sm:p-6 antialiased selection:bg-indigo-500/15 selection:text-indigo-600 relative overflow-x-hidden">
 
-  <!-- Soft Ambient Canvas Glow behind card -->
-  <div class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[560px] h-[560px] bg-indigo-500/[0.06] dark:bg-indigo-500/[0.08] rounded-full blur-3xl pointer-events-none"></div>
+  <!-- Soft Ambient Canvas Glow behind card (Desktop only) -->
+  <div class="hidden sm:block fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[560px] h-[560px] bg-indigo-500/[0.06] dark:bg-indigo-500/[0.08] rounded-full blur-3xl pointer-events-none"></div>
 
-  <!-- Floating Top-Right Minimal Controls (Theme + Admin Toggle) -->
-  <div class="fixed top-4 right-4 sm:top-6 sm:right-6 z-30 flex items-center gap-2">
+  <!-- Floating Top-Right Minimal Controls (Desktop >= sm) -->
+  <div class="hidden sm:flex fixed top-6 right-6 z-30 items-center gap-2">
     <button type="button" onclick="toggleTheme()" title="สลับธีมสว่าง/มืด"
       class="w-9 h-9 rounded-full border border-slate-200/90 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center transition cursor-pointer shadow-2xs backdrop-blur-md">
       <i data-lucide="sun" id="themeSunIcon" class="w-4 h-4 hidden"></i>
@@ -165,27 +185,75 @@
     </button>
   </div>
 
-  <!-- Centered Aura-Inspired Auth Card -->
-  <main class="w-full max-w-[432px] mx-auto relative z-10 my-auto pt-12 sm:pt-4 pb-6">
-    <div class="aura-card-shell relative overflow-hidden rounded-[28px] border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#0f1422] px-6 py-8 sm:px-9 sm:py-9 transition-all">
-      <!-- Signature Top Grid & Soft Glow -->
-      <div class="aura-card-top"></div>
-      <div class="aura-card-glow"></div>
+  <!-- Mobile Dark Architectural Grid Hero Header (< sm only, Native App Style) -->
+  <header class="sm:hidden mobile-hero-grid relative w-full px-6 pt-[max(1.25rem,env(safe-area-inset-top))] pb-7 text-white overflow-hidden shrink-0">
+    <!-- Subtle top indigo glow -->
+    <div class="absolute -top-12 -left-10 w-52 h-52 bg-indigo-600/20 rounded-full blur-3xl pointer-events-none"></div>
+
+    <!-- Top Action Row: Logo on Left, Theme + Admin on Right -->
+    <div class="relative z-10 flex items-center justify-between gap-3 mb-7">
+      <div class="inline-flex items-center gap-2.5">
+        <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NjAgOTYwIiB3aWR0aD0iOTYwIiBoZWlnaHQ9Ijk2MCI+CiAgPHJlY3Qgd2lkdGg9Ijk2MCIgaGVpZ2h0PSI5NjAiIHJ4PSIyMjAiIHJ5PSIyMjAiIGZpbGw9IiM2OTYxZmIiLz4KICA8cmVjdCB4PSI3OCIgeT0iNzgiIHdpZHRoPSI4MDQiIGhlaWdodD0iODA0IiByeD0iMTUwIiByeT0iMTUwIiBmaWxsPSIjZmZmZmZmIi8+CiAgPGcgZmlsbD0iIzBmZDhiZSI+CiAgICA8Y2lyY2xlIGN4PSI0ODAiIGN5PSIzNjIiIHI9Ijg3IiAvPgogICAgPGNpcmNsZSBjeD0iMjQ2IiBjeT0iNDM1IiByPSI4NyIgLz4KICAgIDxjaXJjbGUgY3g9IjcxNCIgY3k9IjQzNSIgcj0iODciIC8+CiAgICA8cGF0aCBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGQ9Ik0gMzUwIDcxMCBWIDU4MiBDIDM1MCA1MTAgNDA4IDQ2NyA0ODAgNDY3IEMgNTUyIDQ2NyA2MTAgNTEwIDYxMCA1ODIgViA3MTAgSCAzNTAgWiBNIDM4NyA2NzQgSCA1NzMgViA1ODIgQyA1NzMgNTMxIDUzMSA1MDMgNDgwIDUwMyBDIDQyOSA1MDMgMzg3IDUzMSAzODcgNTgyIFYgNjc0IFoiIC8+CiAgPC9nPgogIDxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzBmZDhiZSIgc3Ryb2tlLXdpZHRoPSIzNyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj4KICAgIDxwYXRoIGQ9Ik0gMTU2IDcxMCBWIDY1MCBDIDE1NiA2MTIgMTk1IDU4MiAzMjggNTgyIiAvPgogICAgPHBhdGggZD0iTSA4MDQgNzEwIFYgNjUwIEMgODA0IDYxMiA3NjUgNTgyIDYzMiA1ODIiIC8+CiAgPC9nPgo8L3N2Zz4=" alt="Meeting by Comsan" class="w-8 h-8 object-contain rounded-lg shadow-md" />
+        <span class="font-poppins font-bold text-sm tracking-tight text-white/95">Meeting by Comsan</span>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button type="button" onclick="toggleTheme()" title="สลับธีมสว่าง/มืด"
+          class="w-8 h-8 rounded-full border border-white/15 bg-white/10 hover:bg-white/15 text-slate-200 flex items-center justify-center transition cursor-pointer backdrop-blur-md">
+          <i data-lucide="sun" id="mobileThemeSunIcon" class="w-3.5 h-3.5 hidden"></i>
+          <i data-lucide="moon" id="mobileThemeMoonIcon" class="w-3.5 h-3.5"></i>
+        </button>
+        <button type="button" onclick="toggleAdminAuthPanel()"
+          class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-white/15 bg-white/10 hover:bg-white/15 text-[11px] font-semibold text-white transition cursor-pointer backdrop-blur-md">
+          <i data-lucide="shield" class="w-3 h-3 text-indigo-300"></i>
+          <span id="btnMobileAdminToggleText">ผู้ดูแลระบบ</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Left-Aligned Bold Greeting (Exact Mobile App Mockup Style) -->
+    <div class="relative z-10 space-y-1.5">
+      <h1 id="mobileHeroTitle" class="text-[32px] font-extrabold tracking-tight text-white leading-[1.15]">
+        ยินดีต้อนรับ<br />กลับมา
+      </h1>
+      <p id="mobileHeroSubtitle" class="text-xs text-slate-400 leading-relaxed pt-1">
+        เข้าสู่ระบบเพื่อเริ่มต้นการประชุมชมรมของคุณ
+      </p>
+    </div>
+  </header>
+
+  <!-- Main Sheet (Mobile: Full-Height Curved Top Bottom Sheet | Desktop: Centered Aura Card) -->
+  <main class="w-full sm:max-w-[432px] mx-auto relative z-10 flex-1 sm:flex-none flex flex-col sm:my-auto sm:pt-4 sm:pb-6">
+    <div class="aura-card-shell flex-1 sm:flex-none flex flex-col justify-between relative overflow-hidden rounded-t-[32px] sm:rounded-[28px] sm:border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#0f1422] px-6 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-9 sm:py-9 transition-all">
+      <!-- Signature Top Grid & Soft Glow (Desktop Aura Card only) -->
+      <div class="aura-card-top hidden sm:block"></div>
+      <div class="aura-card-glow hidden sm:block"></div>
 
       <div class="relative z-10">
-        <!-- Centered Brand Header (Aura Style: Compact Logo + Brand Name) -->
-        <div class="flex flex-col items-center text-center mb-6">
+        <!-- Desktop Centered Brand Header (Hidden on mobile since mobile hero shows it) -->
+        <div class="hidden sm:flex flex-col items-center text-center mb-6">
           <div class="inline-flex items-center gap-2 mb-3">
             <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NjAgOTYwIiB3aWR0aD0iOTYwIiBoZWlnaHQ9Ijk2MCI+CiAgPHJlY3Qgd2lkdGg9Ijk2MCIgaGVpZ2h0PSI5NjAiIHJ4PSIyMjAiIHJ5PSIyMjAiIGZpbGw9IiM2OTYxZmIiLz4KICA8cmVjdCB4PSI3OCIgeT0iNzgiIHdpZHRoPSI4MDQiIGhlaWdodD0iODA0IiByeD0iMTUwIiByeT0iMTUwIiBmaWxsPSIjZmZmZmZmIi8+CiAgPGcgZmlsbD0iIzBmZDhiZSI+CiAgICA8Y2lyY2xlIGN4PSI0ODAiIGN5PSIzNjIiIHI9Ijg3IiAvPgogICAgPGNpcmNsZSBjeD0iMjQ2IiBjeT0iNDM1IiByPSI4NyIgLz4KICAgIDxjaXJjbGUgY3g9IjcxNCIgY3k9IjQzNSIgcj0iODciIC8+CiAgICA8cGF0aCBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGQ9Ik0gMzUwIDcxMCBWIDU4MiBDIDM1MCA1MTAgNDA4IDQ2NyA0ODAgNDY3IEMgNTUyIDQ2NyA2MTAgNTEwIDYxMCA1ODIgViA3MTAgSCAzNTAgWiBNIDM4NyA2NzQgSCA1NzMgViA1ODIgQyA1NzMgNTMxIDUzMSA1MDMgNDgwIDUwMyBDIDQyOSA1MDMgMzg3IDUzMSAzODcgNTgyIFYgNjc0IFoiIC8+CiAgPC9nPgogIDxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzBmZDhiZSIgc3Ryb2tlLXdpZHRoPSIzNyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj4KICAgIDxwYXRoIGQ9Ik0gMTU2IDcxMCBWIDY1MCBDIDE1NiA2MTIgMTk1IDU4MiAzMjggNTgyIiAvPgogICAgPHBhdGggZD0iTSA4MDQgNzEwIFYgNjUwIEMgODA0IDYxMiA3NjUgNTgyIDYzMiA1ODIiIC8+CiAgPC9nPgo8L3N2Zz4=" alt="Meeting by Comsan" class="w-6 h-6 object-contain rounded-md shadow-2xs" />
             <span class="font-poppins font-bold text-base tracking-tight text-slate-900 dark:text-white">Meeting by Comsan</span>
           </div>
         </div>
 
+        <!-- Mobile Segmented Pill Tab Bar: เข้าสู่ระบบ | สร้างบัญชีใหม่ (Exact Mobile App Mockup) -->
+        <div id="mobileAuthTabBar" class="sm:hidden flex items-center gap-1 p-1 rounded-full bg-slate-100 dark:bg-slate-900/90 border border-slate-200/70 dark:border-slate-800 mb-6">
+          <button type="button" id="mAuthTab_LOGIN" onclick="switchAuthPanel('LOGIN')"
+            class="flex-1 py-2.5 px-3 rounded-full text-xs font-bold transition-all cursor-pointer bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs">
+            เข้าสู่ระบบ
+          </button>
+          <button type="button" id="mAuthTab_REGISTER" onclick="switchAuthPanel('REGISTER')"
+            class="flex-1 py-2.5 px-3 rounded-full text-xs font-semibold transition-all cursor-pointer text-slate-500 dark:text-slate-400">
+            สร้างบัญชีใหม่
+          </button>
+        </div>
+
         <!-- ======================================================== -->
         <!-- PANEL 1: LOGIN (Email/Password first, then KKU Account)  -->
         <!-- ======================================================== -->
         <div id="authPanelLogin" class="space-y-5">
-          <div class="text-center space-y-1">
+          <div class="hidden sm:block text-center space-y-1">
             <h1 class="text-2xl sm:text-[26px] font-bold tracking-tight text-slate-900 dark:text-white leading-snug">ยินดีต้อนรับกลับ</h1>
             <p class="text-xs sm:text-[13px] text-slate-500 dark:text-slate-400">กรอกข้อมูลบัญชีของคุณ หรือเข้าสู่ระบบด้วย KKU Account</p>
           </div>
@@ -193,32 +261,32 @@
           <!-- Email / Password Form -->
           <form onsubmit="handleMemberEmailLogin(event)" class="space-y-4">
             <div class="space-y-1.5">
-              <label class="block text-xs font-medium text-slate-700 dark:text-slate-300" for="memberLoginEmail">
+              <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 pl-1 sm:pl-0" for="memberLoginEmail">
                 อีเมล หรือ ชื่อผู้ใช้งาน
               </label>
               <input type="text" id="memberLoginEmail" placeholder="name@kkumail.com" required autocomplete="username"
-                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition shadow-[0_1px_2px_rgba(15,23,42,0.03)]" />
+                class="w-full px-4 sm:px-3.5 py-3 sm:py-2.5 rounded-full sm:rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition shadow-[0_1px_2px_rgba(15,23,42,0.03)]" />
             </div>
 
             <div class="space-y-1.5">
-              <label class="block text-xs font-medium text-slate-700 dark:text-slate-300" for="memberLoginPass">
+              <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 pl-1 sm:pl-0" for="memberLoginPass">
                 รหัสผ่าน
               </label>
               <div class="relative flex items-center">
                 <input type="password" id="memberLoginPass" placeholder="••••••••••" autocomplete="current-password"
-                  class="w-full pl-3.5 pr-10 py-2.5 rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition shadow-[0_1px_2px_rgba(15,23,42,0.03)]" />
+                  class="w-full pl-4 sm:pl-3.5 pr-11 sm:pr-10 py-3 sm:py-2.5 rounded-full sm:rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition shadow-[0_1px_2px_rgba(15,23,42,0.03)]" />
                 <button type="button" onclick="togglePasswordVisibility('memberLoginPass', this)" aria-label="แสดงหรือซ่อนรหัสผ่าน"
-                  class="absolute right-3 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 p-1 transition cursor-pointer">
+                  class="absolute right-3.5 sm:right-3 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 p-1 transition cursor-pointer">
                   <i data-lucide="eye-off" class="w-4 h-4"></i>
                 </button>
               </div>
             </div>
 
             <!-- Remember me + Forgot password row -->
-            <div class="flex items-center justify-between text-xs pt-0.5">
+            <div class="flex items-center justify-between text-xs pt-0.5 px-1 sm:px-0">
               <label class="inline-flex items-center gap-2 text-slate-600 dark:text-slate-400 cursor-pointer select-none">
                 <input type="checkbox" id="memberRememberMe" checked
-                  class="w-4 h-4 rounded border-slate-300 dark:border-slate-700 accent-slate-900 dark:accent-indigo-500 cursor-pointer" />
+                  class="w-4 h-4 rounded border-slate-300 dark:border-slate-700 accent-indigo-600 sm:accent-slate-900 dark:accent-indigo-500 cursor-pointer" />
                 <span>จดจำฉันไว้</span>
               </label>
               <button type="button" onclick="showLoginHelpModal()"
@@ -233,7 +301,7 @@
             </div>
 
             <button type="submit" id="btnMemberLoginSubmit"
-              class="aura-btn-primary w-full py-3 px-4 rounded-xl text-white font-semibold text-sm transition-all active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2">
+              class="aura-btn-primary w-full py-3.5 sm:py-3 px-4 rounded-full sm:rounded-xl text-white font-semibold text-sm transition-all active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2">
               <span>เข้าสู่ระบบ</span>
             </button>
           </form>
@@ -248,8 +316,8 @@
           <!-- KKU Account Button -->
           <div>
             <button type="button" id="btnKkuAccountLogin" onclick="handleKkuAccountLogin()"
-              class="group w-full py-2.5 px-4 rounded-2xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-900/90 hover:border-[#A63A22]/60 hover:bg-slate-50/80 dark:hover:bg-slate-800/80 transition-all duration-200 flex items-center justify-center gap-3 cursor-pointer shadow-[0_1px_3px_rgba(15,23,42,0.04)] active:scale-[0.99]">
-              <span class="w-7 h-7 rounded-lg bg-white border border-slate-100 flex items-center justify-center p-0.5 shrink-0 shadow-2xs">
+              class="group w-full py-3 sm:py-2.5 px-4 rounded-full sm:rounded-2xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-900/90 hover:border-[#A63A22]/60 hover:bg-slate-50/80 dark:hover:bg-slate-800/80 transition-all duration-200 flex items-center justify-center gap-3 cursor-pointer shadow-[0_1px_3px_rgba(15,23,42,0.04)] active:scale-[0.99]">
+              <span class="w-7 h-7 rounded-full sm:rounded-lg bg-white border border-slate-100 flex items-center justify-center p-0.5 shrink-0 shadow-2xs">
                 <img src="/kku_logo.png" alt="ตรามหาวิทยาลัยขอนแก่น (KKU)" class="w-full h-full object-contain" />
               </span>
               <span class="text-sm font-semibold text-slate-800 dark:text-slate-100 group-hover:text-[#A63A22] dark:group-hover:text-amber-200 transition-colors">
@@ -260,7 +328,7 @@
 
           <p class="text-center text-xs text-slate-500 dark:text-slate-400 pt-1">
             ยังไม่มีบัญชีสมาชิก?
-            <button type="button" onclick="switchAuthPanel('REGISTER')" class="font-bold text-slate-900 dark:text-white hover:underline cursor-pointer ml-1">
+            <button type="button" onclick="switchAuthPanel('REGISTER')" class="font-bold text-indigo-600 sm:text-slate-900 dark:text-indigo-400 sm:dark:text-white hover:underline cursor-pointer ml-1">
               สร้างบัญชีใหม่
             </button>
           </p>
@@ -270,14 +338,14 @@
         <!-- PANEL 2: CREATE ACCOUNT (Self-Service Registration)      -->
         <!-- ======================================================== -->
         <div id="authPanelRegister" class="hidden space-y-4">
-          <div class="text-center space-y-1">
+          <div class="hidden sm:block text-center space-y-1">
             <h2 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">สร้างบัญชีสมาชิกใหม่</h2>
             <p class="text-xs text-slate-500 dark:text-slate-400">ลงทะเบียนด้วย KKU Account หรืออีเมล (รอ Admin อนุมัติ)</p>
           </div>
 
           <button type="button" onclick="handleKkuAccountLogin()"
-            class="group w-full py-2.5 px-4 rounded-2xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-900/90 hover:border-[#A63A22]/60 hover:bg-slate-50/80 dark:hover:bg-slate-800/80 text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 transition flex items-center justify-center gap-2.5 cursor-pointer shadow-2xs">
-            <span class="w-6 h-6 rounded-md bg-white border border-slate-100 flex items-center justify-center p-0.5 shrink-0">
+            class="group w-full py-2.5 px-4 rounded-full sm:rounded-2xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-900/90 hover:border-[#A63A22]/60 hover:bg-slate-50/80 dark:hover:bg-slate-800/80 text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 transition flex items-center justify-center gap-2.5 cursor-pointer shadow-2xs">
+            <span class="w-6 h-6 rounded-full sm:rounded-md bg-white border border-slate-100 flex items-center justify-center p-0.5 shrink-0">
               <img src="/kku_logo.png" alt="KKU" class="w-full h-full object-contain" />
             </span>
             <span>สมัครรวดเร็วด้วย KKU Account</span>
@@ -385,7 +453,7 @@
             </div>
 
             <button type="submit" id="btnSubmitAccountRegister"
-              class="aura-btn-primary w-full py-3 px-4 rounded-xl text-white font-semibold text-sm transition-all active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2">
+              class="aura-btn-primary w-full py-3.5 sm:py-3 px-4 rounded-full sm:rounded-xl text-white font-semibold text-sm transition-all active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2">
               <i data-lucide="user-plus" class="w-4 h-4"></i>
               <span>ส่งคำขอสร้างบัญชี</span>
             </button>
@@ -640,20 +708,20 @@
         <!-- PANEL 7: ADMIN LOGIN (Passcode)                          -->
         <!-- ======================================================== -->
         <div id="authPanelAdmin" class="hidden space-y-5">
-          <div class="text-center space-y-1">
+          <div class="hidden sm:block text-center space-y-1">
             <h2 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">เข้าสู่ระบบผู้ดูแลระบบ</h2>
             <p class="text-xs text-slate-500 dark:text-slate-400">กรอกรหัสผ่านผู้ดำเนินการ</p>
           </div>
 
           <form onsubmit="handleDirectAdminLogin(event)" class="space-y-4">
             <div class="space-y-1.5">
-              <label class="block text-xs font-medium text-slate-700 dark:text-slate-300" for="adminDirectPass">
+              <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 pl-1 sm:pl-0" for="adminDirectPass">
                 รหัสผ่านผู้ดูแลระบบ
               </label>
               <div class="relative flex items-center">
                 <input type="password" id="adminDirectPass" placeholder="••••••••••" required autocomplete="current-password"
-                  class="w-full pl-3.5 pr-10 py-2.5 rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-sm text-foreground placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition shadow-2xs" />
-                <button type="button" onclick="togglePasswordVisibility('adminDirectPass', this)" class="absolute right-3 text-slate-400 hover:text-foreground transition cursor-pointer p-1">
+                  class="w-full pl-4 sm:pl-3.5 pr-11 sm:pr-10 py-3 sm:py-2.5 rounded-full sm:rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-sm text-foreground placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition shadow-2xs" />
+                <button type="button" onclick="togglePasswordVisibility('adminDirectPass', this)" class="absolute right-3.5 sm:right-3 text-slate-400 hover:text-foreground transition cursor-pointer p-1">
                   <i data-lucide="eye-off" class="w-4 h-4"></i>
                 </button>
               </div>
@@ -665,7 +733,7 @@
             </div>
 
             <button type="submit" id="btnAdminDirectSubmit"
-              class="aura-btn-primary w-full py-3 px-4 rounded-xl text-white font-semibold text-sm transition-all active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2">
+              class="aura-btn-primary w-full py-3.5 sm:py-3 px-4 rounded-full sm:rounded-xl text-white font-semibold text-sm transition-all active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2">
               <i data-lucide="shield-check" class="w-4 h-4"></i>
               <span>เข้าสู่ระบบผู้ดำเนินการ (ADMIN)</span>
             </button>
@@ -678,10 +746,16 @@
           </p>
         </div>
       </div>
+
+      <!-- Mobile Footer inside bottom of white sheet -->
+      <footer class="sm:hidden mt-7 pt-4 border-t border-slate-100 dark:border-slate-800/80 text-center text-[11px] text-slate-400 dark:text-slate-500 space-y-0.5">
+        <p>ชมรมคมสัน ชมรมสันทนาการ วิทยาลัยการคอมพิวเตอร์ มหาวิทยาลัยขอนแก่น</p>
+        <p>พบปัญหาติดต่อ <a href="mailto:comsan.meet@gmail.com" class="text-slate-600 dark:text-slate-300 font-medium hover:underline">comsan.meet@gmail.com</a></p>
+      </footer>
     </div>
 
-    <!-- Minimal Footer below card -->
-    <footer class="mt-5 text-center text-[11px] text-slate-400 dark:text-slate-500 space-y-1">
+    <!-- Desktop Footer below card -->
+    <footer class="hidden sm:block mt-5 text-center text-[11px] text-slate-400 dark:text-slate-500 space-y-1">
       <p>ชมรมคมสัน ชมรมสันทนาการ วิทยาลัยการคอมพิวเตอร์ มหาวิทยาลัยขอนแก่น</p>
       <p>พบปัญหาติดต่อ <a href="mailto:comsan.meet@gmail.com" class="text-slate-600 dark:text-slate-300 font-medium hover:underline">comsan.meet@gmail.com</a></p>
     </footer>
@@ -723,6 +797,6 @@
   <script src="js/defaultProjects.js?v=20261214_01"></script>
   <script src="js/state.js?v=20261214_01"></script>
   <script src="js/utils/format.js?v=20261214_01"></script>
-  <script src="js/auth.js?v=20261214_01"></script>
+  <script src="js/auth.js?v=20261214_02"></script>
 </body>
 </html>
