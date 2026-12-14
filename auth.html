@@ -200,14 +200,8 @@
             <!-- KKU Account Button (COCO LABS Inspired Card Button) -->
             <button type="button" id="btnKkuAccountLogin" onclick="handleKkuAccountLogin()"
               class="group w-full p-3.5 rounded-2xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-950/70 hover:border-[#A63A22] hover:bg-[#A63A22]/[0.05] dark:hover:border-[#A63A22] dark:hover:bg-[#A63A22]/15 transition-all duration-200 flex items-center gap-3.5 text-left cursor-pointer shadow-2xs active:scale-[0.99]">
-              <div class="w-11 h-11 rounded-xl bg-white border border-slate-200/80 flex items-center justify-center shrink-0 shadow-xs">
-                <svg viewBox="0 0 48 48" class="w-7 h-7" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                  <rect x="4" y="4" width="40" height="40" rx="10" fill="#A63A22" fill-opacity="0.1"/>
-                  <path d="M24 8L28 16H20L24 8Z" fill="#A63A22"/>
-                  <path d="M18.5 18H29.5L31 24H17L18.5 18Z" fill="#A63A22"/>
-                  <path d="M15 26H33L35 33H13L15 26Z" fill="#A63A22"/>
-                  <rect x="11" y="35" width="26" height="4" rx="2" fill="#8C2F1B"/>
-                </svg>
+              <div class="w-11 h-11 rounded-xl bg-white border border-slate-200/80 flex items-center justify-center shrink-0 shadow-xs p-1">
+                <img src="/kku_logo.png" alt="ตรามหาวิทยาลัยขอนแก่น (KKU)" class="w-full h-full object-contain" />
               </div>
               <div class="flex-1 min-w-0">
                 <p class="text-sm font-bold text-slate-900 dark:text-white group-hover:text-[#A63A22] dark:group-hover:text-amber-200 transition-colors">
@@ -288,7 +282,9 @@
 
             <button type="button" onclick="handleKkuAccountLogin()"
               class="group w-full py-2.5 px-3.5 rounded-xl border border-[#A63A22]/40 bg-[#A63A22]/[0.06] hover:bg-[#A63A22]/15 text-xs font-bold text-[#A63A22] dark:text-amber-200 transition flex items-center justify-center gap-2 cursor-pointer">
-              <i data-lucide="graduation-cap" class="w-4 h-4"></i>
+              <span class="w-5 h-5 rounded-md bg-white border border-slate-200/80 flex items-center justify-center p-0.5 shrink-0">
+                <img src="/kku_logo.png" alt="KKU" class="w-full h-full object-contain" />
+              </span>
               <span>สมัครรวดเร็วด้วย KKU Account (@kkumail.com)</span>
               <i data-lucide="arrow-right" class="w-3.5 h-3.5 group-hover:translate-x-0.5 transition"></i>
             </button>
