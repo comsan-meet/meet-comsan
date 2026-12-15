@@ -1430,6 +1430,7 @@ function actuallySwitchAdminTab(tab, updateUrl = true) {
   }
 
   if (tab === 'CUSTOMIZE') {
+    if (typeof window.initAdminOrganizationsUI === 'function') window.initAdminOrganizationsUI();
     if (typeof window.initAdminOnboardingSettingsUI === 'function') window.initAdminOnboardingSettingsUI();
     if (typeof lucide !== 'undefined' && lucide.createIcons) {
       setTimeout(() => lucide.createIcons(), 50);

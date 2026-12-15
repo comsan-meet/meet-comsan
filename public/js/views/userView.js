@@ -237,6 +237,7 @@ function handleUserLogin(e) {
 async function logoutUser() {
   if (typeof window.stopAndReleaseStream === 'function') window.stopAndReleaseStream();
   if (typeof window.stopRecommendedCarousel === 'function') window.stopRecommendedCarousel();
+  try { localStorage.removeItem('comsan_active_org_id'); } catch (e) {}
 
   if (typeof window.setSessionUser === 'function') window.setSessionUser(null);
   else { 

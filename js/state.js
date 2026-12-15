@@ -4,8 +4,10 @@
 
 const ADMIN_PASSWORD = 'admincomsan26';
 window.ADMIN_PASSWORD = ADMIN_PASSWORD;
-const LOCAL_STORAGE_KEY = 'COMSAN_HYBRID_STATE_V5';
-const localSyncChannel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('comsan_hybrid_channel_v5') : null;
+const ACTIVE_ORG_ID = (typeof window !== 'undefined' && window.OrgManager) ? window.OrgManager.getActiveOrgId() : 'org_comsan';
+const LOCAL_STORAGE_KEY = (typeof window !== 'undefined' && window.OrgManager) ? window.OrgManager.getActiveLocalStorageKey() : 'COMSAN_HYBRID_STATE_V5';
+const localSyncChannelName = (typeof window !== 'undefined' && window.OrgManager) ? window.OrgManager.getActiveBroadcastChannelName() : 'comsan_hybrid_channel_v5';
+const localSyncChannel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(localSyncChannelName) : null;
 function getLocalDateString(d = new Date()) {
   const year = d.getFullYear();
   const month = String(d.getMonth() + 1).padStart(2, '0');
@@ -386,7 +388,7 @@ function normalizeState(raw) {
     try { localStorage.setItem('comsan_deleted_user_ids', JSON.stringify(deletedUserIds)); } catch (e) {}
   }
 
-  const baseUsers = Array.isArray(raw.users) ? raw.users : defaultState.users;
+  const baseUsers = Array.isArray(raw.users) ? raw.users : (ACTIVE_ORG_ID === 'org_comsan' ? defaultState.users : []);
   const mergedUsers = mergeUsersAttendanceSafely(existingUsers, baseUsers, meeting, deletedUserIdSet);
 
   const rawUsers = mergedUsers
@@ -402,11 +404,12 @@ function normalizeState(raw) {
       avatarUrl: '',
       accountStatus: 'APPROVED',
       isAdmin: false,
+      orgAccess: Array.isArray(u.orgAccess) && u.orgAccess.length > 0 ? u.orgAccess : ['org_comsan'],
       accountUpdatedAt: 0,
       ...u
     }));
 
-  if (rawUsers.length === 0 && deletedUserIdSet.size === 0) {
+  if (ACTIVE_ORG_ID === 'org_comsan' && rawUsers.length === 0 && deletedUserIdSet.size === 0) {
     defaultState.users.forEach(defU => {
       if (!deletedUserIdSet.has(String(defU.id))) {
         rawUsers.push(JSON.parse(JSON.stringify({
@@ -416,6 +419,7 @@ function normalizeState(raw) {
           avatarUrl: '',
           accountStatus: 'APPROVED',
           isAdmin: false,
+          orgAccess: ['org_comsan'],
           accountUpdatedAt: 0,
           ...defU
         })));
@@ -549,7 +553,7 @@ function normalizeState(raw) {
     activeStream: raw.activeStream || null,
     lastMeetingSummary: raw.lastMeetingSummary || (Array.isArray(raw.meetingHistory) && raw.meetingHistory.length > 0 ? raw.meetingHistory[0] : null) || null,
     meetingHistory: mergeMeetingHistorySafely(existingHistory, Array.isArray(raw.meetingHistory) ? raw.meetingHistory : []),
-    calendarEvents: Array.isArray(raw.calendarEvents) ? raw.calendarEvents : (defaultState.calendarEvents || []),
+    calendarEvents: Array.isArray(raw.calendarEvents) ? raw.calendarEvents : (ACTIVE_ORG_ID === 'org_comsan' ? (defaultState.calendarEvents || []) : []),
     calendarCategories: (Array.isArray(raw.calendarCategories) && raw.calendarCategories.length > 0)
       ? raw.calendarCategories
       : (defaultState.calendarCategories || []),
@@ -569,6 +573,9 @@ let appState = (function () {
     const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
     if (saved) return normalizeState(JSON.parse(saved));
   } catch (e) {}
+  if (ACTIVE_ORG_ID !== 'org_comsan' && typeof window !== 'undefined' && window.OrgManager) {
+    return normalizeState(window.OrgManager.buildFreshOrgState(window.OrgManager.getActiveOrg(), []));
+  }
   return normalizeState(defaultState);
 })();
 

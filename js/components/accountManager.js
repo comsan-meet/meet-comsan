@@ -7,7 +7,54 @@
   'use strict';
 
   window.adminAccountFilterMode = window.adminAccountFilterMode || 'ALL';
+  window.adminAccountOrgFilter = window.adminAccountOrgFilter || 'ALL';
   window.adminAccountSearchQuery = window.adminAccountSearchQuery || '';
+  let _cachedLegacyComsanUsers = null;
+
+  function renderOrgAccessBadges(user) {
+    if (!window.OrgManager) return '';
+    const orgs = window.OrgManager.getOrganizations();
+    if (user && user.isAdmin) {
+      return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25">ทุกองค์กร (${orgs.length})</span>`;
+    }
+    const ids = window.OrgManager.getUserOrgIds(user);
+    return ids.map(id => {
+      const org = orgs.find(o => o.id === id);
+      if (!org) return '';
+      const color = org.color || '#4f46e5';
+      return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border" style="background-color:${esc(color)}16;color:${esc(color)};border-color:${esc(color)}38;"><span class="w-1.5 h-1.5 rounded-full" style="background-color:${esc(color)}"></span>${esc(org.name)}</span>`;
+    }).join('');
+  }
+
+  function getGlobalAccountUsersList() {
+    const state = window.appState || {};
+    const deletedSet = new Set([
+      ...(Array.isArray(state.deletedUserIds) ? state.deletedUserIds : []),
+      ...(Array.isArray(window._globalAccountsRegistry?.deletedAccountIds) ? window._globalAccountsRegistry.deletedAccountIds : [])
+    ].map(String));
+
+    const map = new Map();
+    // 1. Legacy org_comsan users (fetched if viewing a secondary org)
+    (Array.isArray(_cachedLegacyComsanUsers) ? _cachedLegacyComsanUsers : []).forEach(u => {
+      if (u && u.id && !deletedSet.has(String(u.id))) map.set(String(u.id), { ...u });
+    });
+    // 2. Active org users
+    (Array.isArray(state.users) ? state.users : []).forEach(u => {
+      if (u && u.id && !deletedSet.has(String(u.id))) {
+        const prev = map.get(String(u.id));
+        map.set(String(u.id), { ...(prev || {}), ...u });
+      }
+    });
+    // 3. Global accounts_registry overrides (source of truth for email, isAdmin, orgAccess, status)
+    (Array.isArray(window._globalAccountsRegistry?.approvedAccounts) ? window._globalAccountsRegistry.approvedAccounts : []).forEach(acc => {
+      if (!acc || !acc.id || deletedSet.has(String(acc.id))) return;
+      const prev = map.get(String(acc.id));
+      if (!prev || Number(acc.accountUpdatedAt || 0) >= Number(prev.accountUpdatedAt || 0)) {
+        map.set(String(acc.id), { ...(prev || {}), ...acc });
+      }
+    });
+    return Array.from(map.values());
+  }
 
   function esc(str) {
     if (typeof window.escapeHtml === 'function') return window.escapeHtml(str);
@@ -61,15 +108,51 @@
     return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-muted text-muted-foreground border border-border">สมาชิกเดิม</span>`;
   }
 
-  async function saveAccountsRegistryDirect(state) {
+  async function saveAccountsRegistryDirect(state, extraUpdatedUser = null) {
     const cfg = window.COMSAN_SUPABASE_CONFIG;
     if (!cfg || !cfg.url || !cfg.anonKey || !state) return;
     try {
-      const deletedSet = new Set((Array.isArray(state.deletedUserIds) ? state.deletedUserIds : []).map(String));
-      const approvedAccounts = (Array.isArray(state.users) ? state.users : []).filter(u =>
-        u && u.id && !deletedSet.has(String(u.id)) &&
-        (u.email || u.authUid || u.isAdmin || u.accountStatus === 'SUSPENDED' || Number(u.accountUpdatedAt || 0) > 0)
-      );
+      // Fetch existing registry first so edits from a secondary org never drop accounts from other orgs
+      let existingReg = window._globalAccountsRegistry || {};
+      try {
+        const prevResp = await fetch(
+          `${cfg.url}/rest/v1/${cfg.tableName || 'comsan_meeting_state'}?id=eq.accounts_registry&select=state`,
+          { headers: { apikey: cfg.anonKey, Authorization: `Bearer ${cfg.anonKey}` } }
+        );
+        if (prevResp.ok) {
+          const prevRows = await prevResp.json();
+          if (prevRows && prevRows[0] && prevRows[0].state) existingReg = prevRows[0].state;
+        }
+      } catch (e) {}
+
+      const deletedSet = new Set([
+        ...(Array.isArray(existingReg.deletedAccountIds) ? existingReg.deletedAccountIds : []),
+        ...(Array.isArray(state.deletedUserIds) ? state.deletedUserIds : [])
+      ].map(String));
+
+      const accMap = new Map();
+      (Array.isArray(existingReg.approvedAccounts) ? existingReg.approvedAccounts : []).forEach(u => {
+        if (u && u.id && !deletedSet.has(String(u.id))) accMap.set(String(u.id), { ...u });
+      });
+      (Array.isArray(state.users) ? state.users : []).forEach(u => {
+        if (!u || !u.id || deletedSet.has(String(u.id))) return;
+        const isManaged = Boolean(
+          u.email || u.authUid || u.isAdmin || u.accountStatus === 'SUSPENDED' ||
+          (Array.isArray(u.orgAccess) && u.orgAccess.length > 0) ||
+          Number(u.accountUpdatedAt || 0) > 0
+        );
+        if (!isManaged) return;
+        const prev = accMap.get(String(u.id));
+        if (!prev || Number(u.accountUpdatedAt || 0) >= Number(prev.accountUpdatedAt || 0)) {
+          accMap.set(String(u.id), { ...(prev || {}), ...u });
+        }
+      });
+      if (extraUpdatedUser && extraUpdatedUser.id && !deletedSet.has(String(extraUpdatedUser.id))) {
+        const prev = accMap.get(String(extraUpdatedUser.id));
+        accMap.set(String(extraUpdatedUser.id), { ...(prev || {}), ...extraUpdatedUser });
+      }
+
+      const approvedAccounts = Array.from(accMap.values());
       const approvedEmails = new Set(approvedAccounts.map(u => String(u.email || '').trim().toLowerCase()).filter(Boolean));
       const pendingAccounts = (Array.isArray(state.pendingAccounts) ? state.pendingAccounts : []).filter(p => {
         if (!p || !p.id || deletedSet.has(String(p.id))) return false;
@@ -77,13 +160,16 @@
         if (em && approvedEmails.has(em)) return false;
         return true;
       });
+      const regState = {
+        pendingAccounts,
+        approvedAccounts,
+        deletedAccountIds: Array.from(deletedSet).slice(-300)
+      };
+      window._globalAccountsRegistry = regState;
+
       const payload = {
         id: 'accounts_registry',
-        state: {
-          pendingAccounts,
-          approvedAccounts,
-          deletedAccountIds: Array.from(deletedSet).slice(-300)
-        },
+        state: regState,
         updated_at: new Date().toISOString()
       };
       await fetch(`${cfg.url}/rest/v1/${cfg.tableName || 'comsan_meeting_state'}`, {
@@ -96,6 +182,9 @@
         },
         body: JSON.stringify(payload)
       });
+      if (window.supabaseSocketAdapter && typeof window.supabaseSocketAdapter.applyAccountsRegistryToState === 'function') {
+        window.supabaseSocketAdapter.applyAccountsRegistryToState(regState);
+      }
     } catch (e) {
       console.warn('saveAccountsRegistryDirect warning:', e);
     }
@@ -117,6 +206,24 @@
       const rows = await resp.json();
       const reg = rows && rows[0] && rows[0].state;
       if (!reg || typeof reg !== 'object') return;
+      window._globalAccountsRegistry = reg;
+
+      // If currently viewing a non-default org, also load org_comsan's legacy users once for Admin /members global access management
+      const activeOrgId = (window.OrgManager && window.OrgManager.getActiveOrgId) ? window.OrgManager.getActiveOrgId() : 'org_comsan';
+      if (activeOrgId !== 'org_comsan' && !_cachedLegacyComsanUsers && window.isAdminAuthenticated) {
+        try {
+          const legResp = await fetch(
+            `${cfg.url}/rest/v1/${cfg.tableName || 'comsan_meeting_state'}?id=eq.current&select=state`,
+            { headers: { apikey: cfg.anonKey, Authorization: `Bearer ${cfg.anonKey}` } }
+          );
+          if (legResp.ok) {
+            const legRows = await legResp.json();
+            if (legRows?.[0]?.state && Array.isArray(legRows[0].state.users)) {
+              _cachedLegacyComsanUsers = legRows[0].state.users;
+            }
+          }
+        } catch (e) {}
+      }
 
       if (window.supabaseSocketAdapter && typeof window.supabaseSocketAdapter.applyAccountsRegistryToState === 'function') {
         window.supabaseSocketAdapter.applyAccountsRegistryToState(reg);
@@ -182,6 +289,11 @@
     renderAdminAccountsManager();
   }
 
+  function setAdminAccountOrgFilter(orgId) {
+    window.adminAccountOrgFilter = orgId || 'ALL';
+    renderAdminAccountsManager(true);
+  }
+
   function handleAdminAccountSearch(val) {
     window.adminAccountSearchQuery = String(val || '').trim().toLowerCase();
     renderAdminAccountsManager();
@@ -210,7 +322,7 @@
       syncAccountsRegistryDirect(false);
     }
 
-    const users = Array.isArray(state.users) ? state.users : [];
+    const users = getGlobalAccountUsersList();
     const allPending = Array.isArray(state.pendingAccounts) ? state.pendingAccounts : [];
     const pendingWaiting = allPending.filter(p => p && p.accountStatus === 'PENDING');
     const pendingRejected = allPending.filter(p => p && p.accountStatus === 'REJECTED');
@@ -245,6 +357,21 @@
         : 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-muted/60 hover:bg-muted text-muted-foreground hover:text-foreground transition cursor-pointer flex items-center gap-1.5';
     });
 
+    // 2b. Render Organization Filter Bar inside /members
+    const orgFilterBar = document.getElementById('adminAccountsOrgFilterBar');
+    const orgFilter = window.adminAccountOrgFilter || 'ALL';
+    if (orgFilterBar && window.OrgManager) {
+      const orgs = window.OrgManager.getOrganizations();
+      orgFilterBar.innerHTML = [
+        `<button type="button" onclick="setAdminAccountOrgFilter('ALL')" class="px-3 py-1 rounded-full text-[11px] font-bold transition cursor-pointer ${orgFilter === 'ALL' ? 'bg-foreground text-background shadow-xs' : 'bg-muted/60 hover:bg-muted text-muted-foreground hover:text-foreground'}">ทุกองค์กร</button>`,
+        ...orgs.map(org => {
+          const active = orgFilter === org.id;
+          const color = org.color || '#4f46e5';
+          return `<button type="button" onclick="setAdminAccountOrgFilter('${esc(org.id)}')" class="px-3 py-1 rounded-full text-[11px] font-bold transition cursor-pointer inline-flex items-center gap-1.5 border ${active ? 'text-white shadow-xs border-transparent' : 'bg-card hover:bg-muted text-foreground border-border'}" style="${active ? `background-color:${esc(color)};` : ''}"><span class="w-2 h-2 rounded-full ${active ? 'bg-white' : ''}" style="${active ? '' : `background-color:${esc(color)};`}"></span><span>${esc(org.name)}</span></button>`;
+        })
+      ].join('');
+    }
+
     const q = (window.adminAccountSearchQuery || '').trim().toLowerCase();
 
     // 3. Render Pending Approval Section
@@ -278,6 +405,7 @@
                   <p class="text-[11px] text-muted-foreground">
                     ${p.studentId ? `รหัส: <strong class="text-foreground">${esc(p.studentId)}</strong> • ` : ''}${esc(p.position || 'สมาชิกชมรม')} • ${esc(p.major || '-')} ${p.year ? `ปี ${esc(p.year)}` : ''} • ส่งเมื่อ ${formatDateShort(p.requestedAt)}
                   </p>
+                  <div class="flex flex-wrap items-center gap-1 pt-0.5">${renderOrgAccessBadges(p)}</div>
                 </div>
               </div>
               <div class="flex items-center gap-2 shrink-0 self-end sm:self-center">
@@ -332,6 +460,7 @@
         if (mode === 'SUSPENDED' && u.accountStatus !== 'SUSPENDED') return false;
         if (mode === 'ADMIN' && !u.isAdmin) return false;
         if (mode === 'KKU' && u.authProvider !== 'kku') return false;
+        if (orgFilter !== 'ALL' && window.OrgManager && !window.OrgManager.userHasOrgAccess(u, orgFilter)) return false;
         return matchesSearch(u, q);
       });
 
@@ -361,6 +490,7 @@
                   <p class="text-[11px] text-muted-foreground truncate">
                     ${u.email ? `<span class="font-mono text-foreground/80">${esc(u.email)}</span> • ` : ''}${u.studentId ? `รหัส ${esc(u.studentId)} • ` : ''}${esc(u.position || 'สมาชิกชมรม')} • ${esc(u.major || '-')} ${u.year ? `ปี ${esc(u.year)}` : ''}
                   </p>
+                  <div class="flex flex-wrap items-center gap-1 pt-0.5">${renderOrgAccessBadges(u)}</div>
                 </div>
               </div>
 
@@ -438,7 +568,7 @@
   }
 
   function openEditAccountModal(userId) {
-    const user = (window.appState?.users || []).find(u => u && u.id === userId);
+    const user = getGlobalAccountUsersList().find(u => u && u.id === userId);
     if (!user) return;
 
     const modal = document.getElementById('adminEditAccountModal');
@@ -459,6 +589,24 @@
 
     const adminCb = document.getElementById('editAccIsAdmin');
     if (adminCb) adminCb.checked = Boolean(user.isAdmin);
+
+    // Populate Organization Access Checkboxes
+    const orgBox = document.getElementById('editAccOrgAccessBox');
+    if (orgBox && window.OrgManager) {
+      const orgs = window.OrgManager.getOrganizations();
+      const userOrgIds = new Set(window.OrgManager.getUserOrgIds(user));
+      orgBox.innerHTML = orgs.map(org => {
+        const checked = userOrgIds.has(org.id) ? 'checked' : '';
+        const color = org.color || '#4f46e5';
+        return `
+          <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-border bg-background hover:border-primary/50 text-xs font-semibold text-foreground cursor-pointer select-none transition">
+            <input type="checkbox" name="editAccOrgAccessItem" value="${esc(org.id)}" ${checked} class="w-3.5 h-3.5 rounded accent-indigo-600 cursor-pointer" />
+            <span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${esc(color)}"></span>
+            <span>${esc(org.name)}</span>
+          </label>
+        `;
+      }).join('');
+    }
 
     const codeLabel = document.getElementById('editAccCodeBadge');
     if (codeLabel) codeLabel.textContent = user.id;
@@ -482,6 +630,14 @@
     const userId = document.getElementById('editAccUserId')?.value;
     if (!userId) return;
 
+    const selectedOrgs = Array.from(document.querySelectorAll('input[name="editAccOrgAccessItem"]:checked'))
+      .map(el => String(el.value || '').trim())
+      .filter(Boolean);
+    if (selectedOrgs.length === 0) {
+      if (typeof window.showToast === 'function') window.showToast('กรุณาเลือกอย่างน้อย 1 องค์กรสำหรับบัญชีนี้', 'error');
+      return;
+    }
+
     const payload = {
       userId,
       email: document.getElementById('editAccEmail')?.value || '',
@@ -493,17 +649,52 @@
       major: document.getElementById('editAccMajor')?.value || '',
       position: document.getElementById('editAccPosition')?.value || 'สมาชิกชมรม',
       accountStatus: document.getElementById('editAccStatus')?.value || 'APPROVED',
-      isAdmin: Boolean(document.getElementById('editAccIsAdmin')?.checked)
+      isAdmin: Boolean(document.getElementById('editAccIsAdmin')?.checked),
+      orgAccess: selectedOrgs
     };
 
     const newPass = (document.getElementById('editAccNewPassword')?.value || '').trim();
     if (newPass) payload.password = newPass;
 
+    // If user is not currently in this org's local state.users (e.g., editing a Club-only member while viewing SMO), update directly in global accounts_registry!
+    const existsInActiveOrg = (window.appState?.users || []).some(u => u && u.id === userId);
+    if (!existsInActiveOrg) {
+      const existingGlobal = getGlobalAccountUsersList().find(u => u && u.id === userId);
+      if (existingGlobal) {
+        const cleanEmail = String(payload.email || '').trim().toLowerCase();
+        const updatedGlobal = {
+          ...existingGlobal,
+          email: cleanEmail,
+          authProvider: (cleanEmail.endsWith('@kkumail.com') || cleanEmail.endsWith('@kku.ac.th')) ? 'kku' : (cleanEmail ? 'email' : 'legacy'),
+          firstName: payload.firstName.trim(),
+          lastName: payload.lastName.trim(),
+          nickname: payload.nickname.trim(),
+          studentId: payload.studentId.trim(),
+          year: payload.year.trim(),
+          major: payload.major.trim(),
+          position: payload.position.trim() || 'สมาชิกชมรม',
+          accountStatus: payload.accountStatus,
+          isAdmin: payload.isAdmin,
+          orgAccess: selectedOrgs,
+          ...(payload.password ? { password: payload.password } : {}),
+          accountUpdatedAt: Date.now()
+        };
+        await saveAccountsRegistryDirect(window.appState, updatedGlobal);
+        closeEditAccountModal();
+        if (typeof window.showToast === 'function') window.showToast('บันทึกข้อมูลและสิทธิ์องค์กรสำเร็จ!', 'success');
+        if (typeof window.renderAdminOrganizationsCard === 'function') window.renderAdminOrganizationsCard();
+        renderAdminAccountsManager(true);
+        return;
+      }
+    }
+
     const res = await emitAccountAction('admin:updateAccount', payload);
     if (res && res.ok) {
+      await saveAccountsRegistryDirect(window.appState, res.user);
       closeEditAccountModal();
-      if (typeof window.showToast === 'function') window.showToast('บันทึกข้อมูลบัญชีผู้ใช้สำเร็จ!', 'success');
-      renderAdminAccountsManager();
+      if (typeof window.showToast === 'function') window.showToast('บันทึกข้อมูลและสิทธิ์องค์กรสำเร็จ!', 'success');
+      if (typeof window.renderAdminOrganizationsCard === 'function') window.renderAdminOrganizationsCard();
+      renderAdminAccountsManager(true);
     } else if (typeof window.showToast === 'function') {
       window.showToast(res?.message || 'ไม่สามารถบันทึกการแก้ไขได้', 'error');
     }
@@ -668,6 +859,7 @@
   window.renderAdminAccountsManager = renderAdminAccountsManager;
   window.syncAccountsRegistryDirect = syncAccountsRegistryDirect;
   window.setAdminAccountFilter = setAdminAccountFilter;
+  window.setAdminAccountOrgFilter = setAdminAccountOrgFilter;
   window.renderUserProfileKkuLinkCard = renderUserProfileKkuLinkCard;
   window.startLinkKkuFromProfile = startLinkKkuFromProfile;
   window.unlinkKkuFromProfile = unlinkKkuFromProfile;

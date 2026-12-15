@@ -3817,7 +3817,7 @@
             <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NjAgOTYwIiB3aWR0aD0iOTYwIiBoZWlnaHQ9Ijk2MCI+CiAgPCEtLSBPdXRlciBSb3VuZGVkIFNxdWlyY2xlIEZyYW1lIC0tPgogIDxyZWN0IHdpZHRoPSI5NjAiIGhlaWdodD0iOTYwIiByeD0iMjIwIiByeT0iMjIwIiBmaWxsPSIjNjk2MWZiIi8+CiAgPCEtLSBJbm5lciBXaGl0ZSBTcXVpcmNsZSBDYXJkIC0tPgogIDxyZWN0IHg9Ijc4IiB5PSI3OCIgd2lkdGg9IjgwNCIgaGVpZ2h0PSI4MDQiIHJ4PSIxNTAiIHJ5PSIxNTAiIGZpbGw9IiNmZmZmZmYiLz4KICAKICA8IS0tIFRlYWwgRmlndXJlcyAoIzBmZDhiZSkgLS0+CiAgPGcgZmlsbD0iIzBmZDhiZSI+CiAgICA8IS0tIENlbnRlciBQZXJzb24gSGVhZCAtLT4KICAgIDxjaXJjbGUgY3g9IjQ4MCIgY3k9IjM2MiIgcj0iODciIC8+CiAgICA8IS0tIExlZnQgUGVyc29uIEhlYWQgLS0+CiAgICA8Y2lyY2xlIGN4PSIyNDYiIGN5PSI0MzUiIHI9Ijg3IiAvPgogICAgPCEtLSBSaWdodCBQZXJzb24gSGVhZCAtLT4KICAgIDxjaXJjbGUgY3g9IjcxNCIgY3k9IjQzNSIgcj0iODciIC8+CiAgICAKICAgIDwhLS0gQ2VudGVyIFBlcnNvbiBCb2R5IChDbG9zZWQgYXJjaCB3aXRoIGJvdHRvbSBiYXIpIC0tPgogICAgPHBhdGggZmlsbC1ydWxlPSJldmVub2RkIiBkPSJNIDM1MCA3MTAgViA1ODIgQyAzNTAgNTEwIDQwOCA0NjcgNDgwIDQ2NyBDIDU1MiA0NjcgNjEwIDUxMCA2MTAgNTgyIFYgNzEwIEggMzUwIFogTSAzODcgNjc0IEggNTczIFYgNTgyIEMgNTczIDUzMSA1MzEgNTAzIDQ4MCA1MDMgQyA0MjkgNTAzIDM4NyA1MzEgMzg3IDU4MiBWIDY3NCBaIiAvPgogIDwvZz4KICAKICA8IS0tIExlZnQgYW5kIFJpZ2h0IFNob3VsZGVycyAtLT4KICA8ZyBmaWxsPSJub25lIiBzdHJva2U9IiMwZmQ4YmUiIHN0cm9rZS13aWR0aD0iMzciIHN0cm9rZS1saW5lY2FwPSJyb3VuZCI+CiAgICA8cGF0aCBkPSJNIDE1NiA3MTAgViA2NTAgQyAxNTYgNjEyIDE5NSA1ODIgMzI4IDU4MiIgLz4KICAgIDxwYXRoIGQ9Ik0gODA0IDcxMCBWIDY1MCBDIDgwNCA2MTIgNzY1IDU4MiA2MzIgNTgyIiAvPgogIDwvZz4KPC9zdmc+" alt="Meeting Logo" class="h-8 w-8 object-contain shrink-0" />
             <div class="min-w-0">
               <h1 class="font-['Poppins'] font-medium text-2xl leading-none text-foreground">Meeting</h1>
-              <p class="text-xs text-muted-foreground mt-0.5 truncate">ระบบจัดการการประชุม</p>
+              <p id="sidebarOrgSubtitle" class="text-xs text-muted-foreground mt-0.5 truncate">ชมรมคมสัน</p>
               <span id="sidebarPulseDot" class="hidden"></span>
             </div>
           </div>
@@ -3825,6 +3825,8 @@
             <i data-lucide="x" class="h-4 w-4"></i>
           </button>
         </div>
+        <!-- Active Organization Switcher Pill (Populated by js/components/orgAdminUI.js) -->
+        <div id="sidebarOrgSwitcherSlot" class="mt-3 px-1"></div>
       </div>
 
       <div class="p-4 pt-3 space-y-6 overflow-y-auto flex-1">
@@ -4022,8 +4024,11 @@
             </div>
           </div>
 
-          <!-- Right: Action Buttons in Comsan Choice style (Rounded-[16px] squircle matching Choice Image 2) -->
+          <!-- Right: Action Buttons in Aura Circular Pill style -->
           <div class="flex items-center gap-2 shrink-0">
+            <button type="button" id="headerOrgSwitcherBtn" onclick="openOrgSwitcherModal()" title="สลับองค์กร"
+              class="hidden h-9 sm:h-10 px-3 rounded-full border border-border/80 bg-card/90 hover:bg-muted text-foreground text-xs font-bold items-center gap-1.5 shadow-2xs backdrop-blur-md transition cursor-pointer active:scale-95">
+            </button>
             <button type="button" onclick="toggleTheme()" class="h-10 w-10 sm:h-11 sm:w-11 inline-flex items-center justify-center rounded-[16px] border border-border/70 bg-card hover:bg-muted text-foreground transition shadow-2xs cursor-pointer" title="เปลี่ยนธีม (สว่าง/มืด)" id="userHeaderThemeBtn">
               <i data-lucide="sun" id="userHeaderThemeIcon" class="theme-toggle-icon h-5 w-5 text-amber-500"></i>
             </button>
@@ -5484,8 +5489,31 @@
           </div>
         </section>
 
-        <!-- ADMIN TAB: CUSTOMIZE (ปรับแต่งระบบ - Mobile Onboarding & Branding) -->
+        <!-- ADMIN TAB: CUSTOMIZE (ปรับแต่งระบบ - Multi-Organization & Mobile Onboarding) -->
         <section id="aTab_CUSTOMIZE" class="hidden space-y-6">
+          <!-- Multi-Organization Management Card (Add / Edit / Delete / Switch Organizations) -->
+          <div class="max-w-4xl bg-card text-card-foreground border border-border rounded-2xl p-5 sm:p-6 shadow-sm space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-border gap-3">
+              <div>
+                <h2 class="font-bold text-lg sm:text-xl flex items-center gap-2.5 text-primary">
+                  <i data-lucide="building-2" class="w-5 h-5"></i>
+                  <span>จัดการองค์กรในระบบ (Multi-Organization)</span>
+                  <span id="adminOrgCountBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-primary/10 text-primary border border-primary/20">2 องค์กร</span>
+                </h2>
+                <p class="text-xs text-muted-foreground mt-0.5">
+                  เพิ่ม แก้ไข หรือลบองค์กร (เช่น ชมรมคมสัน, สโมสรนักศึกษา) โดยแต่ละองค์กรจะแยกข้อมูลการประชุมและสิทธิ์สมาชิกอิสระจากกัน
+                </p>
+              </div>
+              <button type="button" onclick="openAdminOrgEditorModal()"
+                class="px-4 py-2.5 rounded-full gradient-primary text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 transition active:scale-95 cursor-pointer self-start sm:self-center shrink-0">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>เพิ่มองค์กรใหม่</span>
+              </button>
+            </div>
+
+            <div id="adminOrganizationsListGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
+          </div>
+
           <!-- Mobile Onboarding Background & Slides Customizer Card -->
           <div class="max-w-4xl bg-card text-card-foreground border border-border rounded-2xl p-5 sm:p-6 shadow-sm space-y-5">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-border gap-3">
@@ -6393,6 +6421,14 @@
               <span class="text-xs text-muted-foreground">บัญชีสมาชิกทั้งหมด: <strong id="totalImportedUsers" class="text-foreground font-bold">0</strong> บัญชี</span>
             </div>
 
+            <!-- Organization Filter Bar -->
+            <div class="flex items-center gap-2 flex-wrap pt-1">
+              <span class="text-[11px] font-semibold text-muted-foreground inline-flex items-center gap-1">
+                <i data-lucide="building-2" class="w-3.5 h-3.5"></i> กรองตามองค์กร:
+              </span>
+              <div id="adminAccountsOrgFilterBar" class="flex items-center gap-1.5 flex-wrap"></div>
+            </div>
+
             <div id="adminPendingAccountsSection" class="hidden space-y-3 pt-1">
               <div class="flex items-center justify-between">
                 <h3 class="text-sm font-bold text-amber-600 dark:text-amber-400 flex items-center gap-2">
@@ -6916,6 +6952,19 @@
             class="w-full px-3.5 py-2.5 rounded-xl border border-input bg-slate-50 dark:bg-slate-900 text-foreground text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-primary/30" />
         </div>
 
+        <!-- Organization Access Checkboxes -->
+        <div class="p-3.5 rounded-2xl bg-muted/40 border border-border space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-foreground flex items-center gap-1.5">
+              <i data-lucide="building-2" class="w-3.5 h-3.5 text-primary"></i>
+              <span>สิทธิ์เข้าใช้งานองค์กร (Organization Access)</span>
+            </span>
+            <span class="text-[10px] text-muted-foreground">เลือกได้มากกว่า 1</span>
+          </div>
+          <div id="editAccOrgAccessBox" class="flex flex-wrap gap-2"></div>
+          <p class="text-[10px] text-muted-foreground">หากผู้ใช้สังกัดมากกว่า 1 องค์กร ระบบจะแสดงหน้าเลือกองค์กรให้หลังจากเข้าสู่ระบบ</p>
+        </div>
+
         <label class="flex items-center gap-2.5 p-3 rounded-xl bg-indigo-500/10 border border-indigo-500/20 cursor-pointer">
           <input type="checkbox" id="editAccIsAdmin" class="w-4 h-4 rounded accent-indigo-600 cursor-pointer" />
           <div>
@@ -6949,18 +6998,20 @@
 <!-- ======================================================== -->
   <!-- MODULAR JAVASCRIPT ARCHITECTURE                          -->
   <!-- ======================================================== -->
-  <script src="js/services/actionReducer.js?v=20261210_05"></script>
+  <script src="js/services/actionReducer.js?v=20261215_01"></script>
   <script src="js/supabaseConfig.js?v=20261210_05"></script>
-  <script src="js/services/supabaseAdapter.js?v=20261210_05"></script>
+  <script src="js/orgManager.js?v=20261215_01"></script>
+  <script src="js/services/supabaseAdapter.js?v=20261215_01"></script>
   <script src="js/config.js?v=20261210_02"></script>
   <script src="js/defaultProjects.js?v=20261209_01"></script>
-  <script src="js/state.js?v=20261209_01"></script>
+  <script src="js/state.js?v=20261215_01"></script>
   <script src="js/utils/format.js?v=20261209_01"></script>
   <script src="js/utils/ui.js?v=20261209_01"></script>
   <script src="js/utils/logoAsset.js?v=20261209_01"></script>
   <script src="js/utils/export.js?v=20261209_01"></script>
-  <script src="js/components/accountManager.js?v=20261210_05"></script>
+  <script src="js/components/accountManager.js?v=20261215_01"></script>
   <script src="js/components/onboardingSettings.js?v=20261215_01"></script>
+  <script src="js/components/orgAdminUI.js?v=20261215_01"></script>
   <script src="js/components/virtualIdCard.js?v=20261215_03"></script>
   <script src="js/components/seatingChart.js?v=20261104_08"></script>
   <script src="js/components/voting.js?v=20261104_08"></script>
@@ -6971,9 +7022,9 @@
   <script src="js/components/analyticsChart.js?v=20261215_01"></script>
   <script src="js/components/calendar.js?v=20261104_08"></script>
   <script src="js/components/projects.js?v=20261104_08"></script>
-  <script src="js/views/navigation.js?v=20261215_02"></script>
-  <script src="js/views/userView.js?v=20261210_06"></script>
+  <script src="js/views/navigation.js?v=20261215_03"></script>
+  <script src="js/views/userView.js?v=20261215_01"></script>
   <script src="js/views/adminView.js?v=20261215_01"></script>
-  <script src="js/app.js?v=20261215_01"></script>
+  <script src="js/app.js?v=20261215_02"></script>
 </body>
 </html>

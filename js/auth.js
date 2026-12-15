@@ -25,6 +25,7 @@
   let _currentPanel = 'LOGIN';
   let _isRegistering = false;
   let _oauthProcessingPromise = null;
+  let _pendingOrgSelectSession = null;
   let _onboardingIndex = 0;
 
   const MOBILE_ONBOARDING_SLIDES = [
@@ -528,7 +529,7 @@
   }
 
   // --- Panel Navigation ---
-  // Panels: 'LOGIN' | 'REGISTER' | 'KKU_ONBOARDING' | 'PENDING' | 'REJECTED' | 'SUSPENDED'
+  // Panels: 'LOGIN' | 'REGISTER' | 'KKU_ONBOARDING' | 'PENDING' | 'REJECTED' | 'SUSPENDED' | 'ORG_SELECT'
   function switchAuthPanel(panel, data) {
     _currentPanel = panel;
     hideAllErrors();
@@ -539,7 +540,8 @@
       KKU_ONBOARDING: document.getElementById('authPanelKkuOnboarding'),
       PENDING: document.getElementById('authPanelPending'),
       REJECTED: document.getElementById('authPanelRejected'),
-      SUSPENDED: document.getElementById('authPanelSuspended')
+      SUSPENDED: document.getElementById('authPanelSuspended'),
+      ORG_SELECT: document.getElementById('authPanelOrgSelect')
     };
 
     Object.entries(panels).forEach(([key, el]) => {
@@ -589,7 +591,8 @@
         KKU_ONBOARDING: ['เชื่อมต่อ<br />KKU Account', 'เชื่อมกับบัญชีเดิมหรือสร้างบัญชีสมาชิกใหม่'],
         PENDING: ['รอการอนุมัติ<br />บัญชีของคุณ', 'ระบบจะพาเข้าใช้งานอัตโนมัติเมื่อผู้ดูแลอนุมัติ'],
         REJECTED: ['คำขอไม่ได้รับ<br />การอนุมัติ', 'ตรวจสอบเหตุผลแล้วแก้ไขเพื่อส่งคำขอใหม่ได้'],
-        SUSPENDED: ['บัญชีถูกระงับ<br />ชั่วคราว', 'กรุณาติดต่อผู้ดูแลระบบเพื่อเปิดใช้งานอีกครั้ง']
+        SUSPENDED: ['บัญชีถูกระงับ<br />ชั่วคราว', 'กรุณาติดต่อผู้ดูแลระบบเพื่อเปิดใช้งานอีกครั้ง'],
+        ORG_SELECT: ['เลือกองค์กร<br />ที่จะเข้าใช้งาน', 'บัญชีของคุณสังกัดมากกว่า 1 องค์กร เลือกห้องประชุมที่ต้องการ']
       };
       const [tHtml, sText] = heroCopy[panel] || heroCopy.LOGIN;
       heroTitle.innerHTML = tHtml;
@@ -639,21 +642,98 @@
     } else if (panel === 'SUSPENDED' && data) {
       const emailEl = document.getElementById('suspendedAccountEmail');
       if (emailEl) emailEl.textContent = data.email || data.nickname || '-';
+    } else if (panel === 'ORG_SELECT' && data) {
+      renderOrgSelectPanel(data.user, data.orgs);
     }
 
     refreshIcons();
   }
 
-  // --- Complete Approved Login & Redirect to App ---
-  function finishApprovedLogin(user, options = {}) {
-    if (!user) return;
-    if (user.accountStatus === 'SUSPENDED') {
-      switchAuthPanel('SUSPENDED', user);
-      return;
+  function renderRegistrationOrgSelectors() {
+    const orgs = (window.OrgManager && typeof window.OrgManager.getOrganizations === 'function')
+      ? window.OrgManager.getOrganizations()
+      : [{ id: 'org_comsan', name: 'ชมรมคมสัน', badge: 'ชมรม', color: '#4f46e5' }];
+
+    ['regOrgSelectGroup', 'kkuOnboardOrgSelectGroup'].forEach(containerId => {
+      const box = document.getElementById(containerId);
+      if (!box) return;
+      box.innerHTML = orgs.map((org, idx) => {
+        const checked = idx === 0 ? 'checked' : '';
+        const color = org.color || '#4f46e5';
+        return `
+          <label class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 hover:border-indigo-400 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer select-none transition">
+            <input type="checkbox" name="${containerId}_item" value="${escapeOnboardingHtml(org.id)}" ${checked}
+              class="w-3.5 h-3.5 rounded-full accent-indigo-600 cursor-pointer" />
+            <span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${escapeOnboardingHtml(color)}"></span>
+            <span>${escapeOnboardingHtml(org.name)}</span>
+          </label>
+        `;
+      }).join('');
+    });
+  }
+
+  function readSelectedOrgsFromGroup(containerId) {
+    const checked = Array.from(document.querySelectorAll(`input[name="${containerId}_item"]:checked`))
+      .map(el => String(el.value || '').trim())
+      .filter(Boolean);
+    return checked.length > 0 ? checked : ['org_comsan'];
+  }
+
+  function renderOrgSelectPanel(user, orgs) {
+    const nameEl = document.getElementById('orgSelectUserName');
+    const metaEl = document.getElementById('orgSelectUserMeta');
+    const avatarEl = document.getElementById('orgSelectUserAvatar');
+    const listEl = document.getElementById('orgSelectCardsList');
+
+    const fullName = `${user?.firstName || ''} ${user?.lastName || ''}`.trim() || user?.nickname || 'สมาชิก';
+    if (nameEl) nameEl.textContent = user?.nickname ? `${fullName} (${user.nickname})` : fullName;
+    if (metaEl) metaEl.textContent = user?.email || user?.id || '';
+    if (avatarEl) {
+      if (user?.avatarUrl) {
+        avatarEl.innerHTML = `<img src="${escapeOnboardingHtml(user.avatarUrl)}" alt="Avatar" class="w-full h-full object-cover rounded-full" referrerpolicy="no-referrer" />`;
+      } else {
+        avatarEl.textContent = (user?.nickname || user?.firstName || 'U').charAt(0).toUpperCase();
+      }
     }
 
-    try { sessionStorage.removeItem(PENDING_EMAIL_KEY); } catch (e) {}
-    stopPendingStatusPolling();
+    if (listEl) {
+      listEl.innerHTML = (Array.isArray(orgs) ? orgs : []).map(org => {
+        const color = org.color || '#4f46e5';
+        const initials = (org.shortName || org.name || 'O').slice(0, 2).toUpperCase();
+        return `
+          <button type="button" onclick="selectOrganizationAndEnter('${escapeOnboardingHtml(org.id)}')"
+            class="group w-full p-3.5 rounded-2xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-900/90 hover:border-indigo-400 dark:hover:border-indigo-500/70 hover:bg-slate-50/80 dark:hover:bg-slate-800/80 transition-all duration-200 flex items-center gap-3.5 text-left cursor-pointer shadow-[0_2px_10px_rgba(15,23,42,0.04)] active:scale-[0.99]">
+            <div class="w-11 h-11 rounded-2xl text-white font-poppins font-bold text-xs flex items-center justify-center shrink-0 shadow-sm"
+              style="background: linear-gradient(135deg, ${escapeOnboardingHtml(color)}, ${escapeOnboardingHtml(color)}cc);">
+              ${escapeOnboardingHtml(initials)}
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2">
+                <span class="text-sm font-bold text-slate-900 dark:text-white truncate">${escapeOnboardingHtml(org.name)}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0"
+                  style="background-color: ${escapeOnboardingHtml(color)}18; color: ${escapeOnboardingHtml(color)}; border-color: ${escapeOnboardingHtml(color)}40;">
+                  ${escapeOnboardingHtml(org.badge || 'องค์กร')}
+                </span>
+              </div>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">${escapeOnboardingHtml(org.subtitle || 'ระบบจัดการการประชุมออนไลน์')}</p>
+            </div>
+            <div class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 group-hover:bg-indigo-600 group-hover:text-white text-slate-400 flex items-center justify-center transition shrink-0">
+              <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </div>
+          </button>
+        `;
+      }).join('');
+      refreshIcons();
+    }
+  }
+
+  function finalizeLoginRedirect(user, orgId, options = {}) {
+    if (!user) return;
+    if (window.OrgManager && typeof window.OrgManager.setActiveOrgId === 'function') {
+      window.OrgManager.setActiveOrgId(orgId || 'org_comsan');
+    } else {
+      try { localStorage.setItem('comsan_active_org_id', orgId || 'org_comsan'); } catch (e) {}
+    }
 
     localStorage.setItem('comsan_user_id', user.id);
     localStorage.setItem('comsan_user_auth', 'true');
@@ -670,6 +750,48 @@
     localStorage.setItem('comsan_role', role);
 
     window.location.replace(dest);
+  }
+
+  function selectOrganizationAndEnter(orgId) {
+    if (!_pendingOrgSelectSession || !_pendingOrgSelectSession.user) return;
+    const { user, options } = _pendingOrgSelectSession;
+    _pendingOrgSelectSession = null;
+    finalizeLoginRedirect(user, orgId, options);
+  }
+
+  // --- Complete Approved Login & Show Org Picker if User Belongs to > 1 Organization ---
+  async function finishApprovedLogin(user, options = {}) {
+    if (!user) return;
+    if (user.accountStatus === 'SUSPENDED') {
+      switchAuthPanel('SUSPENDED', user);
+      return;
+    }
+
+    try { sessionStorage.removeItem(PENDING_EMAIL_KEY); } catch (e) {}
+    stopPendingStatusPolling();
+
+    let orgs = (window.OrgManager && typeof window.OrgManager.getOrganizations === 'function')
+      ? window.OrgManager.getOrganizations()
+      : [{ id: 'org_comsan', name: 'ชมรมคมสัน', badge: 'ชมรม', color: '#4f46e5' }];
+
+    if (window.OrgManager && typeof window.OrgManager.fetchOrganizationsFromCloud === 'function') {
+      try {
+        orgs = await window.OrgManager.fetchOrganizationsFromCloud();
+      } catch (e) {}
+    }
+
+    const accessible = (window.OrgManager && typeof window.OrgManager.getUserAccessibleOrgs === 'function')
+      ? window.OrgManager.getUserAccessibleOrgs(user, orgs)
+      : orgs.slice(0, 1);
+
+    if (accessible.length > 1) {
+      _pendingOrgSelectSession = { user, options, orgs: accessible };
+      switchAuthPanel('ORG_SELECT', { user, orgs: accessible });
+      return;
+    }
+
+    const singleOrgId = (accessible[0] && accessible[0].id) ? accessible[0].id : 'org_comsan';
+    finalizeLoginRedirect(user, singleOrgId, options);
   }
 
   // --- Guard: Check existing authenticated session ---
@@ -1003,6 +1125,7 @@
         year,
         major,
         position,
+        orgAccess: readSelectedOrgsFromGroup('regOrgSelectGroup'),
         authProvider: isAllowedKkuEmail(email) ? 'kku' : 'email',
         authUid
       });
@@ -1166,7 +1289,8 @@
         studentId,
         year,
         major,
-        position
+        position,
+        orgAccess: readSelectedOrgsFromGroup('kkuOnboardOrgSelectGroup')
       });
 
       if (!result || !result.ok) {
@@ -1323,12 +1447,17 @@
   window.nextMobileOnboardingSlide = nextMobileOnboardingSlide;
   window.skipMobileOnboarding = skipMobileOnboarding;
   window.dismissMobileOnboarding = dismissMobileOnboarding;
+  window.selectOrganizationAndEnter = selectOrganizationAndEnter;
 
   // --- Init on DOM Ready ---
   document.addEventListener('DOMContentLoaded', async () => {
     initTheme();
     initMobileOnboardingSwipe();
     loadCustomMobileOnboardingConfig();
+    renderRegistrationOrgSelectors();
+    if (window.OrgManager && typeof window.OrgManager.fetchOrganizationsFromCloud === 'function') {
+      window.OrgManager.fetchOrganizationsFromCloud().then(() => renderRegistrationOrgSelectors()).catch(() => {});
+    }
     refreshIcons();
 
     try {

@@ -789,6 +789,7 @@ function renderAll() {
         }
       }
     }
+    if (typeof window.renderActiveOrgBranding === 'function') window.renderActiveOrgBranding();
 
     const historyHTML = cleanHist.length > 0
       ? cleanHist.map((h, idx) => `<div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center justify-between"><span class="font-bold"><span class="text-indigo-600 mr-1">#${idx + 1}</span> ${h.winnerLabel}</span><span class="text-[11px] text-slate-400">${h.time}</span></div>`).join('')

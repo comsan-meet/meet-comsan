@@ -1,0 +1,384 @@
+/**
+ * COMSAN Meeting System - Multi-Organization Registry & Access Controller
+ * Supports isolated meeting workspaces per organization (e.g., ชมรมคมสัน, สโมสรนักศึกษา, etc.)
+ * while preserving 100% backward compatibility with the existing Club row ('current').
+ */
+
+(function () {
+  'use strict';
+
+  const ORG_REGISTRY_ROW_ID = 'organizations_registry';
+  const ORG_CACHE_KEY = 'comsan_orgs_registry_cache';
+  const ACTIVE_ORG_KEY = 'comsan_active_org_id';
+
+  const DEFAULT_ORGANIZATIONS = [
+    {
+      id: 'org_comsan',
+      name: 'ชมรมคมสัน',
+      shortName: 'COMSAN',
+      subtitle: 'ชมรมสันทนาการ วิทยาลัยการคอมพิวเตอร์ มข.',
+      badge: 'ชมรม',
+      color: '#4f46e5',
+      stateRowId: 'current',
+      channelName: 'comsan-meeting-room',
+      isDefault: true,
+      createdAt: '2026-01-01T00:00:00.000Z'
+    },
+    {
+      id: 'org_smo',
+      name: 'สโมสรนักศึกษา',
+      shortName: 'SMO CP',
+      subtitle: 'สโมสรนักศึกษา วิทยาลัยการคอมพิวเตอร์ มข.',
+      badge: 'สโมสร',
+      color: '#0ea5e9',
+      stateRowId: 'org_state_org_smo',
+      channelName: 'comsan-meeting-room-org_smo',
+      isDefault: false,
+      createdAt: '2026-12-15T00:00:00.000Z'
+    }
+  ];
+
+  function cloneDefaults() {
+    return DEFAULT_ORGANIZATIONS.map(o => ({ ...o }));
+  }
+
+  function slugifyOrgId(name) {
+    const clean = String(name || '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '')
+      .slice(0, 20);
+    const suffix = Date.now().toString(36).slice(-4);
+    return `org_${clean || 'unit'}_${suffix}`;
+  }
+
+  function normalizeOrg(raw) {
+    if (!raw || typeof raw !== 'object' || !raw.id) return null;
+    const id = String(raw.id).trim();
+    const isComsan = id === 'org_comsan';
+    return {
+      id,
+      name: String(raw.name || (isComsan ? 'ชมรมคมสัน' : id)).trim(),
+      shortName: String(raw.shortName || (isComsan ? 'COMSAN' : id.toUpperCase().slice(0, 8))).trim(),
+      subtitle: String(raw.subtitle || '').trim(),
+      badge: String(raw.badge || (isComsan ? 'ชมรม' : 'องค์กร')).trim(),
+      color: String(raw.color || (isComsan ? '#4f46e5' : '#0ea5e9')).trim(),
+      stateRowId: isComsan ? 'current' : (String(raw.stateRowId || '').trim() || `org_state_${id}`),
+      channelName: isComsan ? 'comsan-meeting-room' : (String(raw.channelName || '').trim() || `comsan-meeting-room-${id}`),
+      isDefault: isComsan || Boolean(raw.isDefault),
+      createdAt: raw.createdAt || new Date().toISOString()
+    };
+  }
+
+  function normalizeOrgList(list) {
+    const map = new Map();
+    // Always guarantee org_comsan exists first so existing club data is never orphaned
+    map.set('org_comsan', { ...DEFAULT_ORGANIZATIONS[0] });
+
+    if (Array.isArray(list) && list.length > 0) {
+      list.forEach(item => {
+        const norm = normalizeOrg(item);
+        if (!norm) return;
+        if (norm.id === 'org_comsan') {
+          map.set('org_comsan', {
+            ...DEFAULT_ORGANIZATIONS[0],
+            ...norm,
+            stateRowId: 'current',
+            channelName: 'comsan-meeting-room',
+            isDefault: true
+          });
+        } else {
+          map.set(norm.id, norm);
+        }
+      });
+    } else {
+      DEFAULT_ORGANIZATIONS.forEach(o => map.set(o.id, { ...o }));
+    }
+    return Array.from(map.values());
+  }
+
+  function getCachedOrganizations() {
+    try {
+      const raw = localStorage.getItem(ORG_CACHE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return normalizeOrgList(parsed);
+        }
+      }
+    } catch (e) {}
+    return cloneDefaults();
+  }
+
+  function setCachedOrganizations(orgs) {
+    const normalized = normalizeOrgList(orgs);
+    try {
+      localStorage.setItem(ORG_CACHE_KEY, JSON.stringify(normalized));
+    } catch (e) {}
+    window._comsanOrganizations = normalized;
+    return normalized;
+  }
+
+  function getOrganizations() {
+    if (Array.isArray(window._comsanOrganizations) && window._comsanOrganizations.length > 0) {
+      return window._comsanOrganizations;
+    }
+    const cached = getCachedOrganizations();
+    window._comsanOrganizations = cached;
+    return cached;
+  }
+
+  function getOrgById(orgId) {
+    const list = getOrganizations();
+    const found = list.find(o => o.id === orgId);
+    return found || list[0];
+  }
+
+  function getActiveOrgId() {
+    try {
+      const saved = localStorage.getItem(ACTIVE_ORG_KEY);
+      if (saved) {
+        const list = getOrganizations();
+        if (list.some(o => o.id === saved)) return saved;
+      }
+    } catch (e) {}
+    return 'org_comsan';
+  }
+
+  function getActiveOrg() {
+    return getOrgById(getActiveOrgId());
+  }
+
+  function setActiveOrgId(orgId) {
+    const org = getOrgById(orgId);
+    const id = org ? org.id : 'org_comsan';
+    try {
+      localStorage.setItem(ACTIVE_ORG_KEY, id);
+    } catch (e) {}
+    return org;
+  }
+
+  function getActiveStateRowId() {
+    const org = getActiveOrg();
+    return org && org.stateRowId ? org.stateRowId : 'current';
+  }
+
+  function getActiveChannelName() {
+    const org = getActiveOrg();
+    return org && org.channelName ? org.channelName : 'comsan-meeting-room';
+  }
+
+  function getActiveLocalStorageKey() {
+    const id = getActiveOrgId();
+    return id === 'org_comsan' ? 'COMSAN_HYBRID_STATE_V5' : `COMSAN_ORG_STATE_${id}_V5`;
+  }
+
+  function getActiveBroadcastChannelName() {
+    const id = getActiveOrgId();
+    return id === 'org_comsan' ? 'comsan_meeting_sync_v5' : `comsan_meeting_sync_${id}_v5`;
+  }
+
+  function getUserOrgIds(user) {
+    const allOrgs = getOrganizations();
+    const validIds = new Set(allOrgs.map(o => o.id));
+    if (!user) return ['org_comsan'];
+    if (user.isAdmin) {
+      return allOrgs.map(o => o.id);
+    }
+    if (Array.isArray(user.orgAccess) && user.orgAccess.length > 0) {
+      const filtered = user.orgAccess.map(String).filter(id => validIds.has(id));
+      if (filtered.length > 0) return Array.from(new Set(filtered));
+    }
+    // Backward compatibility: legacy accounts without orgAccess belong to org_comsan
+    return ['org_comsan'];
+  }
+
+  function userHasOrgAccess(user, orgId) {
+    if (!user) return orgId === 'org_comsan';
+    if (user.isAdmin) return true;
+    const ids = getUserOrgIds(user);
+    return ids.includes(orgId);
+  }
+
+  function getUserAccessibleOrgs(user, orgList) {
+    const all = Array.isArray(orgList) && orgList.length > 0 ? normalizeOrgList(orgList) : getOrganizations();
+    if (!user) return [all[0]];
+    if (user.isAdmin) return all;
+    const allowedSet = new Set(
+      (Array.isArray(user.orgAccess) && user.orgAccess.length > 0)
+        ? user.orgAccess.map(String)
+        : ['org_comsan']
+    );
+    const matched = all.filter(o => allowedSet.has(o.id));
+    return matched.length > 0 ? matched : [all[0]];
+  }
+
+  async function fetchOrganizationsFromCloud() {
+    const cfg = window.COMSAN_SUPABASE_CONFIG;
+    if (!cfg || !cfg.url || !cfg.anonKey) return getOrganizations();
+    try {
+      const table = cfg.tableName || 'comsan_meeting_state';
+      const url = `${cfg.url}/rest/v1/${table}?id=eq.${ORG_REGISTRY_ROW_ID}&select=state,updated_at`;
+      const res = await fetch(url, {
+        method: 'GET',
+        headers: {
+          apikey: cfg.anonKey,
+          Authorization: `Bearer ${cfg.anonKey}`
+        }
+      });
+      if (!res.ok) return getOrganizations();
+      const rows = await res.json();
+      if (Array.isArray(rows) && rows[0] && rows[0].state && Array.isArray(rows[0].state.organizations)) {
+        return setCachedOrganizations(rows[0].state.organizations);
+      }
+      // First-time bootstrap: seed defaults to cloud if row doesn't exist yet
+      const defaults = cloneDefaults();
+      setCachedOrganizations(defaults);
+      return defaults;
+    } catch (e) {
+      console.warn('fetchOrganizationsFromCloud warning:', e);
+      return getOrganizations();
+    }
+  }
+
+  async function saveOrganizationsToCloud(orgsList) {
+    const normalized = setCachedOrganizations(orgsList);
+    const cfg = window.COMSAN_SUPABASE_CONFIG;
+    if (!cfg || !cfg.url || !cfg.anonKey) {
+      return { ok: false, message: 'ไม่พบการตั้งค่า Supabase' };
+    }
+    try {
+      const table = cfg.tableName || 'comsan_meeting_state';
+      const payload = {
+        id: ORG_REGISTRY_ROW_ID,
+        state: {
+          organizations: normalized,
+          updatedAt: Date.now()
+        },
+        updated_at: new Date().toISOString()
+      };
+      const res = await fetch(`${cfg.url}/rest/v1/${table}`, {
+        method: 'POST',
+        headers: {
+          apikey: cfg.anonKey,
+          Authorization: `Bearer ${cfg.anonKey}`,
+          'Content-Type': 'application/json',
+          Prefer: 'resolution=merge-duplicates'
+        },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) {
+        const errText = await res.text().catch(() => '');
+        return { ok: false, message: `บันทึกองค์กรไม่สำเร็จ (HTTP ${res.status}) ${errText.slice(0, 80)}` };
+      }
+      return { ok: true, organizations: normalized };
+    } catch (e) {
+      return { ok: false, message: e?.message || 'เชื่อมต่อฐานข้อมูลไม่สำเร็จ' };
+    }
+  }
+
+  function buildFreshOrgState(org, memberUsers) {
+    const targetOrg = org || getActiveOrg();
+    const todayStr = new Date().toISOString().split('T')[0];
+    const cleanUsers = Array.isArray(memberUsers)
+      ? memberUsers
+          .filter(u => u && u.id && userHasOrgAccess(u, targetOrg.id))
+          .map(u => ({
+            ...u,
+            checkedIn: false,
+            checkInTime: null,
+            isLate: false,
+            isLeave: false,
+            leaveReason: '',
+            seat: null
+          }))
+      : [];
+
+    return {
+      orgId: targetOrg.id,
+      meeting: {
+        title: `การประชุม ${targetOrg.name}`,
+        date: todayStr,
+        endDate: todayStr,
+        startTime: '17:00',
+        lateCutoffTime: '17:15',
+        endTime: '19:00',
+        location: 'ห้องประชุมหลัก',
+        locationDetail: targetOrg.subtitle || targetOrg.name,
+        format: 'ONSITE',
+        onlinePlatform: 'GOOGLE_MEET',
+        onlineUrl: '',
+        onlinePasscode: '',
+        onlineDetail: '',
+        isStarted: false,
+        isEnded: false,
+        startedAt: null,
+        endedAt: null,
+        realtimeVoting: true,
+        showSeatsToUsers: true
+      },
+      users: cleanUsers,
+      pendingAccounts: [],
+      deletedUserIds: [],
+      motions: [],
+      raiseHandQueue: [],
+      files: [],
+      notes: {},
+      chats: [],
+      chatLogs: [],
+      randomizer: { lastWinner: null, history: [] },
+      activeStream: null,
+      lastMeetingSummary: null,
+      meetingHistory: [],
+      calendarEvents: [],
+      calendarCategories: [
+        { id: 'MEETING', label: 'ประชุม', color: '#4f46e5' },
+        { id: 'ACTIVITY', label: 'กิจกรรม', color: '#10b981' },
+        { id: 'DEADLINE', label: 'กำหนดส่งงาน', color: '#f43f5e' },
+        { id: 'OTHER', label: 'อื่นๆ', color: '#f59e0b' }
+      ],
+      projects: [],
+      googleDrive: { scriptUrl: '', folderId: '', folderUrl: '' },
+      systemVersion: '2.0.1',
+      versionNotes: null
+    };
+  }
+
+  function switchActiveOrganization(orgId) {
+    const org = setActiveOrgId(orgId);
+    if (!org) return;
+    if (typeof window.showToast === 'function') {
+      window.showToast(`กำลังสลับไปยัง ${org.name}...`, 'info');
+    }
+    setTimeout(() => {
+      window.location.reload();
+    }, 120);
+  }
+
+  window.OrgManager = {
+    ORG_REGISTRY_ROW_ID,
+    ORG_CACHE_KEY,
+    ACTIVE_ORG_KEY,
+    DEFAULT_ORGANIZATIONS,
+    slugifyOrgId,
+    normalizeOrg,
+    normalizeOrgList,
+    getOrganizations,
+    getOrgById,
+    getActiveOrgId,
+    getActiveOrg,
+    setActiveOrgId,
+    getActiveStateRowId,
+    getActiveChannelName,
+    getActiveLocalStorageKey,
+    getActiveBroadcastChannelName,
+    getUserOrgIds,
+    userHasOrgAccess,
+    getUserAccessibleOrgs,
+    fetchOrganizationsFromCloud,
+    saveOrganizationsToCloud,
+    setCachedOrganizations,
+    buildFreshOrgState,
+    switchActiveOrganization
+  };
+})();

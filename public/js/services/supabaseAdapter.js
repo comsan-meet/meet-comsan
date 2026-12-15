@@ -11,7 +11,15 @@
       this.supabase = null;
       this.channel = null;
       this.tableName = 'comsan_meeting_state';
-      this.channelName = 'comsan-meeting-room';
+      this.stateRowId = (window.OrgManager && typeof window.OrgManager.getActiveStateRowId === 'function')
+        ? window.OrgManager.getActiveStateRowId()
+        : 'current';
+      this.channelName = (window.OrgManager && typeof window.OrgManager.getActiveChannelName === 'function')
+        ? window.OrgManager.getActiveChannelName()
+        : 'comsan-meeting-room';
+      this.activeOrgId = (window.OrgManager && typeof window.OrgManager.getActiveOrgId === 'function')
+        ? window.OrgManager.getActiveOrgId()
+        : 'org_comsan';
       this.saveDebounceTimer = null;
       this.pendingStateToSave = null;
       this.attendanceTimer = null;
@@ -219,7 +227,7 @@
           const { error } = await this.supabase
             .from(this.tableName)
             .upsert({
-              id: 'current',
+              id: this.stateRowId || 'current',
               state: stateToSave,
               updated_at: newUpdatedAt
             });
@@ -326,10 +334,11 @@
       try {
         await this.syncAccountsRegistry(false);
 
+        const targetRowId = this.stateRowId || 'current';
         const { data, error } = await this.supabase
           .from(this.tableName)
           .select('updated_at')
-          .eq('id', 'current')
+          .eq('id', targetRowId)
           .maybeSingle();
 
         if (!error && data && data.updated_at) {
@@ -338,7 +347,7 @@
             const { data: full, error: fullErr } = await this.supabase
               .from(this.tableName)
               .select('state, updated_at')
-              .eq('id', 'current')
+              .eq('id', targetRowId)
               .maybeSingle();
 
             if (!fullErr && full && full.state) {
@@ -386,10 +395,19 @@
     async syncInitialState() {
       if (!this.supabase) return;
       try {
+        // Refresh organizations registry first so activeOrg metadata is up to date
+        if (window.OrgManager && typeof window.OrgManager.fetchOrganizationsFromCloud === 'function') {
+          await window.OrgManager.fetchOrganizationsFromCloud();
+          this.activeOrgId = window.OrgManager.getActiveOrgId();
+          this.stateRowId = window.OrgManager.getActiveStateRowId();
+          this.channelName = window.OrgManager.getActiveChannelName();
+        }
+        const targetRowId = this.stateRowId || 'current';
+
         const { data, error } = await this.supabase
           .from(this.tableName)
           .select('state, updated_at')
-          .eq('id', 'current')
+          .eq('id', targetRowId)
           .maybeSingle();
 
         if (error) {
@@ -414,11 +432,11 @@
           const incomingUsers = Array.isArray(data.state.users) ? data.state.users : [];
           data.state.users = userMerger ? userMerger(localUsers, incomingUsers, data.state.meeting, data.state.deletedUserIds) : incomingUsers;
 
-              // Preserve meeting history safely
-              const histMerger = typeof window.mergeMeetingHistorySafely === 'function' ? window.mergeMeetingHistorySafely : null;
-              const localHist = (window.appState && Array.isArray(window.appState.meetingHistory)) ? window.appState.meetingHistory : [];
-              const incomingHist = Array.isArray(data.state.meetingHistory) ? data.state.meetingHistory : [];
-              data.state.meetingHistory = histMerger ? histMerger(localHist, incomingHist) : incomingHist;
+          // Preserve meeting history safely
+          const histMerger = typeof window.mergeMeetingHistorySafely === 'function' ? window.mergeMeetingHistorySafely : null;
+          const localHist = (window.appState && Array.isArray(window.appState.meetingHistory)) ? window.appState.meetingHistory : [];
+          const incomingHist = Array.isArray(data.state.meetingHistory) ? data.state.meetingHistory : [];
+          data.state.meetingHistory = histMerger ? histMerger(localHist, incomingHist) : incomingHist;
 
           if (typeof window.normalizeState === 'function') {
             window.appState = window.normalizeState(data.state);
@@ -430,14 +448,22 @@
           await this.syncAccountsRegistry(true);
           if (typeof window.renderAll === 'function') window.renderAll();
         } else {
-          // If no state exists in database yet, seed with current local state
-          const stateToSeed = window.appState || {};
+          // Brand-new organization row: seed cleanly with isolated empty org state
+          let stateToSeed = window.appState || {};
+          if (targetRowId !== 'current' && window.OrgManager) {
+            stateToSeed = window.OrgManager.buildFreshOrgState(window.OrgManager.getActiveOrg(), []);
+            window.appState = typeof window.normalizeState === 'function' ? window.normalizeState(stateToSeed) : stateToSeed;
+          }
           this.lastSyncTimestamp = Date.now();
           await this.supabase.from(this.tableName).upsert({
-            id: 'current',
-            state: stateToSeed,
+            id: targetRowId,
+            state: window.appState || stateToSeed,
             updated_at: new Date().toISOString()
           });
+          await this.syncAccountsRegistry(true);
+          if (typeof window.saveLocalState === 'function') window.saveLocalState();
+          this.triggerLocal('state:update', window.appState);
+          if (typeof window.renderAll === 'function') window.renderAll();
         }
       } catch (err) {
         console.error('Sync initial state failed:', err);
@@ -446,7 +472,11 @@
 
     applyAccountsRegistryToState(reg) {
       if (!reg || typeof reg !== 'object' || !window.appState) return false;
+      window._globalAccountsRegistry = reg;
       const state = window.appState;
+      const activeOrgId = this.activeOrgId || (window.OrgManager ? window.OrgManager.getActiveOrgId() : 'org_comsan');
+      const isComsanOrg = activeOrgId === 'org_comsan';
+
       const deletedSet = new Set([
         ...(Array.isArray(state.deletedUserIds) ? state.deletedUserIds : []),
         ...(Array.isArray(reg.deletedAccountIds) ? reg.deletedAccountIds : [])
@@ -456,20 +486,76 @@
       (Array.isArray(state.users) ? state.users : []).forEach(u => {
         if (u && u.id && !deletedSet.has(String(u.id))) userMap.set(String(u.id), { ...u });
       });
+
+      const hasAccessToActiveOrg = (acc) => {
+        if (window.OrgManager && typeof window.OrgManager.userHasOrgAccess === 'function') {
+          return window.OrgManager.userHasOrgAccess(acc, activeOrgId);
+        }
+        return isComsanOrg;
+      };
+
+      const profileFields = (acc) => ({
+        id: acc.id,
+        email: acc.email || '',
+        authProvider: acc.authProvider || 'legacy',
+        authUid: acc.authUid || '',
+        avatarUrl: acc.avatarUrl || '',
+        firstName: acc.firstName || '',
+        lastName: acc.lastName || '',
+        nickname: acc.nickname || acc.firstName || '',
+        studentId: acc.studentId || '',
+        year: acc.year || '',
+        major: acc.major || '',
+        position: acc.position || 'สมาชิกชมรม',
+        password: acc.password || '',
+        accountStatus: acc.accountStatus || 'APPROVED',
+        isAdmin: Boolean(acc.isAdmin),
+        orgAccess: Array.isArray(acc.orgAccess) && acc.orgAccess.length > 0 ? [...acc.orgAccess] : ['org_comsan'],
+        createdAt: acc.createdAt,
+        approvedAt: acc.approvedAt,
+        accountUpdatedAt: Number(acc.accountUpdatedAt || 0)
+      });
+
       (Array.isArray(reg.approvedAccounts) ? reg.approvedAccounts : []).forEach(acc => {
         if (!acc || !acc.id || deletedSet.has(String(acc.id))) return;
+        const allowedHere = hasAccessToActiveOrg(acc);
         const existing = userMap.get(String(acc.id));
-        if (!existing || Number(acc.accountUpdatedAt || 0) >= Number(existing.accountUpdatedAt || 0)) {
-          userMap.set(String(acc.id), { ...(existing || {}), ...acc });
+        if (allowedHere) {
+          if (!existing) {
+            userMap.set(String(acc.id), {
+              ...profileFields(acc),
+              checkedIn: false,
+              checkInTimeStr: '-',
+              checkInTimestamp: null,
+              isLate: false,
+              isLeave: false,
+              leaveReason: '',
+              attendedMinutes: 0,
+              raiseHandCount: 0,
+              note: '',
+              noteSubmitted: false,
+              filePermission: 'NONE',
+              streamPermission: 'NONE'
+            });
+          } else if (Number(acc.accountUpdatedAt || 0) >= Number(existing.accountUpdatedAt || 0)) {
+            // Preserve this org's local attendance/meeting state while updating global account profile/access
+            userMap.set(String(acc.id), { ...existing, ...profileFields(acc) });
+          }
+        } else if (!isComsanOrg && existing) {
+          // Remove user from non-default org roster if their access to this org was revoked
+          userMap.delete(String(acc.id));
         }
       });
 
       const mergedUsers = Array.from(userMap.values());
-      const approvedEmails = new Set(mergedUsers.map(u => String(u.email || '').trim().toLowerCase()).filter(Boolean));
+      const allApprovedEmails = new Set([
+        ...mergedUsers.map(u => String(u.email || '').trim().toLowerCase()),
+        ...(Array.isArray(reg.approvedAccounts) ? reg.approvedAccounts.map(u => String(u?.email || '').trim().toLowerCase()) : [])
+      ].filter(Boolean));
       const pendingList = (Array.isArray(reg.pendingAccounts) ? reg.pendingAccounts : []).filter(p => {
         if (!p || !p.id || deletedSet.has(String(p.id))) return false;
         const em = String(p.email || '').trim().toLowerCase();
-        if (em && approvedEmails.has(em)) return false;
+        if (em && allApprovedEmails.has(em)) return false;
         return true;
       });
 
@@ -502,11 +588,38 @@
     async saveAccountsRegistryFromState(state) {
       if (!this.supabase || !state) return;
       try {
-        const deletedSet = new Set((Array.isArray(state.deletedUserIds) ? state.deletedUserIds : []).map(String));
-        const approvedAccounts = (Array.isArray(state.users) ? state.users : []).filter(u =>
-          u && u.id && !deletedSet.has(String(u.id)) &&
-          (u.email || u.authUid || u.isAdmin || u.accountStatus === 'SUSPENDED' || Number(u.accountUpdatedAt || 0) > 0)
-        );
+        // Merge with existing cloud registry so saving from a secondary org never drops accounts from other orgs
+        const { data: existingRow } = await this.supabase
+          .from(this.tableName)
+          .select('state')
+          .eq('id', 'accounts_registry')
+          .maybeSingle();
+        const existingReg = (existingRow && existingRow.state && typeof existingRow.state === 'object') ? existingRow.state : {};
+
+        const deletedSet = new Set([
+          ...(Array.isArray(existingReg.deletedAccountIds) ? existingReg.deletedAccountIds : []),
+          ...(Array.isArray(state.deletedUserIds) ? state.deletedUserIds : [])
+        ].map(String));
+
+        const accMap = new Map();
+        (Array.isArray(existingReg.approvedAccounts) ? existingReg.approvedAccounts : []).forEach(u => {
+          if (u && u.id && !deletedSet.has(String(u.id))) accMap.set(String(u.id), { ...u });
+        });
+        (Array.isArray(state.users) ? state.users : []).forEach(u => {
+          if (!u || !u.id || deletedSet.has(String(u.id))) return;
+          const isManaged = Boolean(
+            u.email || u.authUid || u.isAdmin || u.accountStatus === 'SUSPENDED' ||
+            (Array.isArray(u.orgAccess) && u.orgAccess.length > 0) ||
+            Number(u.accountUpdatedAt || 0) > 0
+          );
+          if (!isManaged) return;
+          const prev = accMap.get(String(u.id));
+          if (!prev || Number(u.accountUpdatedAt || 0) >= Number(prev.accountUpdatedAt || 0)) {
+            accMap.set(String(u.id), { ...(prev || {}), ...u });
+          }
+        });
+
+        const approvedAccounts = Array.from(accMap.values());
         const approvedEmails = new Set(approvedAccounts.map(u => String(u.email || '').trim().toLowerCase()).filter(Boolean));
         const pendingAccounts = (Array.isArray(state.pendingAccounts) ? state.pendingAccounts : []).filter(p => {
           if (!p || !p.id || deletedSet.has(String(p.id))) return false;
@@ -528,6 +641,7 @@
         });
         if (!error) {
           this.lastAccountsRegistryUpdatedAt = updatedAt;
+          window._globalAccountsRegistry = regState;
           this.broadcastEvent('accounts:update', regState);
         }
       } catch (e) {
@@ -1184,12 +1298,15 @@
         }
       }
 
-      // Method 3: Fallback check main state row 'current'
+      // Method 3: Fallback check active org main state row
       if (sb) {
+        const activeRowId = (window.OrgManager && typeof window.OrgManager.getActiveStateRowId === 'function')
+          ? window.OrgManager.getActiveStateRowId()
+          : 'current';
         const { data: mainData } = await sb
           .from('comsan_meeting_state')
           .select('state')
-          .eq('id', 'current')
+          .eq('id', activeRowId)
           .maybeSingle();
 
         if (mainData && mainData.state && Array.isArray(mainData.state.files)) {

@@ -425,6 +425,7 @@
             year,
             major,
             position,
+            orgAccess: (Array.isArray(data.orgAccess) && data.orgAccess.length > 0) ? Array.from(new Set(data.orgAccess.map(String))) : ['org_comsan'],
             avatarUrl: avatarUrl || existingP.avatarUrl || '',
             accountStatus: 'PENDING',
             rejectReason: '',
@@ -450,6 +451,7 @@
           year,
           major,
           position,
+          orgAccess: (Array.isArray(data.orgAccess) && data.orgAccess.length > 0) ? Array.from(new Set(data.orgAccess.map(String))) : ['org_comsan'],
           avatarUrl,
           accountStatus: 'PENDING',
           rejectReason: '',
@@ -462,7 +464,7 @@
       }
 
       case 'admin:approveAccount': {
-        const { requestId, position, isAdmin } = payload || {};
+        const { requestId, position, isAdmin, orgAccess } = payload || {};
         state.pendingAccounts = Array.isArray(state.pendingAccounts) ? state.pendingAccounts : [];
         state.users = Array.isArray(state.users) ? state.users : [];
         state.deletedUserIds = Array.isArray(state.deletedUserIds) ? state.deletedUserIds : [];
@@ -503,6 +505,9 @@
           password: req.password || req.studentId || '',
           accountStatus: 'APPROVED',
           isAdmin: Boolean(isAdmin),
+          orgAccess: (Array.isArray(orgAccess) && orgAccess.length > 0)
+            ? Array.from(new Set(orgAccess.map(String)))
+            : ((Array.isArray(req.orgAccess) && req.orgAccess.length > 0) ? Array.from(new Set(req.orgAccess.map(String))) : ['org_comsan']),
           createdAt: req.requestedAt || nowISO,
           approvedAt: nowISO,
           accountUpdatedAt: Date.now(),
@@ -599,6 +604,9 @@
         if (data.position !== undefined) user.position = String(data.position).trim() || 'สมาชิกชมรม';
         if (data.accountStatus !== undefined) user.accountStatus = data.accountStatus;
         if (data.isAdmin !== undefined) user.isAdmin = Boolean(data.isAdmin);
+        if (Array.isArray(data.orgAccess) && data.orgAccess.length > 0) {
+          user.orgAccess = Array.from(new Set(data.orgAccess.map(String)));
+        }
         if (data.password && String(data.password).trim()) user.password = String(data.password).trim();
         user.accountUpdatedAt = Date.now();
         result = { ok: true, user };
