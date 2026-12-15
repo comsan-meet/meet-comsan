@@ -1,8 +1,7 @@
 /**
- * COMSAN Meeting System - Interactive 3D Tilt Virtual Member ID Card
- * Two-tone frosted glass & matte obsidian design with overlapping portrait photo,
- * spring-damped 3D tilt (mouse, touch drag, and mobile gyroscope), holographic glare,
- * and 180-degree 3D flip to personal Check-in QR Code.
+ * COMSAN Meeting System - Interactive 3D Tilt Virtual Member ID Card (60-120fps GPU Optimized)
+ * Pure GPU compositor transforms (zero per-frame paint/backdrop-filter repaints during tilt/flip).
+ * Two-tone frosted metallic & matte obsidian design with overlapping portrait photo and 180-deg QR flip.
  */
 
 (function () {
@@ -14,37 +13,34 @@
   let _rafId = null;
   let _isDraggingTilt = false;
 
+  // Cached DOM refs while modal is open (avoids getElementById inside RAF)
+  let _elWrapper = null;
+  let _elFrontGlare = null;
+  let _elBackGlare = null;
+
   // Spring-damped tilt state
   const _tilt = {
     curX: 0,
     curY: 0,
     targetX: 0,
     targetY: 0,
-    glareX: 50,
-    glareY: 35,
-    targetGlareX: 50,
-    targetGlareY: 35,
+    glareX: 0,       // percentage offset [-28 .. +28]
+    glareY: 0,       // percentage offset [-28 .. +28]
+    targetGlareX: 0,
+    targetGlareY: 0,
     glareOpacity: 0,
     targetGlareOpacity: 0
   };
 
-  function escHtml(str) {
-    return String(str || '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-  }
-
   function injectStylesOnce() {
-    if (document.getElementById('comsanVirtualIdCardStyles')) return;
+    const prev = document.getElementById('comsanVirtualIdCardStyles');
+    if (prev) prev.remove();
     const style = document.createElement('style');
     style.id = 'comsanVirtualIdCardStyles';
     style.textContent = `
       .vid-scene {
-        perspective: 1150px;
-        -webkit-perspective: 1150px;
+        perspective: 1100px;
+        -webkit-perspective: 1100px;
       }
       .vid-tilt-wrapper {
         transform-style: preserve-3d;
@@ -58,7 +54,8 @@
         aspect-ratio: 1.586 / 1;
         transform-style: preserve-3d;
         -webkit-transform-style: preserve-3d;
-        transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+        will-change: transform;
+        transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
       }
       .vid-flipper.is-flipped {
         transform: rotateY(180deg);
@@ -70,66 +67,49 @@
         overflow: hidden;
         backface-visibility: hidden;
         -webkit-backface-visibility: hidden;
+        transform: translateZ(0);
         box-shadow:
-          0 28px 65px -16px rgba(0, 0, 0, 0.65),
+          0 24px 54px -14px rgba(0, 0, 0, 0.62),
           0 0 0 1px rgba(255, 255, 255, 0.22),
           inset 0 1px 0 rgba(255, 255, 255, 0.38);
       }
       .vid-face-back {
-        transform: rotateY(180deg);
+        transform: rotateY(180deg) translateZ(0);
       }
 
-      /* Upper Half: Untitled-inspired Frosted Metallic Glass over Ambient Glow Orb */
-      .vid-top-backdrop {
+      /* Upper Half: Pre-composited Frosted Metallic Glass (zero live backdrop-filter cost!) */
+      .vid-top-surface {
         position: absolute;
-        inset: 0 0 51% 0;
-        background: linear-gradient(128deg, #4b505c 0%, #6d7482 36%, #9ba2b0 56%, #d9dde5 78%, #eceff5 100%);
-        overflow: hidden;
+        inset: 0 0 49% 0;
+        background:
+          radial-gradient(ellipse 36% 72% at 49% 94%, rgba(239, 68, 68, 0.44) 0%, rgba(245, 158, 11, 0.34) 36%, rgba(99, 102, 241, 0.14) 62%, transparent 80%),
+          radial-gradient(ellipse 42% 85% at 88% 12%, rgba(255, 255, 255, 0.62) 0%, rgba(226, 232, 240, 0.22) 55%, transparent 80%),
+          linear-gradient(108deg, #5c626e 0%, #7d8492 34%, #9aa1ae 49%, #d5d9e2 63%, #e5e8ef 82%, #d2d7e0 100%);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.24);
       }
-      .vid-top-orb-1 {
+      /* Subtle frosted vertical light diffusion seam matching Untitled reference */
+      .vid-top-surface::after {
+        content: '';
         position: absolute;
-        width: 58%;
-        height: 150%;
-        left: 28%;
-        top: 12%;
-        border-radius: 9999px;
-        background: radial-gradient(circle at 48% 58%, rgba(244, 63, 94, 0.78) 0%, rgba(245, 158, 11, 0.68) 32%, rgba(99, 102, 241, 0.42) 60%, transparent 78%);
-        filter: blur(22px);
-        transform: translateZ(0);
-      }
-      .vid-top-orb-2 {
-        position: absolute;
-        width: 46%;
-        height: 120%;
-        right: -8%;
-        top: -30%;
-        border-radius: 9999px;
-        background: radial-gradient(circle, rgba(255, 255, 255, 0.85) 0%, rgba(199, 210, 254, 0.4) 55%, transparent 78%);
-        filter: blur(18px);
-      }
-      .vid-top-frosted {
-        position: absolute;
-        inset: 0 0 51% 0;
+        inset: 0;
         background: linear-gradient(
-          115deg,
-          rgba(78, 84, 96, 0.36) 0%,
-          rgba(130, 138, 152, 0.26) 46%,
-          rgba(241, 244, 249, 0.62) 62%,
-          rgba(226, 232, 240, 0.56) 100%
+          90deg,
+          rgba(255, 255, 255, 0.04) 0%,
+          rgba(255, 255, 255, 0.00) 48%,
+          rgba(255, 255, 255, 0.32) 60%,
+          rgba(255, 255, 255, 0.14) 100%
         );
-        backdrop-filter: blur(22px) saturate(135%);
-        -webkit-backdrop-filter: blur(22px) saturate(135%);
-        border-bottom: 1px solid rgba(255, 255, 255, 0.22);
+        pointer-events: none;
       }
 
       /* Lower Half: Rich Matte Obsidian Finish */
       .vid-bottom-matte {
         position: absolute;
-        inset: 49% 0 0 0;
-        background: linear-gradient(180deg, #2c2e34 0%, #1d1f24 100%);
+        inset: 51% 0 0 0;
+        background: linear-gradient(180deg, #2d2f36 0%, #1d1f25 100%);
       }
 
-      /* Overlapping Portrait Photo Box (Straddling the Horizontal Split Line) */
+      /* Overlapping Portrait Photo Box (Straddling Left Horizontal Split Line) */
       .vid-photo-frame {
         position: absolute;
         left: 6.2%;
@@ -141,36 +121,24 @@
         background: linear-gradient(145deg, #334155 0%, #1e293b 100%);
         border: 2px solid rgba(255, 255, 255, 0.58);
         box-shadow:
-          0 12px 26px -6px rgba(0, 0, 0, 0.55),
-          0 0 0 1px rgba(15, 23, 42, 0.35);
+          0 10px 22px -6px rgba(0, 0, 0, 0.52),
+          0 0 0 1px rgba(15, 23, 42, 0.32);
         z-index: 12;
       }
 
-      /* Moving Holographic Glare & Edge Sheen */
-      .vid-glare {
+      /* GPU-only Moving Specular Glare (translated via transform3d, zero paint!) */
+      .vid-glare-layer {
         position: absolute;
-        inset: 0;
+        width: 170%;
+        height: 170%;
+        top: -35%;
+        left: -35%;
         pointer-events: none;
         z-index: 25;
-        mix-blend-mode: overlay;
-        transition: opacity 0.25s ease;
-      }
-      .vid-holo-foil {
-        position: absolute;
-        inset: 0;
-        pointer-events: none;
-        z-index: 24;
-        opacity: 0.22;
-        mix-blend-mode: color-dodge;
-        background: linear-gradient(
-          115deg,
-          transparent 18%,
-          rgba(129, 140, 248, 0.45) 38%,
-          rgba(56, 189, 248, 0.45) 48%,
-          rgba(251, 191, 36, 0.38) 58%,
-          transparent 76%
-        );
-        background-size: 220% 220%;
+        will-change: transform, opacity;
+        opacity: 0;
+        background:
+          radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.36) 0%, rgba(199, 210, 254, 0.16) 24%, rgba(255, 255, 255, 0.04) 44%, transparent 62%);
       }
 
       /* Field Underline matching User's Wireframe */
@@ -216,13 +184,14 @@
 
     modal = document.createElement('div');
     modal.id = 'virtualIdCardModal';
-    modal.className = 'fixed inset-0 z-[95] hidden items-center justify-center bg-slate-950/80 backdrop-blur-md p-4 select-none';
+    // Solid translucent dark scrim (no full-screen backdrop-blur so 3D card stays locked at 60-120fps)
+    modal.className = 'fixed inset-0 z-[95] hidden items-center justify-center bg-slate-950/88 p-4 select-none';
     modal.onclick = (e) => {
       if (e.target === modal) closeVirtualIdCardModal();
     };
 
     modal.innerHTML = `
-      <div class="w-full max-w-[460px] flex flex-col items-center gap-5 animate-in fade-in zoom-in-95 duration-200">
+      <div class="w-full max-w-[460px] flex flex-col items-center gap-5">
         <!-- Top Modal Header Bar -->
         <div class="w-full flex items-center justify-between text-white px-1">
           <div class="flex items-center gap-2">
@@ -246,33 +215,27 @@
             <div id="vidFlipper" class="vid-flipper">
 
               <!-- ======================================================= -->
-              <!-- FRONT FACE (Exact Wireframe + Frosted Glass Bank Style) -->
+              <!-- FRONT FACE (Wireframe Layout + Frosted Glass Bank Style)-->
               <!-- ======================================================= -->
               <div class="vid-face vid-face-front">
-                <!-- Background Layers -->
-                <div class="vid-top-backdrop">
-                  <div class="vid-top-orb-1"></div>
-                  <div class="vid-top-orb-2"></div>
-                </div>
-                <div class="vid-top-frosted"></div>
+                <div class="vid-top-surface"></div>
                 <div class="vid-bottom-matte"></div>
 
-                <!-- Dynamic Specular Glare & Holographic Foil -->
-                <div id="vidFrontHolo" class="vid-holo-foil"></div>
-                <div id="vidFrontGlare" class="vid-glare"></div>
+                <!-- Pure GPU-translated Specular Glare -->
+                <div id="vidFrontGlare" class="vid-glare-layer"></div>
 
-                <!-- Upper Half Header Branding (Top-Left/Middle + Contactless Top-Right) -->
+                <!-- Upper Half Header Branding -->
                 <div class="relative z-10 flex items-start justify-between px-[6.2%] pt-[5.2%]">
                   <div class="flex items-center gap-2">
-                    <span class="font-poppins font-extrabold text-[17px] sm:text-[19px] tracking-tight text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.28)]">
+                    <span class="font-poppins font-extrabold text-[17px] sm:text-[19px] tracking-tight text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.28)]">
                       COMSAN.
                     </span>
-                    <span class="hidden xs:inline-block px-1.5 py-0.5 rounded-md bg-black/20 border border-white/25 text-[8px] sm:text-[9px] font-poppins font-semibold tracking-widest text-white/95 uppercase backdrop-blur-xs">
+                    <span class="px-1.5 py-0.5 rounded-md bg-black/25 border border-white/25 text-[8px] sm:text-[9px] font-poppins font-semibold tracking-widest text-white/95 uppercase">
                       MEMBER ID
                     </span>
                   </div>
-                  <!-- Contactless NFC Wave Icon (Exact Untitled Card Style) -->
-                  <div class="flex items-center gap-2 text-white/95 drop-shadow-[0_1px_4px_rgba(0,0,0,0.2)]">
+                  <!-- Contactless NFC Wave Icon -->
+                  <div class="flex items-center text-white/95 drop-shadow-[0_1px_3px_rgba(0,0,0,0.18)]">
                     <svg viewBox="0 0 24 24" class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round">
                       <path d="M8.5 9.2a4.2 4.2 0 0 1 0 5.6" />
                       <path d="M11.6 6.8a7.4 7.4 0 0 1 0 10.4" />
@@ -281,9 +244,9 @@
                   </div>
                 </div>
 
-                <!-- Subtle Club Tagline sitting right above the horizontal split on the right side -->
+                <!-- Club Badge sitting above split line on the right -->
                 <div class="absolute right-[6.2%] top-[36.5%] z-10 text-right pointer-events-none">
-                  <span id="vidVerifiedTag" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/22 border border-white/25 text-[8.5px] sm:text-[9.5px] font-semibold text-white/95 backdrop-blur-sm">
+                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/28 border border-white/25 text-[8.5px] sm:text-[9.5px] font-semibold text-white/95">
                     <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
                     <span>KKU · COMPUTING</span>
                   </span>
@@ -347,14 +310,13 @@
               <!-- BACK FACE (Personal Check-in QR Code & Club Emblem)     -->
               <!-- ======================================================= -->
               <div class="vid-face vid-face-back bg-[#1a1c22]">
-                <!-- Subtle Metallic Magnetic Stripe across top -->
                 <div class="absolute inset-x-0 top-[11%] h-[16%] bg-gradient-to-r from-[#0e1015] via-[#262a35] to-[#0e1015] border-y border-white/10"></div>
-                <div id="vidBackGlare" class="vid-glare"></div>
+                <div id="vidBackGlare" class="vid-glare-layer"></div>
 
                 <div class="relative z-10 h-full w-full px-[6%] pt-[32%] pb-[5.5%] flex items-center justify-between gap-4">
                   <!-- Left: Personal Check-in QR Code -->
                   <div class="flex flex-col items-center gap-1.5 shrink-0">
-                    <div class="p-2 rounded-2xl bg-white shadow-lg ring-2 ring-white/20">
+                    <div class="p-2 rounded-2xl bg-white shadow-md ring-2 ring-white/20">
                       <div id="vidBackQrBox" class="w-[84px] h-[84px] sm:w-[98px] sm:h-[98px] flex items-center justify-center"></div>
                     </div>
                     <span class="font-mono text-[9px] text-white/60 tracking-widest">SCAN TO CHECK-IN</span>
@@ -394,7 +356,7 @@
           </button>
 
           <button type="button" id="btnVidGyro" onclick="toggleVirtualIdGyro()"
-            class="px-4 py-2.5 rounded-full bg-white/12 hover:bg-white/20 text-white border border-white/20 font-semibold text-xs backdrop-blur-md inline-flex items-center gap-1.5 transition active:scale-95 cursor-pointer">
+            class="px-4 py-2.5 rounded-full bg-white/14 hover:bg-white/22 text-white border border-white/20 font-semibold text-xs inline-flex items-center gap-1.5 transition active:scale-95 cursor-pointer">
             <i data-lucide="smartphone" class="w-3.5 h-3.5 text-indigo-300"></i>
             <span id="btnVidGyroLabel">เอียงมือถือ 3D</span>
           </button>
@@ -407,31 +369,102 @@
     return modal;
   }
 
+  function wakeTiltLoop() {
+    if (!_isOpen || _rafId) return;
+    _rafId = requestAnimationFrame(stepTiltAnimation);
+  }
+
+  function stepTiltAnimation() {
+    if (!_isOpen) {
+      _rafId = null;
+      return;
+    }
+
+    const ease = 0.18;
+    _tilt.curX += (_tilt.targetX - _tilt.curX) * ease;
+    _tilt.curY += (_tilt.targetY - _tilt.curY) * ease;
+    _tilt.glareX += (_tilt.targetGlareX - _tilt.glareX) * ease;
+    _tilt.glareY += (_tilt.targetGlareY - _tilt.glareY) * ease;
+    _tilt.glareOpacity += (_tilt.targetGlareOpacity - _tilt.glareOpacity) * ease;
+
+    if (_elWrapper) {
+      _elWrapper.style.transform = `rotateX(${_tilt.curX.toFixed(2)}deg) rotateY(${_tilt.curY.toFixed(2)}deg)`;
+    }
+
+    // Pure GPU transform3d + opacity on pre-painted glare layer (ZERO repaints!)
+    const gx = _tilt.glareX.toFixed(2);
+    const gy = _tilt.glareY.toFixed(2);
+    const gOp = _tilt.glareOpacity.toFixed(3);
+    if (_elFrontGlare) {
+      _elFrontGlare.style.transform = `translate3d(${gx}%, ${gy}%, 0)`;
+      _elFrontGlare.style.opacity = gOp;
+    }
+    if (_elBackGlare) {
+      _elBackGlare.style.transform = `translate3d(${(-_tilt.glareX).toFixed(2)}%, ${gy}%, 0)`;
+      _elBackGlare.style.opacity = (_tilt.glareOpacity * 0.65).toFixed(3);
+    }
+
+    // Sleep RAF loop automatically once settled so idle CPU/GPU usage is 0%
+    const settled =
+      Math.abs(_tilt.targetX - _tilt.curX) < 0.03 &&
+      Math.abs(_tilt.targetY - _tilt.curY) < 0.03 &&
+      Math.abs(_tilt.targetGlareX - _tilt.glareX) < 0.05 &&
+      Math.abs(_tilt.targetGlareY - _tilt.glareY) < 0.05 &&
+      Math.abs(_tilt.targetGlareOpacity - _tilt.glareOpacity) < 0.005;
+
+    if (settled) {
+      _tilt.curX = _tilt.targetX;
+      _tilt.curY = _tilt.targetY;
+      _tilt.glareX = _tilt.targetGlareX;
+      _tilt.glareY = _tilt.targetGlareY;
+      _tilt.glareOpacity = _tilt.targetGlareOpacity;
+      if (_elWrapper) {
+        _elWrapper.style.transform = `rotateX(${_tilt.curX.toFixed(2)}deg) rotateY(${_tilt.curY.toFixed(2)}deg)`;
+      }
+      _rafId = null;
+      return;
+    }
+
+    _rafId = requestAnimationFrame(stepTiltAnimation);
+  }
+
+  function stopTiltAnimationLoop() {
+    if (_rafId) {
+      cancelAnimationFrame(_rafId);
+      _rafId = null;
+    }
+  }
+
   function bindCardTiltEvents() {
     const wrapper = document.getElementById('vidTiltWrapper');
     if (!wrapper || wrapper.dataset.tiltBound === '1') return;
     wrapper.dataset.tiltBound = '1';
 
+    let cachedRect = null;
+
     const applyPointerCoords = (clientX, clientY) => {
-      const rect = wrapper.getBoundingClientRect();
+      const rect = cachedRect || wrapper.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
       const px = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
       const py = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
-      const maxAngle = 16;
+      const maxAngle = 15;
       _tilt.targetY = (px - 0.5) * (maxAngle * 2);
       _tilt.targetX = (0.5 - py) * (maxAngle * 2);
-      _tilt.targetGlareX = px * 100;
-      _tilt.targetGlareY = py * 100;
-      _tilt.targetGlareOpacity = 0.72;
+      _tilt.targetGlareX = (px - 0.5) * 48;
+      _tilt.targetGlareY = (py - 0.5) * 48;
+      _tilt.targetGlareOpacity = 0.85;
+      wakeTiltLoop();
     };
 
     wrapper.addEventListener('pointerenter', (e) => {
+      cachedRect = wrapper.getBoundingClientRect();
       if (e.pointerType === 'mouse' && !_gyroActive) {
         applyPointerCoords(e.clientX, e.clientY);
       }
     });
 
     wrapper.addEventListener('pointerdown', (e) => {
+      cachedRect = wrapper.getBoundingClientRect();
       _isDraggingTilt = true;
       try { wrapper.setPointerCapture(e.pointerId); } catch (err) {}
       applyPointerCoords(e.clientX, e.clientY);
@@ -446,6 +479,7 @@
     });
 
     const resetTilt = (e) => {
+      cachedRect = null;
       _isDraggingTilt = false;
       if (e && e.pointerId !== undefined) {
         try { wrapper.releasePointerCapture(e.pointerId); } catch (err) {}
@@ -453,9 +487,10 @@
       if (!_gyroActive) {
         _tilt.targetX = 0;
         _tilt.targetY = 0;
-        _tilt.targetGlareX = 50;
-        _tilt.targetGlareY = 35;
+        _tilt.targetGlareX = 0;
+        _tilt.targetGlareY = 0;
         _tilt.targetGlareOpacity = 0;
+        wakeTiltLoop();
       }
     };
 
@@ -468,66 +503,16 @@
 
   function handleDeviceOrientation(ev) {
     if (!_isOpen || !_gyroActive) return;
-    const beta = typeof ev.beta === 'number' ? ev.beta : 0;   // front-back tilt [-180, 180]
-    const gamma = typeof ev.gamma === 'number' ? ev.gamma : 0; // left-right tilt [-90, 90]
-    // Neutral phone holding pitch ~42 deg
-    const clampedY = Math.max(-18, Math.min(18, gamma * 0.65));
-    const clampedX = Math.max(-16, Math.min(16, (42 - beta) * 0.45));
+    const beta = typeof ev.beta === 'number' ? ev.beta : 0;
+    const gamma = typeof ev.gamma === 'number' ? ev.gamma : 0;
+    const clampedY = Math.max(-16, Math.min(16, gamma * 0.6));
+    const clampedX = Math.max(-14, Math.min(14, (42 - beta) * 0.42));
     _tilt.targetX = clampedX;
     _tilt.targetY = clampedY;
-    _tilt.targetGlareX = 50 + (clampedY / 18) * 35;
-    _tilt.targetGlareY = 50 - (clampedX / 16) * 35;
-    _tilt.targetGlareOpacity = 0.65;
-  }
-
-  function startTiltAnimationLoop() {
-    if (_rafId) return;
-    const step = () => {
-      if (!_isOpen) {
-        _rafId = null;
-        return;
-      }
-      const ease = 0.14;
-      _tilt.curX += (_tilt.targetX - _tilt.curX) * ease;
-      _tilt.curY += (_tilt.targetY - _tilt.curY) * ease;
-      _tilt.glareX += (_tilt.targetGlareX - _tilt.glareX) * ease;
-      _tilt.glareY += (_tilt.targetGlareY - _tilt.glareY) * ease;
-      _tilt.glareOpacity += (_tilt.targetGlareOpacity - _tilt.glareOpacity) * ease;
-
-      const wrapper = document.getElementById('vidTiltWrapper');
-      if (wrapper) {
-        wrapper.style.transform = `rotateX(${_tilt.curX.toFixed(2)}deg) rotateY(${_tilt.curY.toFixed(2)}deg)`;
-      }
-
-      const glareStyle = `radial-gradient(circle at ${_tilt.glareX.toFixed(1)}% ${_tilt.glareY.toFixed(1)}%, rgba(255,255,255,0.62) 0%, rgba(255,255,255,0.16) 28%, transparent 64%)`;
-      const frontGlare = document.getElementById('vidFrontGlare');
-      const backGlare = document.getElementById('vidBackGlare');
-      if (frontGlare) {
-        frontGlare.style.background = glareStyle;
-        frontGlare.style.opacity = _tilt.glareOpacity.toFixed(3);
-      }
-      if (backGlare) {
-        backGlare.style.background = glareStyle;
-        backGlare.style.opacity = (_tilt.glareOpacity * 0.7).toFixed(3);
-      }
-
-      const frontHolo = document.getElementById('vidFrontHolo');
-      if (frontHolo) {
-        const bgPosX = (50 + _tilt.curY * 2.2).toFixed(1);
-        const bgPosY = (50 + _tilt.curX * 2.2).toFixed(1);
-        frontHolo.style.backgroundPosition = `${bgPosX}% ${bgPosY}%`;
-      }
-
-      _rafId = requestAnimationFrame(step);
-    };
-    _rafId = requestAnimationFrame(step);
-  }
-
-  function stopTiltAnimationLoop() {
-    if (_rafId) {
-      cancelAnimationFrame(_rafId);
-      _rafId = null;
-    }
+    _tilt.targetGlareX = (clampedY / 16) * 24;
+    _tilt.targetGlareY = -(clampedX / 14) * 24;
+    _tilt.targetGlareOpacity = 0.78;
+    wakeTiltLoop();
   }
 
   function populateVirtualIdCard() {
@@ -579,21 +564,23 @@
       photoFallback.textContent = ch;
     }
 
-    // Generate personal check-in QR code on the back
     const qrBox = document.getElementById('vidBackQrBox');
     if (qrBox && typeof QRCode !== 'undefined') {
-      qrBox.innerHTML = '';
-      try {
-        new QRCode(qrBox, {
-          text: comsanId,
-          width: 92,
-          height: 92,
-          colorDark: '#0f172a',
-          colorLight: '#ffffff',
-          correctLevel: QRCode.CorrectLevel.M
-        });
-      } catch (err) {
-        console.warn('Virtual ID QR render warning:', err);
+      if (qrBox.dataset.renderedId !== comsanId || qrBox.children.length === 0) {
+        qrBox.innerHTML = '';
+        try {
+          new QRCode(qrBox, {
+            text: comsanId,
+            width: 92,
+            height: 92,
+            colorDark: '#0f172a',
+            colorLight: '#ffffff',
+            correctLevel: QRCode.CorrectLevel.M
+          });
+          qrBox.dataset.renderedId = comsanId;
+        } catch (err) {
+          console.warn('Virtual ID QR render warning:', err);
+        }
       }
     }
   }
@@ -603,19 +590,25 @@
     _isOpen = true;
     _isFlipped = false;
 
+    _elWrapper = document.getElementById('vidTiltWrapper');
+    _elFrontGlare = document.getElementById('vidFrontGlare');
+    _elBackGlare = document.getElementById('vidBackGlare');
+
     const flipper = document.getElementById('vidFlipper');
     const flipLabel = document.getElementById('btnVidFlipLabel');
     if (flipper) flipper.classList.remove('is-flipped');
     if (flipLabel) flipLabel.textContent = 'พลิกดู QR เช็คชื่อ';
 
-    // Hide Gyro button on desktop devices that don't expose DeviceOrientationEvent
     const gyroBtn = document.getElementById('btnVidGyro');
     const supportsGyro = typeof window.DeviceOrientationEvent !== 'undefined' && ('ontouchstart' in window || navigator.maxTouchPoints > 0);
     if (gyroBtn) gyroBtn.classList.toggle('hidden', !supportsGyro);
 
     _tilt.curX = 0; _tilt.curY = 0;
     _tilt.targetX = 0; _tilt.targetY = 0;
+    _tilt.glareX = 0; _tilt.glareY = 0;
+    _tilt.targetGlareX = 0; _tilt.targetGlareY = 0;
     _tilt.glareOpacity = 0; _tilt.targetGlareOpacity = 0;
+    if (_elWrapper) _elWrapper.style.transform = 'rotateX(0deg) rotateY(0deg)';
 
     populateVirtualIdCard();
 
@@ -623,21 +616,23 @@
     modal.classList.add('flex');
     if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
 
-    startTiltAnimationLoop();
-
-    // Subtle welcome shimmer tilt on open so user immediately sees the 3D effect
-    _tilt.targetY = 9;
-    _tilt.targetX = 5;
-    _tilt.targetGlareX = 68;
-    _tilt.targetGlareY = 30;
-    _tilt.targetGlareOpacity = 0.55;
+    // Quick subtle welcome shimmer
+    _tilt.targetY = 8;
+    _tilt.targetX = 4;
+    _tilt.targetGlareX = 16;
+    _tilt.targetGlareY = -12;
+    _tilt.targetGlareOpacity = 0.65;
+    wakeTiltLoop();
     setTimeout(() => {
       if (_isOpen && !_isDraggingTilt && !_gyroActive) {
         _tilt.targetY = 0;
         _tilt.targetX = 0;
+        _tilt.targetGlareX = 0;
+        _tilt.targetGlareY = 0;
         _tilt.targetGlareOpacity = 0;
+        wakeTiltLoop();
       }
-    }, 620);
+    }, 520);
   }
 
   function closeVirtualIdCardModal() {
@@ -658,6 +653,13 @@
 
   function flipVirtualIdCard() {
     _isFlipped = !_isFlipped;
+    // Reset tilt gently during flip so rotation stays buttery smooth
+    if (!_gyroActive) {
+      _tilt.targetX = 0;
+      _tilt.targetY = 0;
+      _tilt.targetGlareOpacity = 0;
+      wakeTiltLoop();
+    }
     const flipper = document.getElementById('vidFlipper');
     const flipLabel = document.getElementById('btnVidFlipLabel');
     if (flipper) flipper.classList.toggle('is-flipped', _isFlipped);
@@ -672,7 +674,7 @@
       btn.className = 'px-4 py-2.5 rounded-full bg-indigo-500 text-white border border-indigo-400 font-bold text-xs shadow-md inline-flex items-center gap-1.5 transition active:scale-95 cursor-pointer';
       label.textContent = 'กำลังใช้ไจโรสโคป 3D';
     } else {
-      btn.className = 'px-4 py-2.5 rounded-full bg-white/12 hover:bg-white/20 text-white border border-white/20 font-semibold text-xs backdrop-blur-md inline-flex items-center gap-1.5 transition active:scale-95 cursor-pointer';
+      btn.className = 'px-4 py-2.5 rounded-full bg-white/14 hover:bg-white/22 text-white border border-white/20 font-semibold text-xs inline-flex items-center gap-1.5 transition active:scale-95 cursor-pointer';
       label.textContent = 'เอียงมือถือ 3D';
     }
   }
@@ -684,6 +686,7 @@
       _tilt.targetX = 0;
       _tilt.targetY = 0;
       _tilt.targetGlareOpacity = 0;
+      wakeTiltLoop();
       updateGyroButtonUi();
       return;
     }
