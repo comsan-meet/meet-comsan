@@ -11,6 +11,14 @@ let adminChartSelectedMotionId = null;
 let adminChartSelectedMeetingId = 'LATEST';
 window.adminChartSelectedMeetingId = 'LATEST';
 let adminChartInstance = null;
+let _lastAdminChartSig = '';
+let _lastAdminChartType = '';
+let _lastAdminChartDark = null;
+let _lastMeetingDropdownHtml = '';
+let _lastMotionDropdownHtml = '';
+let _lastMotionBadgeHtml = '';
+let _lastSummaryHeaderHtml = '';
+let _lastBreakdownHtml = '';
 
 function escapeHtmlSafeText(str) {
   if (typeof window.escapeHtml === 'function') return window.escapeHtml(str);
@@ -149,7 +157,10 @@ function updateAdminChartMeetingDropdown(state, activeMeeting) {
     html += `</optgroup>`;
   }
 
-  meetingSelect.innerHTML = html;
+  if (_lastMeetingDropdownHtml !== html) {
+    _lastMeetingDropdownHtml = html;
+    meetingSelect.innerHTML = html;
+  }
 }
 
 function updateChartControlButtons() {
@@ -240,8 +251,15 @@ function renderAdminAnalyticsChart() {
 
     if (motions.length === 0) {
       hasData = false;
-      if (motionSelect) motionSelect.innerHTML = `<option value="">ไม่มีญัตติ</option>`;
-      if (motionBadge) motionBadge.innerHTML = '';
+      const emptyOptHtml = `<option value="">ไม่มีญัตติ</option>`;
+      if (motionSelect && _lastMotionDropdownHtml !== emptyOptHtml) {
+        _lastMotionDropdownHtml = emptyOptHtml;
+        motionSelect.innerHTML = emptyOptHtml;
+      }
+      if (motionBadge && _lastMotionBadgeHtml !== '') {
+        _lastMotionBadgeHtml = '';
+        motionBadge.innerHTML = '';
+      }
       headerHTML = `
         <div>
           <h4 class="text-xs font-bold text-foreground">ไม่มีข้อมูลการโหวต</h4>
@@ -259,23 +277,28 @@ function renderAdminAnalyticsChart() {
       }
 
       if (motionSelect) {
-        motionSelect.innerHTML = motions.map(m => {
+        const motHtml = motions.map(m => {
           const isSel = m.id === adminChartSelectedMotionId ? 'selected' : '';
           const indicator = m.isOpen ? '[เปิดโหวต] ' : '';
           return `<option value="${m.id}" ${isSel}>${indicator}${escapeHtmlSafeText(m.title)}</option>`;
         }).join('');
+        if (_lastMotionDropdownHtml !== motHtml) {
+          _lastMotionDropdownHtml = motHtml;
+          motionSelect.innerHTML = motHtml;
+        }
       }
 
       const currentMotion = motions.find(m => m.id === adminChartSelectedMotionId) || motions[motions.length - 1];
       if (motionBadge) {
+        let badgeHtml = '';
         if (activeMeeting.isHistory) {
-          motionBadge.innerHTML = `
+          badgeHtml = `
             <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-muted text-muted-foreground border border-border whitespace-nowrap">
               ปิดโหวตแล้ว
             </span>
           `;
         } else {
-          motionBadge.innerHTML = currentMotion.isOpen
+          badgeHtml = currentMotion.isOpen
             ? `
               <div class="flex items-center gap-1.5">
                 <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 whitespace-nowrap flex items-center gap-1">
@@ -300,6 +323,10 @@ function renderAdminAnalyticsChart() {
                 </button>
               </div>
             `;
+        }
+        if (_lastMotionBadgeHtml !== badgeHtml) {
+          _lastMotionBadgeHtml = badgeHtml;
+          motionBadge.innerHTML = badgeHtml;
         }
       }
 
@@ -429,8 +456,14 @@ function renderAdminAnalyticsChart() {
     });
   }
 
-  if (summaryHeader) summaryHeader.innerHTML = headerHTML;
-  if (breakdownList) breakdownList.innerHTML = breakdownHTML;
+  if (summaryHeader && _lastSummaryHeaderHtml !== headerHTML) {
+    _lastSummaryHeaderHtml = headerHTML;
+    summaryHeader.innerHTML = headerHTML;
+  }
+  if (breakdownList && _lastBreakdownHtml !== breakdownHTML) {
+    _lastBreakdownHtml = breakdownHTML;
+    breakdownList.innerHTML = breakdownHTML;
+  }
 
   if (emptyState) {
     emptyState.classList.toggle('hidden', hasData);
@@ -447,6 +480,9 @@ function renderAdminAnalyticsChart() {
       adminChartInstance = null;
       window.adminChartInstance = null;
     }
+    _lastAdminChartSig = '';
+    _lastAdminChartType = '';
+    _lastAdminChartDark = null;
     return;
   }
 
@@ -456,18 +492,47 @@ function renderAdminAnalyticsChart() {
     return;
   }
 
-  // Destroy previous chart instance before re-creating
-  const existingChart = Chart.getChart(canvas);
+  const isBar = adminChartType === 'bar';
+  const chartSig = JSON.stringify([adminChartType, adminChartMetric, isDark, labels, dataValues, bgColors]);
+  const existingChart = Chart.getChart(canvas) || adminChartInstance;
+
+  // 1. Exact same data, type, and theme -> skip re-render completely (prevents constant flashing/flicker)
+  if (existingChart && existingChart.canvas === canvas && _lastAdminChartSig === chartSig) {
+    return;
+  }
+
+  // 2. Same chart type & theme, only data/labels changed -> update smoothly in-place without destroy/recreate flicker
+  if (
+    existingChart &&
+    existingChart.canvas === canvas &&
+    _lastAdminChartType === adminChartType &&
+    _lastAdminChartDark === isDark
+  ) {
+    existingChart.data.labels = labels;
+    if (existingChart.data.datasets && existingChart.data.datasets[0]) {
+      const ds = existingChart.data.datasets[0];
+      ds.label = adminChartMetric === 'VOTE' ? 'คะแนนโหวต' : 'จำนวนสมาชิก';
+      ds.data = dataValues;
+      ds.backgroundColor = bgColors;
+      ds.borderColor = isBar ? bgColors : (isDark ? '#0f172a' : '#ffffff');
+    }
+    existingChart.update('none');
+    adminChartInstance = existingChart;
+    window.adminChartInstance = existingChart;
+    _lastAdminChartSig = chartSig;
+    return;
+  }
+
+  // 3. Chart type or theme changed (or first render) -> recreate cleanly
   if (existingChart) {
     try { existingChart.destroy(); } catch (e) {}
   }
-  if (adminChartInstance) {
+  if (adminChartInstance && adminChartInstance !== existingChart) {
     try { adminChartInstance.destroy(); } catch (e) {}
-    adminChartInstance = null;
-    window.adminChartInstance = null;
   }
+  adminChartInstance = null;
+  window.adminChartInstance = null;
 
-  const isBar = adminChartType === 'bar';
   const ctx = canvas.getContext('2d');
 
   adminChartInstance = new Chart(ctx, {
@@ -538,6 +603,9 @@ function renderAdminAnalyticsChart() {
     }
   });
   window.adminChartInstance = adminChartInstance;
+  _lastAdminChartSig = chartSig;
+  _lastAdminChartType = adminChartType;
+  _lastAdminChartDark = isDark;
 }
 
 // Window attachments
