@@ -184,14 +184,15 @@
 
     modal = document.createElement('div');
     modal.id = 'virtualIdCardModal';
-    // Solid translucent dark scrim (no full-screen backdrop-blur so 3D card stays locked at 60-120fps)
-    modal.className = 'fixed inset-0 z-[95] hidden items-center justify-center bg-slate-950/88 p-4 select-none';
-    modal.onclick = (e) => {
-      if (e.target === modal) closeVirtualIdCardModal();
-    };
+    modal.className = 'fixed inset-0 z-[95] hidden items-center justify-center p-4 select-none';
 
     modal.innerHTML = `
-      <div class="w-full max-w-[460px] flex flex-col items-center gap-5">
+      <!-- Separate Static Blurred Backdrop Layer (cached once by GPU, zero lag during 3D card motion) -->
+      <div onclick="closeVirtualIdCardModal()"
+        class="fixed inset-0 bg-slate-950/70 backdrop-blur-md -z-10"
+        style="contain: strict; transform: translateZ(0);"></div>
+
+      <div class="relative z-10 w-full max-w-[460px] flex flex-col items-center gap-5" style="isolation: isolate; transform: translateZ(0);">
         <!-- Top Modal Header Bar -->
         <div class="w-full flex items-center justify-between text-white px-1">
           <div class="flex items-center gap-2">
