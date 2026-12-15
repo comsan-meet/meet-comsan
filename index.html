@@ -124,7 +124,7 @@
   </script>
 
   <!-- Core Unified Design System (Extracted for browser caching) -->
-  <link rel="stylesheet" href="css/comsan-core.css?v=20261106_01" />
+  <link rel="stylesheet" href="css/comsan-core.css?v=20261215_01" />
 
   <!-- Modular CSS Architecture (Comsan Choice Design Tokens & Components) -->
   <link rel="stylesheet" href="css/theme.css?v=20261031_06" />
@@ -3949,9 +3949,9 @@
         </div>
       </div>
 
-      <!-- Aside Footer: Profile Card + Utility Toolbar (Exact Comsan Choice Style with iPad Safe Area) -->
+      <!-- Aside Footer: Profile Card + Utility Toolbar (Aura Pill Style with iPad Safe Area) -->
       <div class="p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-border/60 bg-muted/20 space-y-2 shrink-0">
-        <div onclick="switchUserTab('PROFILE')" class="flex items-center gap-3 p-2 rounded-xl cursor-pointer hover:bg-muted/60 transition-all border border-border/40 bg-card/60 shadow-2xs group">
+        <div onclick="switchUserTab('PROFILE')" class="flex items-center gap-3 p-2 rounded-2xl cursor-pointer hover:bg-muted/60 transition-all border border-border/50 bg-card/85 shadow-2xs group">
           <span class="relative flex overflow-hidden rounded-full h-9 w-9 border border-background shadow-xs shrink-0 bg-primary/10 text-primary items-center justify-center font-bold text-xs" id="sidebarAvatarContainer">
             <span id="sidebarUserInitials">U</span>
           </span>
@@ -3987,12 +3987,15 @@
       </div>
     </aside>
 
-    <!-- MAIN CONTENT COLUMN (Exact Comsan Choice Page Container) -->
-    <div class="flex-1 min-w-0 flex flex-col">
-      <div class="min-h-screen pb-20 md:pb-10 bg-background text-foreground flex-1 flex flex-col">
-        <!-- Unified Page Title & Top Actions Header (Exact Choice pt-6 pb-2 header on Mobile & Desktop) -->
-        <!-- Unified Page Title & Top Actions Header (Exact Choice Image 2 header on Mobile & Desktop) -->
-        <div id="desktopMainHeader" class="flex pt-6 pb-2 px-3 sm:px-4 md:px-5 lg:px-8 max-w-md md:max-w-4xl lg:max-w-5xl mx-auto w-full items-center justify-between gap-3 relative">
+    <!-- MAIN CONTENT COLUMN (Aura Unified Canvas matching /auth) -->
+    <div class="flex-1 min-w-0 flex flex-col relative">
+      <div class="aura-app-canvas min-h-screen pb-20 md:pb-10 bg-background text-foreground flex-1 flex flex-col relative">
+        <!-- Subtle Aura Architectural Grid & Soft Primary Halo (Matches /auth) -->
+        <div class="aura-workspace-grid" aria-hidden="true"></div>
+        <div class="aura-workspace-glow" aria-hidden="true"></div>
+
+        <!-- Unified Page Title & Top Actions Header -->
+        <div id="desktopMainHeader" class="relative z-10 flex pt-6 pb-2 px-3 sm:px-4 md:px-5 lg:px-8 max-w-md md:max-w-4xl lg:max-w-5xl mx-auto w-full items-center justify-between gap-3">
           <!-- Left: Title & Subtitle (hidden on mobile when role switcher is active, visible on desktop) -->
           <div id="desktopMainHeaderTitleBox" class="min-w-0 flex-1">
             <button type="button" id="mobilePageBackBtn" onclick="switchUserTab('HOME')" class="hidden inline-flex items-center justify-center gap-1.5 whitespace-nowrap text-sm font-medium hover:bg-accent hover:!text-white h-9 rounded-md px-3 md:hidden mb-3 -ml-2 text-muted-foreground transition-colors cursor-pointer">
@@ -4040,7 +4043,7 @@
         </div>
 
         <!-- MAIN SCROLLABLE CONTENT WORKSPACE -->
-        <div class="main-content-container flex-1 px-3 sm:px-4 md:px-5 lg:px-8 pt-2 pb-24 md:pb-10">
+        <div class="main-content-container relative z-10 flex-1 px-3 sm:px-4 md:px-5 lg:px-8 pt-2 pb-24 md:pb-10">
           <main id="userView" class="max-w-md md:max-w-4xl lg:max-w-5xl mx-auto w-full">
             <!-- User Dashboard -->
             <div id="userDashboard" class="space-y-6">
