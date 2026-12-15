@@ -658,6 +658,7 @@ function updateHeaderRoleSwitcherVisibility() {
 }
 
 function updateSettingsAdminCardState() {
+  const adminCard = document.getElementById('settingAdminCard');
   const badge = document.getElementById('settingAdminStatusBadge');
   const loginForm = document.getElementById('settingAdminLoginForm');
   const loggedBox = document.getElementById('settingAdminLoggedBox');
@@ -665,6 +666,11 @@ function updateSettingsAdminCardState() {
   const errText = document.getElementById('settingAdminErrorText');
 
   const isAdminAuth = Boolean(window.isAdminAuthenticated);
+
+  // Only show the Admin switch card to accounts that actually have Admin privileges
+  if (adminCard) {
+    adminCard.classList.toggle('hidden', !isAdminAuth);
+  }
 
   if (errText) {
     errText.classList.add('hidden');

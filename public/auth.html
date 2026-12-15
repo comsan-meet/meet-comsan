@@ -330,11 +330,6 @@
       <i data-lucide="sun" id="themeSunIcon" class="w-4 h-4 hidden"></i>
       <i data-lucide="moon" id="themeMoonIcon" class="w-4 h-4"></i>
     </button>
-    <button type="button" id="btnTopAdminToggle" onclick="toggleAdminAuthPanel()"
-      class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-slate-200/90 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 hover:border-slate-300 dark:hover:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 transition cursor-pointer shadow-2xs backdrop-blur-md">
-      <i data-lucide="shield" class="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400"></i>
-      <span id="btnTopAdminToggleText">ผู้ดูแลระบบ</span>
-    </button>
   </div>
 
   <!-- Mobile Architectural Grid Hero Header (< sm only, Theme-Aware Light & Dark) -->
@@ -342,7 +337,7 @@
     <!-- Subtle top indigo glow -->
     <div class="absolute -top-12 -left-10 w-52 h-52 bg-indigo-500/15 dark:bg-indigo-600/20 rounded-full blur-3xl pointer-events-none"></div>
 
-    <!-- Top Action Row: Logo on Left, Theme + Admin on Right -->
+    <!-- Top Action Row: Logo on Left, Theme Toggle on Right -->
     <div class="relative z-10 flex items-center justify-between gap-3 mb-7">
       <div class="inline-flex items-center gap-2.5">
         <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NjAgOTYwIiB3aWR0aD0iOTYwIiBoZWlnaHQ9Ijk2MCI+CiAgPHJlY3Qgd2lkdGg9Ijk2MCIgaGVpZ2h0PSI5NjAiIHJ4PSIyMjAiIHJ5PSIyMjAiIGZpbGw9IiM2OTYxZmIiLz4KICA8cmVjdCB4PSI3OCIgeT0iNzgiIHdpZHRoPSI4MDQiIGhlaWdodD0iODA0IiByeD0iMTUwIiByeT0iMTUwIiBmaWxsPSIjZmZmZmZmIi8+CiAgPGcgZmlsbD0iIzBmZDhiZSI+CiAgICA8Y2lyY2xlIGN4PSI0ODAiIGN5PSIzNjIiIHI9Ijg3IiAvPgogICAgPGNpcmNsZSBjeD0iMjQ2IiBjeT0iNDM1IiByPSI4NyIgLz4KICAgIDxjaXJjbGUgY3g9IjcxNCIgY3k9IjQzNSIgcj0iODciIC8+CiAgICA8cGF0aCBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGQ9Ik0gMzUwIDcxMCBWIDU4MiBDIDM1MCA1MTAgNDA4IDQ2NyA0ODAgNDY3IEMgNTUyIDQ2NyA2MTAgNTEwIDYxMCA1ODIgViA3MTAgSCAzNTAgWiBNIDM4NyA2NzQgSCA1NzMgViA1ODIgQyA1NzMgNTMxIDUzMSA1MDMgNDgwIDUwMyBDIDQyOSA1MDMgMzg3IDUzMSAzODcgNTgyIFYgNjc0IFoiIC8+CiAgPC9nPgogIDxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzBmZDhiZSIgc3Ryb2tlLXdpZHRoPSIzNyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj4KICAgIDxwYXRoIGQ9Ik0gMTU2IDcxMCBWIDY1MCBDIDE1NiA2MTIgMTk1IDU4MiAzMjggNTgyIiAvPgogICAgPHBhdGggZD0iTSA4MDQgNzEwIFYgNjUwIEMgODA0IDYxMiA3NjUgNTgyIDYzMiA1ODIiIC8+CiAgPC9nPgo8L3N2Zz4=" alt="Meeting by Comsan" class="w-8 h-8 object-contain rounded-lg shadow-sm" />
@@ -353,11 +348,6 @@
           class="w-8 h-8 rounded-full border border-slate-200/90 dark:border-white/15 bg-white/85 dark:bg-white/10 hover:bg-white dark:hover:bg-white/15 text-slate-600 dark:text-slate-200 flex items-center justify-center transition cursor-pointer shadow-2xs backdrop-blur-md">
           <i data-lucide="sun" id="mobileThemeSunIcon" class="w-3.5 h-3.5 hidden"></i>
           <i data-lucide="moon" id="mobileThemeMoonIcon" class="w-3.5 h-3.5"></i>
-        </button>
-        <button type="button" onclick="toggleAdminAuthPanel()"
-          class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-slate-200/90 dark:border-white/15 bg-white/85 dark:bg-white/10 hover:bg-white dark:hover:bg-white/15 text-[11px] font-semibold text-slate-800 dark:text-white transition cursor-pointer shadow-2xs backdrop-blur-md">
-          <i data-lucide="shield" class="w-3 h-3 text-indigo-600 dark:text-indigo-300"></i>
-          <span id="btnMobileAdminToggleText">ผู้ดูแลระบบ</span>
         </button>
       </div>
     </div>
@@ -855,48 +845,6 @@
             กลับหน้าเข้าสู่ระบบ
           </button>
         </div>
-
-        <!-- ======================================================== -->
-        <!-- PANEL 7: ADMIN LOGIN (Passcode)                          -->
-        <!-- ======================================================== -->
-        <div id="authPanelAdmin" class="hidden space-y-5">
-          <div class="hidden sm:block text-center space-y-1">
-            <h2 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">เข้าสู่ระบบผู้ดูแลระบบ</h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400">กรอกรหัสผ่านผู้ดำเนินการ</p>
-          </div>
-
-          <form onsubmit="handleDirectAdminLogin(event)" class="space-y-4">
-            <div class="space-y-1.5">
-              <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 pl-1 sm:pl-0" for="adminDirectPass">
-                รหัสผ่านผู้ดูแลระบบ
-              </label>
-              <div class="relative flex items-center">
-                <input type="password" id="adminDirectPass" placeholder="••••••••••" required autocomplete="current-password"
-                  class="w-full pl-4 sm:pl-3.5 pr-11 sm:pr-10 py-3 sm:py-2.5 rounded-full sm:rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-sm text-foreground placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition shadow-2xs" />
-                <button type="button" onclick="togglePasswordVisibility('adminDirectPass', this)" class="absolute right-3.5 sm:right-3 text-slate-400 hover:text-foreground transition cursor-pointer p-1">
-                  <i data-lucide="eye-off" class="w-4 h-4"></i>
-                </button>
-              </div>
-            </div>
-
-            <div id="adminDirectLoginError" class="text-xs text-rose-600 dark:text-rose-400 hidden font-medium flex items-center gap-1.5 p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20">
-              <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
-              <span id="adminDirectLoginErrorText">รหัสผ่านผู้ดูแลระบบไม่ถูกต้อง</span>
-            </div>
-
-            <button type="submit" id="btnAdminDirectSubmit"
-              class="aura-btn-primary w-full py-3.5 sm:py-3 px-4 rounded-full sm:rounded-xl text-white font-semibold text-sm transition-all active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2">
-              <i data-lucide="shield-check" class="w-4 h-4"></i>
-              <span>เข้าสู่ระบบผู้ดำเนินการ (ADMIN)</span>
-            </button>
-          </form>
-
-          <p class="text-center text-xs text-slate-500 dark:text-slate-400">
-            <button type="button" onclick="switchAuthPanel('LOGIN')" class="font-semibold text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white hover:underline cursor-pointer">
-              ← กลับหน้าเข้าสู่ระบบสมาชิก
-            </button>
-          </p>
-        </div>
       </div>
 
       <!-- Mobile Footer inside bottom of white sheet -->
@@ -949,6 +897,6 @@
   <script src="js/defaultProjects.js?v=20261214_01"></script>
   <script src="js/state.js?v=20261214_01"></script>
   <script src="js/utils/format.js?v=20261214_01"></script>
-  <script src="js/auth.js?v=20261214_05"></script>
+  <script src="js/auth.js?v=20261215_01"></script>
 </body>
 </html>

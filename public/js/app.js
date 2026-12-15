@@ -769,6 +769,27 @@ function renderAll() {
     const uTab = window.activeUserTab || 'HOME';
     const uSub = window.activeUserToolSubTab || 'FILES';
 
+    // Sync Admin role dynamically from the logged-in user's account isAdmin flag
+    if (window.currentUserId && Array.isArray(state.users) && state.users.length > 0) {
+      const meAcc = state.users.find(u => u && u.id === window.currentUserId);
+      if (meAcc) {
+        const shouldBeAdmin = Boolean(meAcc.isAdmin);
+        if (Boolean(window.isAdminAuthenticated) !== shouldBeAdmin) {
+          if (typeof window.setSessionAdmin === 'function') window.setSessionAdmin(shouldBeAdmin);
+          else {
+            window.isAdminAuthenticated = shouldBeAdmin;
+            if (shouldBeAdmin) localStorage.setItem('comsan_admin_auth', 'true');
+            else localStorage.removeItem('comsan_admin_auth');
+          }
+          if (!shouldBeAdmin && window.currentRole === 'ADMIN' && typeof window.switchRoleView === 'function') {
+            window.switchRoleView('USER', true);
+          }
+          if (typeof window.updateHeaderRoleSwitcherVisibility === 'function') window.updateHeaderRoleSwitcherVisibility();
+          if (typeof window.updateSettingsAdminCardState === 'function') window.updateSettingsAdminCardState();
+        }
+      }
+    }
+
     const historyHTML = cleanHist.length > 0
       ? cleanHist.map((h, idx) => `<div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center justify-between"><span class="font-bold"><span class="text-indigo-600 mr-1">#${idx + 1}</span> ${h.winnerLabel}</span><span class="text-[11px] text-slate-400">${h.time}</span></div>`).join('')
       : `<p class="text-slate-400 text-center py-4">ยังไม่มีประวัติการสุ่มในรอบนี้</p>`;

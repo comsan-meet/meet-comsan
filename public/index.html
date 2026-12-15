@@ -446,34 +446,6 @@
   </div>
 
   <!-- ========================================================= -->
-  <!-- POP-UP MODAL 6: ADMIN LOGIN MODAL                         -->
-  <!-- ========================================================= -->
-  <div id="adminLoginModal" class="fixed inset-0 bg-background/80 backdrop-blur-sm hidden items-center justify-center z-[200] p-4">
-    <div class="bg-card border border-border rounded-2xl max-w-md w-full p-6 shadow-card text-card-foreground">
-      <div class="flex items-center justify-between mb-4">
-        <h3 class="text-base sm:text-lg font-semibold text-foreground flex items-center gap-2">
-          <i data-lucide="shield-check" class="text-amber-500"></i> เข้าใช้งานระบบผู้ดูแล (ADMIN)
-        </h3>
-        <button type="button" onclick="closeAdminModal()" class="w-8 h-8 rounded-full bg-muted/60 text-muted-foreground hover:text-foreground flex items-center justify-center transition cursor-pointer">
-          <i data-lucide="x" class=""></i>
-        </button>
-      </div>
-      <p class="text-xs text-muted-foreground mb-4">กรุณากรอกรหัสผ่านผู้ดูแลระบบเพื่อเข้าสู่โหมดควบคุมการประชุม</p>
-      <form onsubmit="handleAdminLogin(event)" class="space-y-4">
-        <div>
-          <label class="block text-xs font-medium text-muted-foreground mb-1">รหัสผ่านผู้ดูแลระบบ</label>
-          <input type="password" id="adminPassInput" placeholder="กรอกรหัสผ่านผู้ดูแลระบบ" required
-            class="w-full h-11 px-4 py-2.5 rounded-full bg-background/50 border border-input text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent transition-all" />
-          <p id="adminLoginError" class="text-xs text-destructive mt-1.5 hidden font-medium">รหัสผ่านไม่ถูกต้อง! กรุณาลองใหม่อีกครั้ง</p>
-        </div>
-        <button type="submit" id="btnAdminLoginSubmit" class="w-full h-11 bg-yellow-400 hover:bg-yellow-300 active:bg-yellow-500 text-slate-950 font-bold rounded-full transition-all shadow-md hover:shadow-lg active:scale-95 cursor-pointer flex items-center justify-center gap-2">
-          <i data-lucide="log-in" class="text-slate-900"></i> เข้าสู่ระบบผู้ดำเนินการ (ADMIN)
-        </button>
-      </form>
-    </div>
-  </div>
-
-  <!-- ========================================================= -->
   <!-- POP-UP MODAL: DATABASE MANAGEMENT UNLOCK                  -->
   <!-- ========================================================= -->
   <div id="databaseUnlockModal" onclick="if (event.target === this) closeDatabaseUnlockModal()" class="fixed inset-0 bg-background/80 backdrop-blur-sm hidden items-center justify-center z-[200] p-4">
@@ -870,8 +842,8 @@
         </div>
       </div>
 
-      <!-- สลับบัญชี (Switch Account Section) - มีกรอบครอบเหมือนส่วนอื่นในการตั้งค่า -->
-      <div id="settingAdminCard" class="rounded-2xl border border-border bg-card text-card-foreground shadow-sm shadow-card p-5 sm:p-6 space-y-4 select-none">
+      <!-- สลับโหมดผู้ดูแลระบบ (แสดงเฉพาะบัญชีที่มีสิทธิ์ Admin เท่านั้น) -->
+      <div id="settingAdminCard" class="hidden rounded-2xl border border-border bg-card text-card-foreground shadow-sm shadow-card p-5 sm:p-6 space-y-4 select-none">
         <div class="space-y-1">
           <h3 class="font-bold tracking-tight text-base sm:text-lg text-foreground">สลับบัญชี</h3>
           <p class="text-xs text-muted-foreground">แตะบัญชีที่ต้องการใช้งานเพื่อเข้าสู่ระบบ</p>
@@ -6988,9 +6960,9 @@
   <script src="js/components/analyticsChart.js?v=20261215_01"></script>
   <script src="js/components/calendar.js?v=20261104_08"></script>
   <script src="js/components/projects.js?v=20261104_08"></script>
-  <script src="js/views/navigation.js?v=20261215_01"></script>
+  <script src="js/views/navigation.js?v=20261215_02"></script>
   <script src="js/views/userView.js?v=20261210_06"></script>
-  <script src="js/views/adminView.js?v=20261209_01"></script>
-  <script src="js/app.js?v=20261210_05"></script>
+  <script src="js/views/adminView.js?v=20261215_01"></script>
+  <script src="js/app.js?v=20261215_01"></script>
 </body>
 </html>

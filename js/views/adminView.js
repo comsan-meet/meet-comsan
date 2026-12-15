@@ -34,7 +34,15 @@ function findUserFlexible(users, rawIdentifier) {
 window.findUserFlexible = findUserFlexible;
 
 function requestAdminAccess() {
-  if (window.isAdminAuthenticated) {
+  const users = (window.appState && Array.isArray(window.appState.users)) ? window.appState.users : [];
+  const me = window.currentUserId ? users.find(u => u && u.id === window.currentUserId) : null;
+  const hasAdminRole = Boolean(window.isAdminAuthenticated || (me && me.isAdmin));
+
+  if (hasAdminRole) {
+    if (!window.isAdminAuthenticated) {
+      if (typeof window.setSessionAdmin === 'function') window.setSessionAdmin(true);
+      else { window.isAdminAuthenticated = true; localStorage.setItem('comsan_admin_auth', 'true'); }
+    }
     window._pendingAdminTabAfterLogin = 'DASHBOARD';
     if (typeof window.switchRoleView === 'function') {
       window.switchRoleView('ADMIN', true);
@@ -45,18 +53,10 @@ function requestAdminAccess() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
     return;
   }
-  const input = document.getElementById('adminPassInput');
-  const err = document.getElementById('adminLoginError');
-  if (input) input.value = '';
-  if (err) err.classList.add('hidden');
-  const modal = document.getElementById('adminLoginModal');
-  if (modal) {
-    modal.classList.remove('hidden');
-    modal.classList.add('flex');
+
+  if (typeof showToast === 'function') {
+    showToast('บัญชีของคุณไม่มีสิทธิ์ผู้ดูแลระบบ (กรุณาเข้าสู่ระบบด้วยบัญชีที่ได้รับสิทธิ์ Admin)', 'warning');
   }
-  setTimeout(() => {
-    if (input) input.focus();
-  }, 100);
 }
 
 function closeAdminModal() {
@@ -69,44 +69,9 @@ function closeAdminModal() {
 
 function handleAdminLogin(e) {
   if (e && e.preventDefault) e.preventDefault();
-  const input = document.getElementById('adminPassInput');
-  const pass = input ? input.value.trim() : '';
-  const validPass = window.ADMIN_PASSWORD || (typeof ADMIN_PASSWORD !== 'undefined' ? ADMIN_PASSWORD : 'admincomsan26');
-  if (pass === validPass) {
-    if (typeof window.setSessionAdmin === 'function') window.setSessionAdmin(true);
-    else { window.isAdminAuthenticated = true; localStorage.setItem('comsan_admin_auth', 'true'); }
-
-    if (!window.currentUserId) {
-      if (typeof window.setSessionUser === 'function') window.setSessionUser('COMSAN-01', false);
-      else { window.currentUserId = 'COMSAN-01'; }
-    }
-
-    closeAdminModal();
-    if (typeof window.closeSettingsModal === 'function') window.closeSettingsModal();
-    const authScreen = document.getElementById('authScreen');
-    const appLayout = document.getElementById('appLayout');
-    if (authScreen) authScreen.classList.add('hidden');
-    if (appLayout) {
-      appLayout.classList.remove('hidden');
-      appLayout.classList.add('flex');
-    }
-
-    // Explicitly transition to ADMIN and redirect immediately to DASHBOARD
-    window._pendingAdminTabAfterLogin = 'DASHBOARD';
-    if (typeof window.switchRoleView === 'function') {
-      window.switchRoleView('ADMIN', true);
-    }
-    if (typeof window.switchAdminTab === 'function') {
-      window.switchAdminTab('DASHBOARD');
-    }
-    if (typeof window.updateSidebarVisibility === 'function') {
-      window.updateSidebarVisibility();
-    }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    showToast('เข้าสู่ระบบผู้ดำเนินการ (ADMIN) สำเร็จ', 'success');
-  } else {
-    const err = document.getElementById('adminLoginError');
-    if (err) err.classList.remove('hidden');
+  closeAdminModal();
+  if (typeof showToast === 'function') {
+    showToast('ระบบยกเลิกการเข้าสู่ระบบ Admin ด้วยรหัสผ่านแล้ว กรุณาเข้าสู่ระบบด้วยบัญชีสมาชิกที่มีสิทธิ์ผู้ดูแลระบบ', 'info');
   }
 }
 

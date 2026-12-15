@@ -528,7 +528,7 @@
   }
 
   // --- Panel Navigation ---
-  // Panels: 'LOGIN' | 'REGISTER' | 'KKU_ONBOARDING' | 'PENDING' | 'REJECTED' | 'SUSPENDED' | 'ADMIN'
+  // Panels: 'LOGIN' | 'REGISTER' | 'KKU_ONBOARDING' | 'PENDING' | 'REJECTED' | 'SUSPENDED'
   function switchAuthPanel(panel, data) {
     _currentPanel = panel;
     hideAllErrors();
@@ -539,8 +539,7 @@
       KKU_ONBOARDING: document.getElementById('authPanelKkuOnboarding'),
       PENDING: document.getElementById('authPanelPending'),
       REJECTED: document.getElementById('authPanelRejected'),
-      SUSPENDED: document.getElementById('authPanelSuspended'),
-      ADMIN: document.getElementById('authPanelAdmin')
+      SUSPENDED: document.getElementById('authPanelSuspended')
     };
 
     Object.entries(panels).forEach(([key, el]) => {
@@ -560,15 +559,6 @@
       const inactiveCls = 'flex-1 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200';
       tabLogin.className = panel === 'LOGIN' ? activeCls : inactiveCls;
       tabRegister.className = panel === 'REGISTER' ? activeCls : inactiveCls;
-    }
-
-    const topAdminText = document.getElementById('btnTopAdminToggleText');
-    if (topAdminText) {
-      topAdminText.textContent = panel === 'ADMIN' ? 'กลับหน้าสมาชิก' : 'ผู้ดูแลระบบ';
-    }
-    const mobileAdminText = document.getElementById('btnMobileAdminToggleText');
-    if (mobileAdminText) {
-      mobileAdminText.textContent = panel === 'ADMIN' ? 'สมาชิก' : 'ผู้ดูแลระบบ';
     }
 
     // Automatically dismiss mobile onboarding overlay if navigating to any specific workflow panel
@@ -599,8 +589,7 @@
         KKU_ONBOARDING: ['เชื่อมต่อ<br />KKU Account', 'เชื่อมกับบัญชีเดิมหรือสร้างบัญชีสมาชิกใหม่'],
         PENDING: ['รอการอนุมัติ<br />บัญชีของคุณ', 'ระบบจะพาเข้าใช้งานอัตโนมัติเมื่อผู้ดูแลอนุมัติ'],
         REJECTED: ['คำขอไม่ได้รับ<br />การอนุมัติ', 'ตรวจสอบเหตุผลแล้วแก้ไขเพื่อส่งคำขอใหม่ได้'],
-        SUSPENDED: ['บัญชีถูกระงับ<br />ชั่วคราว', 'กรุณาติดต่อผู้ดูแลระบบเพื่อเปิดใช้งานอีกครั้ง'],
-        ADMIN: ['ผู้ดูแลระบบ', 'กรอกรหัสผ่านผู้ดำเนินการเพื่อเข้าสู่ระบบ']
+        SUSPENDED: ['บัญชีถูกระงับ<br />ชั่วคราว', 'กรุณาติดต่อผู้ดูแลระบบเพื่อเปิดใช้งานอีกครั้ง']
       };
       const [tHtml, sText] = heroCopy[panel] || heroCopy.LOGIN;
       heroTitle.innerHTML = tHtml;
@@ -650,17 +639,9 @@
     } else if (panel === 'SUSPENDED' && data) {
       const emailEl = document.getElementById('suspendedAccountEmail');
       if (emailEl) emailEl.textContent = data.email || data.nickname || '-';
-    } else if (panel === 'ADMIN') {
-      const passEl = document.getElementById('adminDirectPass');
-      if (passEl) setTimeout(() => passEl.focus(), 60);
     }
 
     refreshIcons();
-  }
-
-  function toggleAdminAuthPanel() {
-    if (_currentPanel === 'ADMIN') switchAuthPanel('LOGIN');
-    else switchAuthPanel('ADMIN');
   }
 
   // --- Complete Approved Login & Redirect to App ---
@@ -682,10 +663,12 @@
       localStorage.removeItem('comsan_admin_auth');
     }
 
-    const role = (options.preferAdmin && user.isAdmin) ? 'ADMIN' : 'USER';
+    const dest = getRedirectTarget('/home');
+    const adminPaths = ['/dashboard', '/setconference', '/checkin', '/voting', '/queue', '/summary', '/members', '/customize', '/database'];
+    const wantsAdminRoute = adminPaths.some(p => dest === p || dest.startsWith(p + '?'));
+    const role = (user.isAdmin && (options.preferAdmin || wantsAdminRoute)) ? 'ADMIN' : 'USER';
     localStorage.setItem('comsan_role', role);
 
-    const dest = getRedirectTarget(role === 'ADMIN' ? '/dashboard' : '/home');
     window.location.replace(dest);
   }
 
@@ -869,19 +852,6 @@
 
     if (!nameInput) {
       showBoxError('memberLoginError', 'memberLoginErrorText', 'กรุณากรอกอีเมลหรือชื่อผู้ใช้งาน');
-      return;
-    }
-
-    const validAdminPass = window.ADMIN_PASSWORD || 'admincomsan26';
-    const isAdminOrg = ['comsan.meet@gmail.com', 'comsan.meet', 'admin', 'ผู้ดูแลระบบ', 'admincomsan'].includes(nameInput) && passInput === validAdminPass;
-    if (isAdminOrg) {
-      const state = await fetchCloudState();
-      const defaultUser = (state?.users && state.users[0]) ? state.users[0].id : 'COMSAN-01';
-      localStorage.setItem('comsan_admin_auth', 'true');
-      localStorage.setItem('comsan_user_id', defaultUser);
-      localStorage.setItem('comsan_user_auth', 'true');
-      localStorage.setItem('comsan_role', 'ADMIN');
-      window.location.replace(getRedirectTarget('/dashboard'));
       return;
     }
 
@@ -1322,32 +1292,6 @@
     switchAuthPanel('LOGIN');
   }
 
-  // --- Direct Admin Passcode Login ---
-  async function handleDirectAdminLogin(e) {
-    if (e && e.preventDefault) e.preventDefault();
-    hideAllErrors();
-
-    const passInput = (document.getElementById('adminDirectPass')?.value || '').trim();
-    const validAdminPass = window.ADMIN_PASSWORD || 'admincomsan26';
-
-    if (!passInput) {
-      showBoxError('adminDirectLoginError', 'adminDirectLoginErrorText', 'กรุณากรอกรหัสผ่านผู้ดูแลระบบ (ADMIN)');
-      return;
-    }
-
-    if (passInput === validAdminPass) {
-      const state = await fetchCloudState();
-      const defaultUser = (state?.users && state.users[0]) ? state.users[0].id : 'COMSAN-01';
-      localStorage.setItem('comsan_admin_auth', 'true');
-      localStorage.setItem('comsan_user_id', defaultUser);
-      localStorage.setItem('comsan_user_auth', 'true');
-      localStorage.setItem('comsan_role', 'ADMIN');
-      window.location.replace(getRedirectTarget('/dashboard'));
-    } else {
-      showBoxError('adminDirectLoginError', 'adminDirectLoginErrorText', 'รหัสผ่านผู้ดูแลระบบไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง');
-    }
-  }
-
   // --- Help Modal ---
   function showLoginHelpModal() {
     const modal = document.getElementById('loginHelpModal');
@@ -1365,7 +1309,6 @@
   window.togglePasswordVisibility = togglePasswordVisibility;
   window.switchAuthPanel = switchAuthPanel;
   window.switchKkuOnboardMode = switchKkuOnboardMode;
-  window.toggleAdminAuthPanel = toggleAdminAuthPanel;
   window.handleKkuAccountLogin = handleKkuAccountLogin;
   window.handleKkuLinkExistingAccount = handleKkuLinkExistingAccount;
   window.handleMemberEmailLogin = handleMemberEmailLogin;
@@ -1374,7 +1317,6 @@
   window.manualCheckPendingApprovalStatus = manualCheckPendingApprovalStatus;
   window.reapplyRejectedAccount = reapplyRejectedAccount;
   window.signOutPendingOrOAuth = signOutPendingOrOAuth;
-  window.handleDirectAdminLogin = handleDirectAdminLogin;
   window.showLoginHelpModal = showLoginHelpModal;
   window.closeLoginHelpModal = closeLoginHelpModal;
   window.goToOnboardingSlide = goToOnboardingSlide;
@@ -1418,7 +1360,6 @@
     if (checkExistingSession()) return;
 
     if (params.get('mode') === 'register') switchAuthPanel('REGISTER');
-    else if (params.get('mode') === 'admin') switchAuthPanel('ADMIN');
 
     // Check for Supabase Google OAuth callback session
     const hasOAuthParams = window.location.hash.includes('access_token=') || params.has('code');
