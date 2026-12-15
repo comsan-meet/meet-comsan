@@ -3966,6 +3966,10 @@
             <span class="truncate flex-1">จัดการบัญชีผู้ใช้</span>
             <span id="aBadge_MEMBERS" class="hidden min-w-[20px] h-5 px-1.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-extrabold items-center justify-center shrink-0">0</span>
           </a>
+          <a onclick="switchAdminTab('CUSTOMIZE')" id="aNav_CUSTOMIZE" class="sidebar-nav-btn flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200 group text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer">
+            <i data-lucide="palette" class="h-4 w-4 shrink-0 transition-colors"></i>
+            <span class="truncate">ปรับแต่งระบบ</span>
+          </a>
           <a onclick="switchAdminTab('DATABASE')" id="aNav_DATABASE" class="sidebar-nav-btn flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200 group text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer">
             <i data-lucide="database" class="h-4 w-4 shrink-0 transition-colors"></i>
             <span class="truncate">เชื่อมต่อฐานข้อมูล</span>
@@ -5496,15 +5500,18 @@
             </div>
 
           </div>
+        </section>
 
+        <!-- ADMIN TAB: CUSTOMIZE (ปรับแต่งระบบ - Mobile Onboarding & Branding) -->
+        <section id="aTab_CUSTOMIZE" class="hidden space-y-6">
           <!-- Mobile Onboarding Background & Slides Customizer Card -->
           <div class="max-w-4xl bg-card text-card-foreground border border-border rounded-2xl p-5 sm:p-6 shadow-sm space-y-5">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-border gap-3">
               <div>
-                <h3 class="font-bold text-base sm:text-lg flex items-center gap-2 text-primary">
+                <h2 class="font-bold text-lg sm:text-xl flex items-center gap-2.5 text-primary">
                   <i data-lucide="smartphone" class="w-5 h-5"></i>
                   <span>ปรับแต่งหน้าต้อนรับบนมือถือ (Mobile Onboarding)</span>
-                </h3>
+                </h2>
                 <p class="text-xs text-muted-foreground mt-0.5">
                   อัปโหลดภาพพื้นหลัง วางลิงก์รูปภาพ หรือปรับหัวข้อ/คำอธิบายทั้ง 3 สไลด์ที่แสดงก่อนเข้าหน้า Login บนมือถือ
                 </p>
@@ -6981,7 +6988,7 @@
   <script src="js/components/analyticsChart.js?v=20261215_01"></script>
   <script src="js/components/calendar.js?v=20261104_08"></script>
   <script src="js/components/projects.js?v=20261104_08"></script>
-  <script src="js/views/navigation.js?v=20261210_06"></script>
+  <script src="js/views/navigation.js?v=20261215_01"></script>
   <script src="js/views/userView.js?v=20261210_06"></script>
   <script src="js/views/adminView.js?v=20261209_01"></script>
   <script src="js/app.js?v=20261210_05"></script>

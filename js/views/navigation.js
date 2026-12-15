@@ -51,7 +51,7 @@ function updateSidebarActiveStates() {
   const inactiveClass = 'sidebar-nav-btn flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200 group text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer';
 
   const userNavIds = ['HOME', 'VOTE', 'RAISE', 'CHAT', 'PROFILE'];
-  const adminNavIds = ['DASHBOARD', 'SETTINGS', 'CHECKIN', 'VOTING', 'QUEUE', 'RANDOM', 'STREAM', 'FILES', 'NOTES', 'CALENDAR', 'PROJECTS', 'SUMMARY', 'MEMBERS', 'DATABASE'];
+  const adminNavIds = ['DASHBOARD', 'SETTINGS', 'CHECKIN', 'VOTING', 'QUEUE', 'RANDOM', 'STREAM', 'FILES', 'NOTES', 'CALENDAR', 'PROJECTS', 'SUMMARY', 'MEMBERS', 'CUSTOMIZE', 'DATABASE'];
 
   const isAdminMode = window.currentRole === 'ADMIN';
 
@@ -330,6 +330,7 @@ function updateDesktopHeader() {
       RANDOM: ['วงล้อสุ่มชื่อ', 'สุ่มชื่อสมาชิกในที่ประชุมพร้อมเอฟเฟกต์เสียง'],
       SUMMARY: ['ประวัติและสรุปผล', 'รายงานผลการประชุมและส่งออกข้อมูล'],
       SETTINGS: ['ตั้งค่าระบบ', 'จัดการรหัสผ่านและการตั้งค่าผู้ดูแลระบบ'],
+      CUSTOMIZE: ['ปรับแต่งระบบ', 'ปรับแต่งหน้าต้อนรับบนมือถือ ภาพพื้นหลัง และข้อความของระบบ'],
       DATABASE: ['เชื่อมต่อฐานข้อมูล', 'จัดการการเชื่อมต่อ Supabase (Cloud) และ MySQL / MariaDB']
     };
     const [t, s] = adminTitles[window.activeAdminTab] || ['จัดการการประชุม', 'ระบบจัดการการประชุม COMSAN'];
@@ -1066,6 +1067,7 @@ const ADMIN_TAB_TO_PATH = {
   PROJECTS: '/projects',
   SUMMARY: '/summary',
   MEMBERS: '/members',
+  CUSTOMIZE: '/customize',
   DATABASE: '/database',
   CHAT: '/chat'
 };
@@ -1362,7 +1364,7 @@ function actuallySwitchAdminTab(tab, updateUrl = true) {
     return;
   }
   window.activeAdminTab = tab;
-  ['DASHBOARD', 'CHAT', 'SETTINGS', 'CHECKIN', 'VOTING', 'QUEUE', 'RANDOM', 'STREAM', 'FILES', 'NOTES', 'CALENDAR', 'PROJECTS', 'SUMMARY', 'MEMBERS', 'DATABASE'].forEach(t => {
+  ['DASHBOARD', 'CHAT', 'SETTINGS', 'CHECKIN', 'VOTING', 'QUEUE', 'RANDOM', 'STREAM', 'FILES', 'NOTES', 'CALENDAR', 'PROJECTS', 'SUMMARY', 'MEMBERS', 'CUSTOMIZE', 'DATABASE'].forEach(t => {
     const sec = document.getElementById(`aTab_${t}`);
     if (sec) sec.classList.toggle('hidden', t !== tab);
   });
@@ -1419,7 +1421,13 @@ function actuallySwitchAdminTab(tab, updateUrl = true) {
 
   if (tab === 'SETTINGS') {
     if (typeof window.initAdminSupabaseSettingsUI === 'function') window.initAdminSupabaseSettingsUI();
+  }
+
+  if (tab === 'CUSTOMIZE') {
     if (typeof window.initAdminOnboardingSettingsUI === 'function') window.initAdminOnboardingSettingsUI();
+    if (typeof lucide !== 'undefined' && lucide.createIcons) {
+      setTimeout(() => lucide.createIcons(), 50);
+    }
   }
 
   if (tab === 'DATABASE') {
@@ -1506,6 +1514,14 @@ function handleCurrentRoute(isInitial = false) {
       window.switchRoleView('ADMIN', true);
     }
     actuallySwitchAdminTab('MEMBERS', false);
+    return;
+  }
+  if (rawPath === '/customize') {
+    if (window.currentRole !== 'ADMIN' && typeof window.switchRoleView === 'function') {
+      window.activeAdminTab = 'CUSTOMIZE';
+      window.switchRoleView('ADMIN', true);
+    }
+    actuallySwitchAdminTab('CUSTOMIZE', false);
     return;
   }
   if (rawPath === '/database') {
