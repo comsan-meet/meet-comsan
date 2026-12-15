@@ -407,7 +407,7 @@
                 อีเมล หรือ ชื่อผู้ใช้งาน
               </label>
               <input type="text" id="memberLoginEmail" placeholder="name@kkumail.com" required autocomplete="username"
-                class="w-full px-4 sm:px-3.5 py-3 sm:py-2.5 rounded-full sm:rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition shadow-[0_1px_2px_rgba(15,23,42,0.03)]" />
+                class="w-full px-4 sm:px-3.5 py-3 sm:py-2.5 rounded-full border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition shadow-[0_1px_2px_rgba(15,23,42,0.03)]" />
             </div>
 
             <div class="space-y-1.5">
@@ -416,7 +416,7 @@
               </label>
               <div class="relative flex items-center">
                 <input type="password" id="memberLoginPass" placeholder="••••••••••" autocomplete="current-password"
-                  class="w-full pl-4 sm:pl-3.5 pr-11 sm:pr-10 py-3 sm:py-2.5 rounded-full sm:rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition shadow-[0_1px_2px_rgba(15,23,42,0.03)]" />
+                  class="w-full pl-4 sm:pl-3.5 pr-11 sm:pr-10 py-3 sm:py-2.5 rounded-full border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition shadow-[0_1px_2px_rgba(15,23,42,0.03)]" />
                 <button type="button" onclick="togglePasswordVisibility('memberLoginPass', this)" aria-label="แสดงหรือซ่อนรหัสผ่าน"
                   class="absolute right-3.5 sm:right-3 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 p-1 transition cursor-pointer">
                   <i data-lucide="eye-off" class="w-4 h-4"></i>
@@ -443,7 +443,7 @@
             </div>
 
             <button type="submit" id="btnMemberLoginSubmit"
-              class="aura-btn-primary w-full py-3.5 sm:py-3 px-4 rounded-full sm:rounded-xl text-white font-semibold text-sm transition-all active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2">
+              class="aura-btn-primary w-full py-3.5 sm:py-3 px-4 rounded-full text-white font-semibold text-sm transition-all active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2">
               <span>เข้าสู่ระบบ</span>
             </button>
           </form>
@@ -458,8 +458,8 @@
           <!-- KKU Account Button -->
           <div>
             <button type="button" id="btnKkuAccountLogin" onclick="handleKkuAccountLogin()"
-              class="group w-full py-3 sm:py-2.5 px-4 rounded-full sm:rounded-2xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-900/90 hover:border-[#A63A22]/60 hover:bg-slate-50/80 dark:hover:bg-slate-800/80 transition-all duration-200 flex items-center justify-center gap-3 cursor-pointer shadow-[0_1px_3px_rgba(15,23,42,0.04)] active:scale-[0.99]">
-              <span class="w-7 h-7 rounded-full sm:rounded-lg bg-white border border-slate-100 flex items-center justify-center p-0.5 shrink-0 shadow-2xs">
+              class="group w-full py-3 sm:py-2.5 px-4 rounded-full border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-900/90 hover:border-[#A63A22]/60 hover:bg-slate-50/80 dark:hover:bg-slate-800/80 transition-all duration-200 flex items-center justify-center gap-3 cursor-pointer shadow-[0_1px_3px_rgba(15,23,42,0.04)] active:scale-[0.99]">
+              <span class="w-7 h-7 rounded-full bg-white border border-slate-100 flex items-center justify-center p-0.5 shrink-0 shadow-2xs">
                 <img src="/kku_logo.png" alt="ตรามหาวิทยาลัยขอนแก่น (KKU)" class="w-full h-full object-contain" />
               </span>
               <span class="text-sm font-semibold text-slate-800 dark:text-slate-100 group-hover:text-[#A63A22] dark:group-hover:text-amber-200 transition-colors">
@@ -486,8 +486,8 @@
           </div>
 
           <button type="button" onclick="handleKkuAccountLogin()"
-            class="group w-full py-2.5 px-4 rounded-full sm:rounded-2xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-900/90 hover:border-[#A63A22]/60 hover:bg-slate-50/80 dark:hover:bg-slate-800/80 text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 transition flex items-center justify-center gap-2.5 cursor-pointer shadow-2xs">
-            <span class="w-6 h-6 rounded-full sm:rounded-md bg-white border border-slate-100 flex items-center justify-center p-0.5 shrink-0">
+            class="group w-full py-2.5 px-4 rounded-full border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-900/90 hover:border-[#A63A22]/60 hover:bg-slate-50/80 dark:hover:bg-slate-800/80 text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 transition flex items-center justify-center gap-2.5 cursor-pointer shadow-2xs">
+            <span class="w-6 h-6 rounded-full bg-white border border-slate-100 flex items-center justify-center p-0.5 shrink-0">
               <img src="/kku_logo.png" alt="KKU" class="w-full h-full object-contain" />
             </span>
             <span>สมัครรวดเร็วด้วย KKU Account</span>
@@ -503,7 +503,7 @@
             <div class="space-y-1.5 sm:space-y-1">
               <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 pl-1 sm:pl-0" for="regEmail">อีเมล *</label>
               <input type="email" id="regEmail" placeholder="name@kkumail.com หรืออีเมลของคุณ" required autocomplete="email"
-                class="w-full px-4 sm:px-3.5 py-3 sm:py-2.5 rounded-full sm:rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-sm text-foreground placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition shadow-[0_1px_2px_rgba(15,23,42,0.03)]" />
+                class="w-full px-4 sm:px-3.5 py-3 sm:py-2.5 rounded-full border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-sm text-foreground placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition shadow-[0_1px_2px_rgba(15,23,42,0.03)]" />
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-2.5">
@@ -511,7 +511,7 @@
                 <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 pl-1 sm:pl-0" for="regPassword">รหัสผ่าน (6+ ตัวอักษร) *</label>
                 <div class="relative flex items-center">
                   <input type="password" id="regPassword" placeholder="••••••••" required minlength="6" autocomplete="new-password"
-                    class="w-full pl-4 sm:pl-3.5 pr-11 sm:pr-9 py-3 sm:py-2.5 rounded-full sm:rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-sm text-foreground placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition shadow-[0_1px_2px_rgba(15,23,42,0.03)]" />
+                    class="w-full pl-4 sm:pl-3.5 pr-11 sm:pr-9 py-3 sm:py-2.5 rounded-full border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-sm text-foreground placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition shadow-[0_1px_2px_rgba(15,23,42,0.03)]" />
                   <button type="button" onclick="togglePasswordVisibility('regPassword', this)" class="absolute right-3.5 sm:right-2.5 text-slate-400 hover:text-foreground p-1 cursor-pointer">
                     <i data-lucide="eye-off" class="w-4 h-4 sm:w-3.5 sm:h-3.5"></i>
                   </button>
@@ -520,7 +520,7 @@
               <div class="space-y-1.5 sm:space-y-1">
                 <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 pl-1 sm:pl-0" for="regConfirmPassword">ยืนยันรหัสผ่าน *</label>
                 <input type="password" id="regConfirmPassword" placeholder="••••••••" required minlength="6" autocomplete="new-password"
-                  class="w-full px-4 sm:px-3.5 py-3 sm:py-2.5 rounded-full sm:rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-sm text-foreground placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition shadow-[0_1px_2px_rgba(15,23,42,0.03)]" />
+                  class="w-full px-4 sm:px-3.5 py-3 sm:py-2.5 rounded-full border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-sm text-foreground placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition shadow-[0_1px_2px_rgba(15,23,42,0.03)]" />
               </div>
             </div>
 
@@ -528,12 +528,12 @@
               <div class="space-y-1.5 sm:space-y-1">
                 <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 pl-1 sm:pl-0" for="regFirstName">ชื่อจริง *</label>
                 <input type="text" id="regFirstName" placeholder="เช่น ธนกฤต" required
-                  class="w-full px-4 sm:px-3.5 py-3 sm:py-2.5 rounded-full sm:rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-sm text-foreground placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition shadow-[0_1px_2px_rgba(15,23,42,0.03)]" />
+                  class="w-full px-4 sm:px-3.5 py-3 sm:py-2.5 rounded-full border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-sm text-foreground placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition shadow-[0_1px_2px_rgba(15,23,42,0.03)]" />
               </div>
               <div class="space-y-1.5 sm:space-y-1">
                 <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 pl-1 sm:pl-0" for="regLastName">นามสกุล *</label>
                 <input type="text" id="regLastName" placeholder="เช่น ยอดเยี่ยม" required
-                  class="w-full px-4 sm:px-3.5 py-3 sm:py-2.5 rounded-full sm:rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-sm text-foreground placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition shadow-[0_1px_2px_rgba(15,23,42,0.03)]" />
+                  class="w-full px-4 sm:px-3.5 py-3 sm:py-2.5 rounded-full border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-sm text-foreground placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition shadow-[0_1px_2px_rgba(15,23,42,0.03)]" />
               </div>
             </div>
 
@@ -541,12 +541,12 @@
               <div class="space-y-1.5 sm:space-y-1">
                 <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 pl-1 sm:pl-0" for="regNickname">ชื่อเล่น *</label>
                 <input type="text" id="regNickname" placeholder="เช่น บอม" required
-                  class="w-full px-4 sm:px-3.5 py-3 sm:py-2.5 rounded-full sm:rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-sm text-foreground placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition shadow-[0_1px_2px_rgba(15,23,42,0.03)]" />
+                  class="w-full px-4 sm:px-3.5 py-3 sm:py-2.5 rounded-full border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-sm text-foreground placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition shadow-[0_1px_2px_rgba(15,23,42,0.03)]" />
               </div>
               <div class="space-y-1.5 sm:space-y-1">
                 <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 pl-1 sm:pl-0" for="regStudentId">รหัสนักศึกษา</label>
                 <input type="text" id="regStudentId" placeholder="เช่น 683380xxx-x"
-                  class="w-full px-4 sm:px-3.5 py-3 sm:py-2.5 rounded-full sm:rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-sm text-foreground placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition shadow-[0_1px_2px_rgba(15,23,42,0.03)]" />
+                  class="w-full px-4 sm:px-3.5 py-3 sm:py-2.5 rounded-full border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-sm text-foreground placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition shadow-[0_1px_2px_rgba(15,23,42,0.03)]" />
               </div>
             </div>
 
@@ -554,7 +554,7 @@
               <div class="space-y-1.5 sm:space-y-1">
                 <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 pl-1 sm:pl-0" for="regYear">ชั้นปี</label>
                 <select id="regYear"
-                  class="w-full px-3.5 sm:px-3 py-3 sm:py-2.5 rounded-full sm:rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+                  class="w-full px-3.5 sm:px-3 py-3 sm:py-2.5 rounded-full border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
                   <option value="1">ปี 1</option>
                   <option value="2">ปี 2</option>
                   <option value="3">ปี 3</option>
@@ -565,14 +565,14 @@
               <div class="col-span-2 space-y-1.5 sm:space-y-1">
                 <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 pl-1 sm:pl-0" for="regMajor">สาขาวิชา</label>
                 <input type="text" id="regMajor" placeholder="เช่น CS, IT, AI, GIS, CySec"
-                  class="w-full px-4 sm:px-3.5 py-3 sm:py-2.5 rounded-full sm:rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-sm text-foreground placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition shadow-[0_1px_2px_rgba(15,23,42,0.03)]" />
+                  class="w-full px-4 sm:px-3.5 py-3 sm:py-2.5 rounded-full border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-sm text-foreground placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition shadow-[0_1px_2px_rgba(15,23,42,0.03)]" />
               </div>
             </div>
 
             <div class="space-y-1.5 sm:space-y-1">
               <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 pl-1 sm:pl-0" for="regPosition">ฝ่าย / ตำแหน่งในชมรม</label>
               <input type="text" id="regPosition" list="comsanDeptSuggestions" value="สมาชิกชมรม"
-                class="w-full px-4 sm:px-3.5 py-3 sm:py-2.5 rounded-full sm:rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition shadow-[0_1px_2px_rgba(15,23,42,0.03)]" />
+                class="w-full px-4 sm:px-3.5 py-3 sm:py-2.5 rounded-full border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition shadow-[0_1px_2px_rgba(15,23,42,0.03)]" />
               <datalist id="comsanDeptSuggestions">
                 <option value="สมาชิกชมรม"></option>
                 <option value="ประธานชมรม"></option>
@@ -595,7 +595,7 @@
             </div>
 
             <button type="submit" id="btnSubmitAccountRegister"
-              class="aura-btn-primary w-full py-3.5 sm:py-3 px-4 rounded-full sm:rounded-xl text-white font-semibold text-sm transition-all active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2">
+              class="aura-btn-primary w-full py-3.5 sm:py-3 px-4 rounded-full text-white font-semibold text-sm transition-all active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2">
               <i data-lucide="user-plus" class="w-4 h-4"></i>
               <span>ส่งคำขอสร้างบัญชี</span>
             </button>
@@ -625,13 +625,13 @@
           </div>
 
           <!-- 2-Mode Switcher: Link Existing Legacy Account vs Create New Account -->
-          <div class="flex items-center gap-1 p-1 rounded-full sm:rounded-2xl bg-slate-100 dark:bg-slate-950/90 border border-slate-200/70 dark:border-slate-800">
+          <div class="flex items-center gap-1 p-1 rounded-full bg-slate-100 dark:bg-slate-950/90 border border-slate-200/70 dark:border-slate-800">
             <button type="button" id="kkuSubTab_LINK" onclick="switchKkuOnboardMode('LINK')"
-              class="flex-1 py-2 px-2.5 rounded-full sm:rounded-xl text-xs font-bold transition-all cursor-pointer bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm">
+              class="flex-1 py-2 px-2.5 rounded-full text-xs font-bold transition-all cursor-pointer bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm">
               เชื่อมบัญชีสมาชิกเดิม
             </button>
             <button type="button" id="kkuSubTab_NEW" onclick="switchKkuOnboardMode('NEW')"
-              class="flex-1 py-2 px-2.5 rounded-full sm:rounded-xl text-xs font-semibold transition-all cursor-pointer text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200">
+              class="flex-1 py-2 px-2.5 rounded-full text-xs font-semibold transition-all cursor-pointer text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200">
               สร้างบัญชีสมาชิกใหม่
             </button>
           </div>
@@ -649,14 +649,14 @@
               <div class="space-y-1.5 sm:space-y-1">
                 <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 pl-1 sm:pl-0" for="kkuLinkUsername">ชื่อผู้ใช้งานเดิม *</label>
                 <input type="text" id="kkuLinkUsername" placeholder="ชื่อเล่น, ชื่อจริง, รหัส COMSAN-XX หรือรหัสนักศึกษา" required
-                  class="w-full px-4 sm:px-3.5 py-3 sm:py-2.5 rounded-full sm:rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-sm text-foreground placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition shadow-[0_1px_2px_rgba(15,23,42,0.03)]" />
+                  class="w-full px-4 sm:px-3.5 py-3 sm:py-2.5 rounded-full border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-sm text-foreground placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition shadow-[0_1px_2px_rgba(15,23,42,0.03)]" />
               </div>
 
               <div class="space-y-1.5 sm:space-y-1">
                 <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 pl-1 sm:pl-0" for="kkuLinkPassword">รหัสผ่านเดิม (หรือรหัสนักศึกษา) *</label>
                 <div class="relative flex items-center">
                   <input type="password" id="kkuLinkPassword" placeholder="กรอกรหัสผ่านเดิมของคุณ..." required
-                    class="w-full pl-4 sm:pl-3.5 pr-11 sm:pr-9 py-3 sm:py-2.5 rounded-full sm:rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-sm text-foreground placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition shadow-[0_1px_2px_rgba(15,23,42,0.03)]" />
+                    class="w-full pl-4 sm:pl-3.5 pr-11 sm:pr-9 py-3 sm:py-2.5 rounded-full border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-sm text-foreground placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition shadow-[0_1px_2px_rgba(15,23,42,0.03)]" />
                   <button type="button" onclick="togglePasswordVisibility('kkuLinkPassword', this)" class="absolute right-3.5 sm:right-2.5 text-slate-400 hover:text-foreground p-1 cursor-pointer">
                     <i data-lucide="eye-off" class="w-4 h-4 sm:w-3.5 sm:h-3.5"></i>
                   </button>
@@ -669,7 +669,7 @@
               </div>
 
               <button type="submit" id="btnSubmitKkuLink"
-                class="aura-btn-primary w-full py-3.5 sm:py-3 px-4 rounded-full sm:rounded-xl text-white font-semibold text-sm transition-all active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2">
+                class="aura-btn-primary w-full py-3.5 sm:py-3 px-4 rounded-full text-white font-semibold text-sm transition-all active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2">
                 <i data-lucide="link-2" class="w-4 h-4"></i>
                 <span>เชื่อมบัญชีและเข้าสู่ระบบทันที</span>
               </button>
@@ -688,12 +688,12 @@
                 <div class="space-y-1.5 sm:space-y-1">
                   <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 pl-1 sm:pl-0" for="kkuOnboardFirstName">ชื่อจริง *</label>
                   <input type="text" id="kkuOnboardFirstName" required
-                    class="w-full px-4 sm:px-3.5 py-3 sm:py-2.5 rounded-full sm:rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition shadow-[0_1px_2px_rgba(15,23,42,0.03)]" />
+                    class="w-full px-4 sm:px-3.5 py-3 sm:py-2.5 rounded-full border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition shadow-[0_1px_2px_rgba(15,23,42,0.03)]" />
                 </div>
                 <div class="space-y-1.5 sm:space-y-1">
                   <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 pl-1 sm:pl-0" for="kkuOnboardLastName">นามสกุล *</label>
                   <input type="text" id="kkuOnboardLastName" required
-                    class="w-full px-4 sm:px-3.5 py-3 sm:py-2.5 rounded-full sm:rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition shadow-[0_1px_2px_rgba(15,23,42,0.03)]" />
+                    class="w-full px-4 sm:px-3.5 py-3 sm:py-2.5 rounded-full border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition shadow-[0_1px_2px_rgba(15,23,42,0.03)]" />
                 </div>
               </div>
 
@@ -701,12 +701,12 @@
                 <div class="space-y-1.5 sm:space-y-1">
                   <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 pl-1 sm:pl-0" for="kkuOnboardNickname">ชื่อเล่น *</label>
                   <input type="text" id="kkuOnboardNickname" placeholder="เช่น บอม" required
-                    class="w-full px-4 sm:px-3.5 py-3 sm:py-2.5 rounded-full sm:rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-sm text-foreground placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition shadow-[0_1px_2px_rgba(15,23,42,0.03)]" />
+                    class="w-full px-4 sm:px-3.5 py-3 sm:py-2.5 rounded-full border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-sm text-foreground placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition shadow-[0_1px_2px_rgba(15,23,42,0.03)]" />
                 </div>
                 <div class="space-y-1.5 sm:space-y-1">
                   <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 pl-1 sm:pl-0" for="kkuOnboardStudentId">รหัสนักศึกษา</label>
                   <input type="text" id="kkuOnboardStudentId" placeholder="เช่น 683380xxx-x"
-                    class="w-full px-4 sm:px-3.5 py-3 sm:py-2.5 rounded-full sm:rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-sm text-foreground placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition shadow-[0_1px_2px_rgba(15,23,42,0.03)]" />
+                    class="w-full px-4 sm:px-3.5 py-3 sm:py-2.5 rounded-full border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-sm text-foreground placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition shadow-[0_1px_2px_rgba(15,23,42,0.03)]" />
                 </div>
               </div>
 
@@ -714,7 +714,7 @@
                 <div class="space-y-1.5 sm:space-y-1">
                   <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 pl-1 sm:pl-0" for="kkuOnboardYear">ชั้นปี</label>
                   <select id="kkuOnboardYear"
-                    class="w-full px-3.5 sm:px-3 py-3 sm:py-2.5 rounded-full sm:rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+                    class="w-full px-3.5 sm:px-3 py-3 sm:py-2.5 rounded-full border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
                     <option value="1">ปี 1</option>
                     <option value="2">ปี 2</option>
                     <option value="3">ปี 3</option>
@@ -725,14 +725,14 @@
                 <div class="col-span-2 space-y-1.5 sm:space-y-1">
                   <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 pl-1 sm:pl-0" for="kkuOnboardMajor">สาขาวิชา</label>
                   <input type="text" id="kkuOnboardMajor" placeholder="เช่น CS, IT, AI, GIS"
-                    class="w-full px-4 sm:px-3.5 py-3 sm:py-2.5 rounded-full sm:rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-sm text-foreground placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition shadow-[0_1px_2px_rgba(15,23,42,0.03)]" />
+                    class="w-full px-4 sm:px-3.5 py-3 sm:py-2.5 rounded-full border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-sm text-foreground placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition shadow-[0_1px_2px_rgba(15,23,42,0.03)]" />
                 </div>
               </div>
 
               <div class="space-y-1.5 sm:space-y-1">
                 <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 pl-1 sm:pl-0" for="kkuOnboardPosition">ฝ่าย / ตำแหน่งในชมรม</label>
                 <input type="text" id="kkuOnboardPosition" list="comsanDeptSuggestions" value="สมาชิกชมรม"
-                  class="w-full px-4 sm:px-3.5 py-3 sm:py-2.5 rounded-full sm:rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition shadow-[0_1px_2px_rgba(15,23,42,0.03)]" />
+                  class="w-full px-4 sm:px-3.5 py-3 sm:py-2.5 rounded-full border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-950/70 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition shadow-[0_1px_2px_rgba(15,23,42,0.03)]" />
               </div>
 
               <div id="kkuOnboardingError" class="text-xs text-rose-600 dark:text-rose-400 hidden font-medium flex items-center gap-1.5 p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20">
@@ -741,7 +741,7 @@
               </div>
 
               <button type="submit" id="btnSubmitKkuOnboarding"
-                class="aura-btn-primary w-full py-3.5 sm:py-3 px-4 rounded-full sm:rounded-xl text-white font-semibold text-sm transition-all active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2">
+                class="aura-btn-primary w-full py-3.5 sm:py-3 px-4 rounded-full text-white font-semibold text-sm transition-all active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2">
                 <i data-lucide="send" class="w-4 h-4"></i>
                 <span>ยืนยันและส่งคำขออนุมัติบัญชีใหม่</span>
               </button>
@@ -792,12 +792,12 @@
 
           <div class="space-y-2">
             <button type="button" id="btnCheckPendingStatus" onclick="manualCheckPendingApprovalStatus()"
-              class="aura-btn-primary w-full py-3.5 sm:py-3 px-4 rounded-full sm:rounded-xl text-white font-semibold text-xs sm:text-sm transition cursor-pointer flex items-center justify-center gap-2">
+              class="aura-btn-primary w-full py-3.5 sm:py-3 px-4 rounded-full text-white font-semibold text-xs sm:text-sm transition cursor-pointer flex items-center justify-center gap-2">
               <i data-lucide="refresh-cw" class="w-4 h-4"></i>
               <span>ตรวจสอบสถานะการอนุมัติ</span>
             </button>
             <button type="button" onclick="signOutPendingOrOAuth()"
-              class="w-full py-3 sm:py-2.5 px-4 rounded-full sm:rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-300 transition cursor-pointer">
+              class="w-full py-3 sm:py-2.5 px-4 rounded-full border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-300 transition cursor-pointer">
               กลับหน้าเข้าสู่ระบบ / ใช้บัญชีอื่น
             </button>
           </div>
@@ -818,10 +818,10 @@
             <p id="rejectedAccountReason">กรุณาตรวจสอบข้อมูลแล้วส่งคำขอใหม่อีกครั้ง</p>
           </div>
           <div class="space-y-2">
-            <button type="button" onclick="reapplyRejectedAccount()" class="aura-btn-primary w-full py-3.5 sm:py-3 px-4 rounded-full sm:rounded-xl text-white font-semibold text-xs sm:text-sm transition cursor-pointer">
+            <button type="button" onclick="reapplyRejectedAccount()" class="aura-btn-primary w-full py-3.5 sm:py-3 px-4 rounded-full text-white font-semibold text-xs sm:text-sm transition cursor-pointer">
               แก้ไขข้อมูลและส่งคำขอใหม่
             </button>
-            <button type="button" onclick="signOutPendingOrOAuth()" class="w-full py-3 sm:py-2.5 px-4 rounded-full sm:rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 transition cursor-pointer">
+            <button type="button" onclick="signOutPendingOrOAuth()" class="w-full py-3 sm:py-2.5 px-4 rounded-full border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 transition cursor-pointer">
               กลับหน้าเข้าสู่ระบบ
             </button>
           </div>
@@ -841,7 +841,7 @@
           <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
             หากต้องการเปิดใช้งานอีกครั้ง กรุณาติดต่อ <a href="mailto:comsan.meet@gmail.com" class="text-indigo-600 dark:text-indigo-400 font-semibold hover:underline">comsan.meet@gmail.com</a>
           </p>
-          <button type="button" onclick="signOutPendingOrOAuth()" class="w-full py-3 sm:py-2.5 px-4 rounded-full sm:rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 transition cursor-pointer">
+          <button type="button" onclick="signOutPendingOrOAuth()" class="w-full py-3 sm:py-2.5 px-4 rounded-full border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 transition cursor-pointer">
             กลับหน้าเข้าสู่ระบบ
           </button>
         </div>
