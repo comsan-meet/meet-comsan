@@ -354,8 +354,8 @@
     const tabNew = document.getElementById('kkuSubTab_NEW');
     if (linkPanel) linkPanel.classList.toggle('hidden', !isLink);
     if (newPanel) newPanel.classList.toggle('hidden', isLink);
-    const activeCls = 'flex-1 py-2 px-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm';
-    const inactiveCls = 'flex-1 py-2 px-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200';
+    const activeCls = 'flex-1 py-2 px-2.5 rounded-full sm:rounded-xl text-xs font-bold transition-all cursor-pointer bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm';
+    const inactiveCls = 'flex-1 py-2 px-2.5 rounded-full sm:rounded-xl text-xs font-semibold transition-all cursor-pointer text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200';
     if (tabLink) tabLink.className = isLink ? activeCls : inactiveCls;
     if (tabNew) tabNew.className = !isLink ? activeCls : inactiveCls;
     refreshIcons();
