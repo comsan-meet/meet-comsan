@@ -700,13 +700,13 @@
       listEl.innerHTML = (Array.isArray(orgs) ? orgs : []).map(org => {
         const color = org.color || '#4f46e5';
         const initials = (org.shortName || org.name || 'O').slice(0, 2).toUpperCase();
+        const logoHtml = org.logoUrl
+          ? `<div class="w-11 h-11 rounded-full bg-white border border-slate-200/80 dark:border-slate-700 overflow-hidden flex items-center justify-center p-1 shrink-0 shadow-xs"><img src="${escapeOnboardingHtml(org.logoUrl)}" alt="${escapeOnboardingHtml(org.name)}" class="w-full h-full object-contain rounded-full" /></div>`
+          : `<div class="w-11 h-11 rounded-full text-white font-poppins font-bold text-xs flex items-center justify-center shrink-0 shadow-sm" style="background: linear-gradient(135deg, ${escapeOnboardingHtml(color)}, ${escapeOnboardingHtml(color)}cc);">${escapeOnboardingHtml(initials)}</div>`;
         return `
           <button type="button" onclick="selectOrganizationAndEnter('${escapeOnboardingHtml(org.id)}')"
-            class="group w-full p-3.5 rounded-2xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-900/90 hover:border-indigo-400 dark:hover:border-indigo-500/70 hover:bg-slate-50/80 dark:hover:bg-slate-800/80 transition-all duration-200 flex items-center gap-3.5 text-left cursor-pointer shadow-[0_2px_10px_rgba(15,23,42,0.04)] active:scale-[0.99]">
-            <div class="w-11 h-11 rounded-2xl text-white font-poppins font-bold text-xs flex items-center justify-center shrink-0 shadow-sm"
-              style="background: linear-gradient(135deg, ${escapeOnboardingHtml(color)}, ${escapeOnboardingHtml(color)}cc);">
-              ${escapeOnboardingHtml(initials)}
-            </div>
+            class="group w-full p-3.5 rounded-full border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-900/90 hover:border-indigo-400 dark:hover:border-indigo-500/70 hover:bg-slate-50/80 dark:hover:bg-slate-800/80 transition-all duration-200 flex items-center gap-3.5 text-left cursor-pointer shadow-[0_2px_10px_rgba(15,23,42,0.04)] active:scale-[0.99]">
+            ${logoHtml}
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-2">
                 <span class="text-sm font-bold text-slate-900 dark:text-white truncate">${escapeOnboardingHtml(org.name)}</span>

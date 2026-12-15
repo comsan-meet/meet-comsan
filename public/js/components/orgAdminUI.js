@@ -1,6 +1,7 @@
 /**
  * COMSAN Meeting System - In-App Organization Switcher & Admin Organization CRUD UI
- * - Renders active organization branding & quick switcher in Sidebar & Mobile Header
+ * - Single clean Org Switcher (Sidebar on Desktop, Header on Mobile — never duplicated!)
+ * - Supports custom Organization Logo upload (PNG/JPG/WebP) or URL per organization
  * - Provides Admin CRUD (Add / Edit / Delete organizations) inside /customize
  */
 
@@ -20,6 +21,7 @@
 
   let _editingOrgId = null;
   let _selectedOrgColor = '#0ea5e9';
+  let _draftLogoUrl = '';
 
   function esc(str) {
     if (typeof window.escapeHtml === 'function') return window.escapeHtml(str);
@@ -34,6 +36,80 @@
   function toast(msg, type) {
     if (typeof window.showToast === 'function') window.showToast(msg, type || 'info');
     else alert(msg);
+  }
+
+  function renderOrgLogoMark(org, sizeClass = 'w-11 h-11', textClass = 'text-xs') {
+    const color = (org && org.color) || '#4f46e5';
+    const initials = ((org && (org.shortName || org.name)) || 'O').slice(0, 2).toUpperCase();
+    const logoUrl = org && typeof org.logoUrl === 'string' ? org.logoUrl.trim() : '';
+    if (logoUrl) {
+      return `
+        <div class="${sizeClass} rounded-full bg-white border border-border/80 overflow-hidden flex items-center justify-center p-1 shrink-0 shadow-2xs">
+          <img src="${esc(logoUrl)}" alt="${esc(org?.name || 'Org')}" class="w-full h-full object-contain rounded-full"
+            onerror="this.parentElement.style.background='${esc(color)}';this.parentElement.innerHTML='<span class=\\'font-poppins font-bold ${textClass} text-white\\'>${esc(initials)}</span>';" />
+        </div>
+      `;
+    }
+    return `
+      <div class="${sizeClass} rounded-full text-white font-poppins font-bold ${textClass} flex items-center justify-center shrink-0 shadow-sm"
+        style="background: linear-gradient(135deg, ${esc(color)}, ${esc(color)}cc);">
+        ${esc(initials)}
+      </div>
+    `;
+  }
+
+  function compressOrgLogoFile(file) {
+    return new Promise((resolve, reject) => {
+      if (!file || !file.type || !file.type.startsWith('image/')) {
+        reject(new Error('กรุณาเลือกไฟล์รูปภาพ (PNG, JPG, WebP, SVG)'));
+        return;
+      }
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('ไม่สามารถอ่านไฟล์โลโก้ได้'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('ไฟล์รูปภาพไม่ถูกต้อง'));
+        img.onload = () => {
+          try {
+            const maxDim = 256;
+            let w = img.naturalWidth || img.width;
+            let h = img.naturalHeight || img.height;
+            if (w > maxDim || h > maxDim) {
+              const ratio = Math.min(maxDim / w, maxDim / h);
+              w = Math.max(1, Math.round(w * ratio));
+              h = Math.max(1, Math.round(h * ratio));
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, w, h);
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(img, 0, 0, w, h);
+            // Preserve transparency for PNG/WebP/SVG; compress to JPEG if PNG is large
+            let dataUrl = canvas.toDataURL('image/png');
+            if (dataUrl.length > 95000) {
+              dataUrl = canvas.toDataURL('image/webp', 0.85);
+            }
+            if (dataUrl.length > 95000) {
+              const c2 = document.createElement('canvas');
+              c2.width = w; c2.height = h;
+              const ctx2 = c2.getContext('2d');
+              ctx2.fillStyle = '#ffffff';
+              ctx2.fillRect(0, 0, w, h);
+              ctx2.drawImage(img, 0, 0, w, h);
+              dataUrl = c2.toDataURL('image/jpeg', 0.82);
+            }
+            resolve(dataUrl);
+          } catch (err) {
+            reject(err);
+          }
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
   }
 
   function getCurrentUserObj() {
@@ -60,7 +136,7 @@
   }
 
   // =========================================================================
-  // 1. IN-APP ACTIVE ORGANIZATION BRANDING & SWITCHER
+  // 1. IN-APP ACTIVE ORGANIZATION BRANDING & SINGLE SWITCHER
   // =========================================================================
 
   function renderActiveOrgBranding() {
@@ -79,17 +155,13 @@
       sidebarSub.textContent = activeOrg.name;
     }
 
-    // 2. Sidebar Organization Pill Switcher
+    // 2. Sidebar Organization Pill Switcher (Desktop single switcher)
     const sidebarSlot = document.getElementById('sidebarOrgSwitcherSlot');
     if (sidebarSlot) {
-      const initials = (activeOrg.shortName || activeOrg.name || 'O').slice(0, 2).toUpperCase();
       sidebarSlot.innerHTML = `
         <button type="button" ${canSwitch ? 'onclick="openOrgSwitcherModal()"' : ''}
           class="w-full flex items-center gap-2.5 px-3 py-2 rounded-full border border-border/80 bg-background/85 ${canSwitch ? 'hover:bg-muted/70 hover:border-primary/40 cursor-pointer active:scale-[0.99]' : 'cursor-default'} transition text-left shadow-2xs">
-          <span class="w-6 h-6 rounded-full text-white font-poppins font-bold text-[10px] flex items-center justify-center shrink-0 shadow-2xs"
-            style="background: linear-gradient(135deg, ${esc(color)}, ${esc(color)}cc);">
-            ${esc(initials)}
-          </span>
+          ${renderOrgLogoMark(activeOrg, 'w-6 h-6', 'text-[9px]')}
           <div class="min-w-0 flex-1">
             <div class="text-xs font-bold text-foreground truncate leading-tight">${esc(activeOrg.name)}</div>
           </div>
@@ -102,15 +174,15 @@
       `;
     }
 
-    // 3. Compact Org Switcher Pill in Main Header (visible on Mobile & Desktop when multi-org)
+    // 3. Mobile-ONLY Header Org Switcher Pill (md:hidden -> NEVER duplicates Sidebar switcher on Desktop!)
     const mobilePill = document.getElementById('headerOrgSwitcherBtn');
     if (mobilePill) {
       if (canSwitch) {
         mobilePill.classList.remove('hidden');
-        mobilePill.classList.add('inline-flex');
+        mobilePill.classList.add('inline-flex', 'md:!hidden');
         mobilePill.innerHTML = `
-          <span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${esc(color)}"></span>
-          <span class="max-w-[96px] sm:max-w-[140px] truncate">${esc(activeOrg.name)}</span>
+          ${renderOrgLogoMark(activeOrg, 'w-5 h-5', 'text-[8px]')}
+          <span class="max-w-[92px] truncate">${esc(activeOrg.name)}</span>
           <i data-lucide="chevron-down" class="w-3.5 h-3.5 opacity-70 shrink-0"></i>
         `;
       } else {
@@ -153,7 +225,7 @@
           <div class="pt-2 border-t border-border flex items-center justify-between gap-2">
             <span class="text-[11px] text-muted-foreground">สิทธิ์ผู้ดูแลระบบสามารถเพิ่มหรือแก้ไของค์กรได้</span>
             <button type="button" onclick="closeOrgSwitcherModal(); if(typeof switchRoleView==='function') switchRoleView('ADMIN', true); if(typeof switchAdminTab==='function') switchAdminTab('CUSTOMIZE');"
-              class="px-3 py-1.5 rounded-full bg-primary/10 hover:bg-primary/20 text-primary text-xs font-bold transition cursor-pointer shrink-0">
+              class="px-3.5 py-1.5 rounded-full bg-primary/10 hover:bg-primary/20 text-primary text-xs font-bold transition cursor-pointer shrink-0">
               จัดการองค์กร
             </button>
           </div>
@@ -176,14 +248,10 @@
       listEl.innerHTML = orgs.map(org => {
         const isActive = org.id === activeId;
         const color = org.color || '#4f46e5';
-        const initials = (org.shortName || org.name || 'O').slice(0, 2).toUpperCase();
         return `
           <button type="button" onclick="${isActive ? 'closeOrgSwitcherModal()' : `window.OrgManager.switchActiveOrganization('${esc(org.id)}')`}"
-            class="w-full p-3.5 rounded-2xl border ${isActive ? 'border-primary bg-primary/[0.06] ring-1 ring-primary/25' : 'border-border bg-background/70 hover:bg-muted/60 hover:border-primary/40'} transition-all flex items-center gap-3.5 text-left cursor-pointer active:scale-[0.99]">
-            <div class="w-11 h-11 rounded-2xl text-white font-poppins font-bold text-xs flex items-center justify-center shrink-0 shadow-sm"
-              style="background: linear-gradient(135deg, ${esc(color)}, ${esc(color)}cc);">
-              ${esc(initials)}
-            </div>
+            class="w-full p-3.5 rounded-full border ${isActive ? 'border-primary bg-primary/[0.06] ring-1 ring-primary/25' : 'border-border bg-background/70 hover:bg-muted/60 hover:border-primary/40'} transition-all flex items-center gap-3.5 text-left cursor-pointer active:scale-[0.99]">
+            ${renderOrgLogoMark(org, 'w-11 h-11', 'text-xs')}
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-2 flex-wrap">
                 <span class="text-sm font-bold text-foreground truncate">${esc(org.name)}</span>
@@ -208,7 +276,6 @@
     modal.classList.remove('hidden');
     modal.classList.add('flex');
 
-    // Refresh latest orgs in background
     window.OrgManager.fetchOrganizationsFromCloud().then(() => {
       renderList();
       renderActiveOrgBranding();
@@ -224,7 +291,7 @@
   }
 
   // =========================================================================
-  // 2. ADMIN ORGANIZATION CRUD UI (Inside /customize)
+  // 2. ADMIN ORGANIZATION CRUD UI (Inside /customize) + LOGO UPLOAD
   // =========================================================================
 
   function countUsersWithOrgAccess(orgId) {
@@ -255,16 +322,12 @@
       const isActive = org.id === activeId;
       const isProtected = org.id === 'org_comsan';
       const color = org.color || '#4f46e5';
-      const initials = (org.shortName || org.name || 'O').slice(0, 2).toUpperCase();
       const memberCount = countUsersWithOrgAccess(org.id);
 
       return `
-        <div class="rounded-2xl border ${isActive ? 'border-primary/60 bg-primary/[0.04] ring-1 ring-primary/15' : 'border-border bg-muted/20'} p-4 flex flex-col justify-between gap-3.5 transition">
+        <div class="rounded-[24px] border ${isActive ? 'border-primary/60 bg-primary/[0.04] ring-1 ring-primary/15' : 'border-border bg-muted/20'} p-4 flex flex-col justify-between gap-3.5 transition">
           <div class="flex items-start gap-3">
-            <div class="w-11 h-11 rounded-2xl text-white font-poppins font-bold text-xs flex items-center justify-center shrink-0 shadow-sm"
-              style="background: linear-gradient(135deg, ${esc(color)}, ${esc(color)}cc);">
-              ${esc(initials)}
-            </div>
+            ${renderOrgLogoMark(org, 'w-12 h-12', 'text-xs')}
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <h4 class="text-sm font-bold text-foreground truncate">${esc(org.name)}</h4>
@@ -295,13 +358,13 @@
                  </button>`
             }
             <div class="flex items-center gap-1.5">
-              <button type="button" onclick="openAdminOrgEditorModal('${esc(org.id)}')" title="แก้ไของค์กร"
-                class="px-2.5 py-1.5 rounded-full border border-border bg-card hover:bg-muted text-foreground text-[11px] font-semibold inline-flex items-center gap-1 transition cursor-pointer">
+              <button type="button" onclick="openAdminOrgEditorModal('${esc(org.id)}')" title="แก้ไของค์กรและโลโก้"
+                class="px-3 py-1.5 rounded-full border border-border bg-card hover:bg-muted text-foreground text-[11px] font-semibold inline-flex items-center gap-1 transition cursor-pointer">
                 <i data-lucide="pencil" class="w-3 h-3"></i>
                 <span>แก้ไข</span>
               </button>
               ${isProtected
-                ? `<span title="องค์กรหลักของระบบ ไม่สามารถลบได้" class="px-2 py-1 rounded-full text-[10px] text-muted-foreground bg-muted/60">หลัก</span>`
+                ? `<span title="องค์กรหลักของระบบ ไม่สามารถลบได้" class="px-2.5 py-1 rounded-full text-[10px] text-muted-foreground bg-muted/60">หลัก</span>`
                 : `<button type="button" onclick="deleteAdminOrganization('${esc(org.id)}')" title="ลบองค์กร"
                      class="w-7 h-7 rounded-full border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 flex items-center justify-center transition cursor-pointer">
                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
@@ -324,6 +387,18 @@
     renderActiveOrgBranding();
   }
 
+  function updateOrgEditorLogoPreview() {
+    const slot = document.getElementById('orgFormLogoPreviewSlot');
+    if (!slot) return;
+    const name = document.getElementById('orgFormName')?.value || 'องค์กร';
+    const shortName = document.getElementById('orgFormShortName')?.value || 'OR';
+    slot.innerHTML = renderOrgLogoMark(
+      { name, shortName, color: _selectedOrgColor, logoUrl: _draftLogoUrl },
+      'w-14 h-14',
+      'text-sm'
+    );
+  }
+
   function ensureAdminOrgEditorModalDom() {
     let modal = document.getElementById('adminOrgEditorModal');
     if (modal) return modal;
@@ -332,7 +407,7 @@
     modal.className = 'fixed inset-0 z-[95] hidden items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4';
     modal.onclick = (e) => { if (e.target === modal) closeAdminOrgEditorModal(); };
     modal.innerHTML = `
-      <div class="w-full max-w-md bg-card text-card-foreground border border-border rounded-[28px] p-5 sm:p-6 shadow-2xl space-y-4">
+      <div class="w-full max-w-md bg-card text-card-foreground border border-border rounded-[28px] p-5 sm:p-6 shadow-2xl space-y-4 max-h-[92dvh] overflow-y-auto">
         <div class="flex items-center justify-between gap-2">
           <h3 id="adminOrgEditorTitle" class="font-bold text-base sm:text-lg text-foreground flex items-center gap-2">
             <i data-lucide="building-2" class="w-5 h-5 text-primary"></i>
@@ -345,9 +420,35 @@
         </div>
 
         <form onsubmit="saveAdminOrgEditorForm(event)" class="space-y-3.5">
+          <!-- Organization Logo Upload & URL Picker -->
+          <div class="p-3.5 rounded-2xl bg-muted/35 border border-border space-y-2.5">
+            <label class="block text-xs font-bold text-foreground">โลโก้องค์กร (Organization Logo)</label>
+            <div class="flex items-center gap-3">
+              <div id="orgFormLogoPreviewSlot" class="shrink-0"></div>
+              <div class="flex-1 min-w-0 space-y-2">
+                <input type="file" id="orgFormLogoFileInput" accept="image/*" class="hidden" onchange="handleAdminOrgLogoUpload(this)" />
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <button type="button" onclick="document.getElementById('orgFormLogoFileInput').click()"
+                    class="px-3 py-1.5 rounded-full bg-primary/10 hover:bg-primary/20 text-primary border border-primary/25 text-[11px] font-bold inline-flex items-center gap-1 transition cursor-pointer">
+                    <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
+                    <span>อัปโหลดโลโก้</span>
+                  </button>
+                  <button type="button" onclick="clearAdminOrgLogo()"
+                    class="px-2.5 py-1.5 rounded-full border border-border bg-card hover:bg-muted text-[11px] font-semibold text-muted-foreground hover:text-foreground transition cursor-pointer">
+                    ใช้ตัวอักษรย่อ
+                  </button>
+                </div>
+                <input type="text" id="orgFormLogoUrlInput" placeholder="หรือวางลิงก์รูปโลโก้ (/comsan_logo.png, https://...)"
+                  oninput="handleAdminOrgLogoUrlInput(this.value)"
+                  class="w-full px-3.5 py-1.5 rounded-full bg-background border border-input text-[11px] text-foreground" />
+              </div>
+            </div>
+          </div>
+
           <div class="space-y-1">
             <label class="block text-xs font-semibold text-muted-foreground" for="orgFormName">ชื่อองค์กร *</label>
             <input type="text" id="orgFormName" required placeholder="เช่น สโมสรนักศึกษา, ชมรมคมสัน, คณะกรรมการ..."
+              oninput="updateOrgEditorLogoPreview()"
               class="w-full px-4 py-2.5 rounded-full bg-background border border-input text-sm text-foreground" />
           </div>
 
@@ -355,6 +456,7 @@
             <div class="space-y-1">
               <label class="block text-xs font-semibold text-muted-foreground" for="orgFormShortName">ชื่อย่อ (Short Code) *</label>
               <input type="text" id="orgFormShortName" required placeholder="เช่น SMO CP"
+                oninput="updateOrgEditorLogoPreview()"
                 class="w-full px-4 py-2.5 rounded-full bg-background border border-input text-sm text-foreground" />
             </div>
             <div class="space-y-1">
@@ -412,6 +514,42 @@
   function selectAdminOrgColor(hex) {
     _selectedOrgColor = hex;
     renderOrgColorSwatches();
+    updateOrgEditorLogoPreview();
+  }
+
+  async function handleAdminOrgLogoUpload(inputEl) {
+    const file = inputEl && inputEl.files && inputEl.files[0];
+    if (!file) return;
+    try {
+      const dataUrl = await compressOrgLogoFile(file);
+      _draftLogoUrl = dataUrl;
+      const urlInput = document.getElementById('orgFormLogoUrlInput');
+      if (urlInput) {
+        urlInput.value = '';
+        urlInput.placeholder = 'ใช้โลโก้ที่อัปโหลดแล้ว (วาง URL ใหม่เพื่อแทนที่)';
+      }
+      updateOrgEditorLogoPreview();
+      toast('อัปโหลดโลโก้องค์กรแล้ว กด "บันทึกองค์กร" เพื่อใช้งานจริง', 'success');
+    } catch (err) {
+      toast(err?.message || 'ไม่สามารถอัปโหลดโลโก้ได้', 'error');
+    } finally {
+      if (inputEl) inputEl.value = '';
+    }
+  }
+
+  function handleAdminOrgLogoUrlInput(val) {
+    _draftLogoUrl = String(val || '').trim();
+    updateOrgEditorLogoPreview();
+  }
+
+  function clearAdminOrgLogo() {
+    _draftLogoUrl = '';
+    const urlInput = document.getElementById('orgFormLogoUrlInput');
+    if (urlInput) {
+      urlInput.value = '';
+      urlInput.placeholder = 'หรือวางลิงก์รูปโลโก้ (/comsan_logo.png, https://...)';
+    }
+    updateOrgEditorLogoPreview();
   }
 
   function openAdminOrgEditorModal(orgId) {
@@ -421,27 +559,40 @@
     const shortEl = document.getElementById('orgFormShortName');
     const badgeEl = document.getElementById('orgFormBadge');
     const subEl = document.getElementById('orgFormSubtitle');
+    const logoUrlEl = document.getElementById('orgFormLogoUrlInput');
 
     if (orgId && window.OrgManager) {
       const org = window.OrgManager.getOrgById(orgId);
       _editingOrgId = org.id;
       _selectedOrgColor = org.color || '#4f46e5';
-      if (titleEl) titleEl.innerHTML = '<i data-lucide="pencil" class="w-4 h-4 text-primary"></i><span>แก้ไขข้อมูลองค์กร</span>';
+      _draftLogoUrl = org.logoUrl || '';
+      if (titleEl) titleEl.innerHTML = '<i data-lucide="pencil" class="w-4 h-4 text-primary"></i><span>แก้ไขข้อมูลและโลโก้องค์กร</span>';
       if (nameEl) nameEl.value = org.name || '';
       if (shortEl) shortEl.value = org.shortName || '';
       if (badgeEl) badgeEl.value = org.badge || 'องค์กร';
       if (subEl) subEl.value = org.subtitle || '';
+      if (logoUrlEl) {
+        const isData = String(_draftLogoUrl).startsWith('data:image/');
+        logoUrlEl.value = isData ? '' : _draftLogoUrl;
+        logoUrlEl.placeholder = isData ? 'ใช้โลโก้ที่อัปโหลดอยู่ (วาง URL ใหม่เพื่อแทนที่)' : 'หรือวางลิงก์รูปโลโก้ (/comsan_logo.png, https://...)';
+      }
     } else {
       _editingOrgId = null;
       _selectedOrgColor = '#0ea5e9';
+      _draftLogoUrl = '';
       if (titleEl) titleEl.innerHTML = '<i data-lucide="plus-circle" class="w-5 h-5 text-primary"></i><span>เพิ่มองค์กรใหม่</span>';
       if (nameEl) nameEl.value = '';
       if (shortEl) shortEl.value = '';
       if (badgeEl) badgeEl.value = 'สโมสร';
       if (subEl) subEl.value = 'วิทยาลัยการคอมพิวเตอร์ มหาวิทยาลัยขอนแก่น';
+      if (logoUrlEl) {
+        logoUrlEl.value = '';
+        logoUrlEl.placeholder = 'หรือวางลิงก์รูปโลโก้ (/comsan_logo.png, https://...)';
+      }
     }
 
     renderOrgColorSwatches();
+    updateOrgEditorLogoPreview();
     modal.classList.remove('hidden');
     modal.classList.add('flex');
     if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
@@ -485,6 +636,7 @@
           target.badge = badge || 'องค์กร';
           target.subtitle = subtitle;
           target.color = _selectedOrgColor || target.color;
+          target.logoUrl = _draftLogoUrl || '';
         }
       } else {
         const newId = window.OrgManager.slugifyOrgId(shortName || name);
@@ -495,6 +647,7 @@
           badge: badge || 'องค์กร',
           subtitle,
           color: _selectedOrgColor || '#0ea5e9',
+          logoUrl: _draftLogoUrl || '',
           stateRowId: `org_state_${newId}`,
           channelName: `comsan-meeting-room-${newId}`,
           isDefault: false,
@@ -551,7 +704,6 @@
     if (typeof window.renderAdminAccountsManager === 'function') window.renderAdminAccountsManager();
   }
 
-  // Auto-init active org branding on load
   document.addEventListener('DOMContentLoaded', () => {
     renderActiveOrgBranding();
     if (window.OrgManager && typeof window.OrgManager.fetchOrganizationsFromCloud === 'function') {
@@ -562,6 +714,7 @@
     }
   });
 
+  window.renderOrgLogoMark = renderOrgLogoMark;
   window.renderActiveOrgBranding = renderActiveOrgBranding;
   window.openOrgSwitcherModal = openOrgSwitcherModal;
   window.closeOrgSwitcherModal = closeOrgSwitcherModal;
@@ -570,6 +723,10 @@
   window.openAdminOrgEditorModal = openAdminOrgEditorModal;
   window.closeAdminOrgEditorModal = closeAdminOrgEditorModal;
   window.selectAdminOrgColor = selectAdminOrgColor;
+  window.updateOrgEditorLogoPreview = updateOrgEditorLogoPreview;
+  window.handleAdminOrgLogoUpload = handleAdminOrgLogoUpload;
+  window.handleAdminOrgLogoUrlInput = handleAdminOrgLogoUrlInput;
+  window.clearAdminOrgLogo = clearAdminOrgLogo;
   window.saveAdminOrgEditorForm = saveAdminOrgEditorForm;
   window.deleteAdminOrganization = deleteAdminOrganization;
 })();

@@ -1490,3 +1490,47 @@ main .bg-card.border.rounded-xl {
 input[type="checkbox"]:not(.sr-only) {
   accent-color: hsl(var(--primary));
 }
+
+/* =========================================================================
+   SITE-WIDE PILL CONSISTENCY SYSTEM
+   Harmonizes all buttons, filter chips, segmented tab bars, and cards across
+   the entire web app with the crisp pill silhouette of the Aura Login page.
+   ========================================================================= */
+
+/* 1. All standard interactive buttons in Main & Modals -> Crisp Pill (9999px) */
+main button:not(.calendar-day-cell):not(.seat-node):not(.platform-select-btn):not([class*="aspect-"]):not([class*="flex-col"]),
+[id$="Modal"] button:not(.calendar-day-cell):not(.seat-node):not(.platform-select-btn):not([class*="aspect-"]):not([class*="flex-col"]),
+header button {
+  border-radius: 9999px !important;
+}
+
+/* Multi-line/column card-style buttons (e.g. Platform selector tiles) -> Soft 20px */
+main button.platform-select-btn,
+main button[class*="flex-col"]:not([id^="mNav_"]) {
+  border-radius: 20px !important;
+}
+
+/* 2. Segmented control tracks & button groups wrapping pill tabs -> Outer Pill */
+main .inline-flex.bg-muted,
+main .inline-flex[class*="bg-muted/"],
+main .flex.p-1.bg-muted,
+main .flex.p-1[class*="bg-muted/"],
+main .grid.p-1[class*="bg-muted"],
+main .segmented-btn-grid,
+[id$="Modal"] .flex.p-1[class*="bg-muted"] {
+  border-radius: 9999px !important;
+}
+
+/* 3. Consistent Soft Card & Sub-Panel Radii (20px inner boxes, 24px cards, 28px modals) */
+main .rounded-lg:not(button):not(input):not(select):not(span),
+main .rounded-xl:not(button):not(input):not(select):not(span) {
+  border-radius: 20px;
+}
+main .rounded-2xl:not(button):not(input):not(select) {
+  border-radius: 24px;
+}
+
+/* 4. Consistent Pill Badges & Action Links */
+main a[class*="px-"][class*="py-"] {
+  border-radius: 9999px !important;
+}
