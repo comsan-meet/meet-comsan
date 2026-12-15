@@ -4078,17 +4078,24 @@
                   <!-- Main Info Row: Full width title & details -->
                   <div class="flex flex-row items-start sm:items-center justify-between gap-3">
                     <div class="flex-1 min-w-0 space-y-2 sm:space-y-2.5">
-                      <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-                        <span id="heroStatusWrapper" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
-                          <span id="heroStatusDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
-                          <span id="userBannerStatusPill">กำลังประชุม</span>
-                        </span>
-                        <span id="heroOnlineBadge" class="hidden px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-white/20 text-white backdrop-blur-xs items-center gap-1 border border-white/20">
-                          <i data-lucide="globe" class="text-[10px]"></i> <span id="heroOnlinePlatformLabel">Google Meet</span>
-                        </span>
-                        <span id="heroUserCheckinPill" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/20 text-white backdrop-blur-xs">
-                          ยังไม่เช็คชื่อ
-                        </span>
+                      <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                          <span id="heroStatusWrapper" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                            <span id="heroStatusDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                            <span id="userBannerStatusPill">กำลังประชุม</span>
+                          </span>
+                          <span id="heroOnlineBadge" class="hidden px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-white/20 text-white backdrop-blur-xs items-center gap-1 border border-white/20">
+                            <i data-lucide="globe" class="text-[10px]"></i> <span id="heroOnlinePlatformLabel">Google Meet</span>
+                          </span>
+                          <span id="heroUserCheckinPill" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/20 text-white backdrop-blur-xs">
+                            ยังไม่เช็คชื่อ
+                          </span>
+                        </div>
+                        <button type="button" id="btnHeroVirtualIdCard" onclick="openVirtualIdCardModal()" title="เปิดบัตรสมาชิกดิจิทัล (Virtual ID Card)"
+                          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-white/15 hover:bg-white/25 text-white border border-white/25 backdrop-blur-md transition-all active:scale-95 cursor-pointer shrink-0 shadow-2xs">
+                          <i data-lucide="id-card" class="w-3.5 h-3.5 text-white"></i>
+                          <span>ID Card</span>
+                        </button>
                       </div>
 
                       <h2 id="userBannerTitle" class="text-xl sm:text-2xl md:text-3xl font-extrabold leading-tight text-white break-words tracking-tight font-prompt py-0.5">
@@ -6951,6 +6958,7 @@
   <script src="js/utils/export.js?v=20261209_01"></script>
   <script src="js/components/accountManager.js?v=20261210_05"></script>
   <script src="js/components/onboardingSettings.js?v=20261215_01"></script>
+  <script src="js/components/virtualIdCard.js?v=20261215_01"></script>
   <script src="js/components/seatingChart.js?v=20261104_08"></script>
   <script src="js/components/voting.js?v=20261104_08"></script>
   <script src="js/components/chat.js?v=20261104_08"></script>
