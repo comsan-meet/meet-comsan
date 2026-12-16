@@ -369,20 +369,45 @@
         z-index: 12;
       }
 
-      /* Crisp Square-ish QR Code Frame (Never over-rounded!) */
+      /* Crisp Square QR Code Frame (Never clipped, plenty of clean white quiet zone) */
       .vid-qr-frame {
-        padding: 6px;
-        border-radius: 8px !important;
+        padding: 8px;
+        border-radius: 10px !important;
         background: #ffffff;
         box-shadow: 0 6px 18px -4px rgba(0, 0, 0, 0.45);
-        border: 1.5px solid rgba(255, 255, 255, 0.35);
+        border: 1px solid rgba(255, 255, 255, 0.35);
       }
       .vid-qr-frame img,
       .vid-qr-frame canvas {
         display: block !important;
-        border-radius: 3px !important;
+        border-radius: 0 !important;
         width: 100% !important;
         height: 100% !important;
+        image-rendering: pixelated;
+        image-rendering: crisp-edges;
+      }
+
+      /* Guaranteed High-Contrast Modal Action Buttons (Light & Dark Mode) */
+      #btnVidFlip {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        border: 1px solid rgba(255, 255, 255, 0.5) !important;
+      }
+      #btnVidFlip:hover {
+        background: #f1f5f9 !important;
+      }
+      #btnVidOpenScanner {
+        background: rgba(15, 23, 42, 0.82) !important;
+        color: #ffffff !important;
+        border: 1px solid rgba(255, 255, 255, 0.32) !important;
+      }
+      #btnVidOpenScanner:hover {
+        background: rgba(30, 41, 59, 0.92) !important;
+      }
+      #virtualIdCardModal button[aria-label="ปิดหน้าต่าง"] {
+        background: rgba(15, 23, 42, 0.68) !important;
+        color: #ffffff !important;
+        border: 1px solid rgba(255, 255, 255, 0.24) !important;
       }
 
       /* GPU-only Moving Specular Glare */
@@ -420,6 +445,13 @@
         height: 100% !important;
         object-fit: cover !important;
         border-radius: 18px !important;
+      }
+      /* Hide Html5Qrcode's hard square outer corner bars so only our clean rounded inner frame shows */
+      #smartQrReader #qr-shaded-region,
+      #smartQrReader > div[style*="border"] {
+        display: none !important;
+        opacity: 0 !important;
+        visibility: hidden !important;
       }
     `;
     document.head.appendChild(style);
@@ -883,8 +915,8 @@
       photoFallback.textContent = ch;
     }
 
-    // Personal Identity QR Code (Encodes direct profile link -> scannable by in-app & phone camera!)
-    const qrPayload = `${window.location.origin}/?vid=${encodeURIComponent(memberId)}&org=${encodeURIComponent(org.id || 'org_comsan')}`;
+    // Compact Personal Identity QR Code (Keeps QR low-density, bold & razor-sharp!)
+    const qrPayload = `VID:${memberId}:${org.id || 'org_comsan'}`;
     const qrBox = document.getElementById('vidBackQrBox');
     if (qrBox && typeof QRCode !== 'undefined') {
       if (qrBox.dataset.renderedPayload !== qrPayload || qrBox.children.length === 0) {
@@ -892,11 +924,11 @@
         try {
           new QRCode(qrBox, {
             text: qrPayload,
-            width: 100,
-            height: 100,
+            width: 220,
+            height: 220,
             colorDark: '#0f172a',
             colorLight: '#ffffff',
-            correctLevel: QRCode.CorrectLevel.L
+            correctLevel: QRCode.CorrectLevel.M
           });
           qrBox.dataset.renderedPayload = qrPayload;
         } catch (err) {
@@ -1118,7 +1150,7 @@
               <i data-lucide="scan-line" class="w-4 h-4"></i>
             </span>
             <div class="min-w-0">
-              <h3 class="font-bold text-sm sm:text-base text-foreground leading-tight truncate">กล้องสแกน QR อัจฉริยะ</h3>
+              <h3 class="font-bold text-sm sm:text-base text-foreground leading-tight truncate">กล้องสแกน QR</h3>
               <p class="text-[11px] text-muted-foreground truncate">สแกนบัตรสมาชิก, เช็คชื่อประชุม, ลิงก์ หรือ QR ทั่วไป</p>
             </div>
           </div>
@@ -1382,7 +1414,7 @@
         const mo = text.match(/[?&]org=([^&]+)/i);
         if (mo) vidOrgId = decodeURIComponent(mo[1]);
       }
-    } else if (/^COMSAN_VID:/i.test(text)) {
+    } else if (/^(?:COMSAN_)?VID:/i.test(text)) {
       const parts = text.split(':');
       vidId = (parts[1] || '').trim();
       vidOrgId = (parts[2] || '').trim();

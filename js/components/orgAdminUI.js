@@ -198,11 +198,7 @@
                   <div class="text-[11px] text-muted-foreground truncate">แตะเพื่อสลับองค์กร (${accessible.length} องค์กร)</div>
                 </div>
               </div>
-              <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0"
-                style="background-color: ${esc(color)}18; color: ${esc(color)};">
-                <span>เปลี่ยน</span>
-                <i data-lucide="chevrons-up-down" class="w-3.5 h-3.5"></i>
-              </span>
+              <i data-lucide="chevrons-up-down" class="w-4 h-4 text-muted-foreground shrink-0"></i>
             </button>
           </div>
         `;
