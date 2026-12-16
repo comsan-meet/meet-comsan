@@ -701,21 +701,21 @@
         const color = org.color || '#4f46e5';
         const initials = (org.shortName || org.name || 'O').slice(0, 2).toUpperCase();
         const logoHtml = org.logoUrl
-          ? `<div class="w-11 h-11 rounded-full bg-white border border-slate-200/80 dark:border-slate-700 overflow-hidden flex items-center justify-center p-1 shrink-0 shadow-xs"><img src="${escapeOnboardingHtml(org.logoUrl)}" alt="${escapeOnboardingHtml(org.name)}" class="w-full h-full object-contain rounded-full" /></div>`
-          : `<div class="w-11 h-11 rounded-full text-white font-poppins font-bold text-xs flex items-center justify-center shrink-0 shadow-sm" style="background: linear-gradient(135deg, ${escapeOnboardingHtml(color)}, ${escapeOnboardingHtml(color)}cc);">${escapeOnboardingHtml(initials)}</div>`;
+          ? `<div class="w-10 h-10 rounded-full bg-white border border-slate-200/80 dark:border-slate-700 overflow-hidden flex items-center justify-center p-1 shrink-0 shadow-xs"><img src="${escapeOnboardingHtml(org.logoUrl)}" alt="${escapeOnboardingHtml(org.name)}" class="w-full h-full object-contain rounded-full" /></div>`
+          : `<div class="w-10 h-10 rounded-full text-white font-poppins font-bold text-[11px] flex items-center justify-center shrink-0 shadow-sm" style="background: linear-gradient(135deg, ${escapeOnboardingHtml(color)}, ${escapeOnboardingHtml(color)}cc);">${escapeOnboardingHtml(initials)}</div>`;
         return `
           <button type="button" onclick="selectOrganizationAndEnter('${escapeOnboardingHtml(org.id)}')"
-            class="group w-full p-3.5 rounded-full border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-900/90 hover:border-indigo-400 dark:hover:border-indigo-500/70 hover:bg-slate-50/80 dark:hover:bg-slate-800/80 transition-all duration-200 flex items-center gap-3.5 text-left cursor-pointer shadow-[0_2px_10px_rgba(15,23,42,0.04)] active:scale-[0.99]">
+            class="group w-full h-[66px] px-3.5 py-2.5 rounded-2xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-900/90 hover:border-indigo-400 dark:hover:border-indigo-500/70 hover:bg-slate-50/80 dark:hover:bg-slate-800/80 transition-all duration-200 flex items-center gap-3 text-left cursor-pointer shadow-[0_2px_10px_rgba(15,23,42,0.04)] active:scale-[0.99] overflow-hidden">
             ${logoHtml}
-            <div class="min-w-0 flex-1">
-              <div class="flex items-center gap-2">
-                <span class="text-sm font-bold text-slate-900 dark:text-white truncate">${escapeOnboardingHtml(org.name)}</span>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0"
+            <div class="min-w-0 flex-1 overflow-hidden">
+              <div class="flex items-center gap-1.5 flex-nowrap min-w-0">
+                <span class="text-[13.5px] font-bold text-slate-900 dark:text-white truncate leading-tight">${escapeOnboardingHtml(org.name)}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 leading-none"
                   style="background-color: ${escapeOnboardingHtml(color)}18; color: ${escapeOnboardingHtml(color)}; border-color: ${escapeOnboardingHtml(color)}40;">
                   ${escapeOnboardingHtml(org.badge || 'องค์กร')}
                 </span>
               </div>
-              <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">${escapeOnboardingHtml(org.subtitle || 'ระบบจัดการการประชุมออนไลน์')}</p>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5 leading-tight">${escapeOnboardingHtml(org.subtitle || 'ระบบจัดการการประชุมออนไลน์')}</p>
             </div>
             <div class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 group-hover:bg-indigo-600 group-hover:text-white text-slate-400 flex items-center justify-center transition shrink-0">
               <i data-lucide="arrow-right" class="w-4 h-4"></i>

@@ -274,17 +274,17 @@
         const color = org.color || '#4f46e5';
         return `
           <button type="button" onclick="${isActive ? 'closeOrgSwitcherModal()' : `window.OrgManager.switchActiveOrganization('${esc(org.id)}')`}"
-            class="w-full p-3.5 rounded-full border ${isActive ? 'border-primary bg-primary/[0.06] ring-1 ring-primary/25' : 'border-border bg-background/70 hover:bg-muted/60 hover:border-primary/40'} transition-all flex items-center gap-3.5 text-left cursor-pointer active:scale-[0.99]">
-            ${renderOrgLogoMark(org, 'w-11 h-11', 'text-xs')}
-            <div class="min-w-0 flex-1">
-              <div class="flex items-center gap-2 flex-wrap">
-                <span class="text-sm font-bold text-foreground truncate">${esc(org.name)}</span>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold"
+            class="w-full h-[66px] px-3.5 py-2.5 rounded-2xl border ${isActive ? 'border-primary bg-primary/[0.06] ring-1 ring-primary/25' : 'border-border bg-background/70 hover:bg-muted/60 hover:border-primary/40'} transition-all flex items-center gap-3 text-left cursor-pointer active:scale-[0.99] overflow-hidden">
+            ${renderOrgLogoMark(org, 'w-10 h-10', 'text-[11px]')}
+            <div class="min-w-0 flex-1 overflow-hidden">
+              <div class="flex items-center gap-1.5 flex-nowrap min-w-0">
+                <span class="text-[13.5px] font-bold text-foreground truncate leading-tight">${esc(org.name)}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 leading-none"
                   style="background-color: ${esc(color)}18; color: ${esc(color)};">
                   ${esc(org.badge || 'องค์กร')}
                 </span>
               </div>
-              <p class="text-[11px] text-muted-foreground truncate mt-0.5">${esc(org.subtitle || 'ระบบจัดการการประชุม')}</p>
+              <p class="text-[11px] text-muted-foreground truncate mt-0.5 leading-tight">${esc(org.subtitle || 'ระบบจัดการการประชุม')}</p>
             </div>
             ${isActive
               ? '<span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 shrink-0">กำลังใช้งาน</span>'
