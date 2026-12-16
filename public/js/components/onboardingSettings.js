@@ -580,14 +580,14 @@
       return `
         <div class="rounded-2xl border border-border bg-muted/25 p-3.5 flex flex-col gap-3">
           <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
-              <span class="w-6 h-6 rounded-full bg-primary/15 text-primary text-xs font-bold flex items-center justify-center">${idx + 1}</span>
-              <span class="text-xs font-bold text-foreground">สไลด์ที่ ${idx + 1}</span>
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-6 h-6 rounded-full bg-primary/15 text-primary text-xs font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
+              <span class="text-xs font-bold text-foreground whitespace-nowrap">สไลด์ที่ ${idx + 1}</span>
             </div>
-            <div class="flex items-center gap-1.5">
-              <span id="cfgOnboardImgTypeBadge_${idx}" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-background border border-border text-muted-foreground">${badgeLabel}</span>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span id="cfgOnboardImgTypeBadge_${idx}" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-background border border-border text-muted-foreground whitespace-nowrap shrink-0">${badgeLabel}</span>
               <button type="button" onclick="resetOnboardingSlideDefault(${idx})" title="คืนค่าเริ่มต้นสไลด์นี้"
-                class="w-7 h-7 rounded-lg border border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center transition cursor-pointer">
+                class="w-7 h-7 rounded-full border border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center transition cursor-pointer shrink-0">
                 <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
               </button>
             </div>

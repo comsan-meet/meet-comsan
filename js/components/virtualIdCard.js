@@ -2089,7 +2089,7 @@
     if (btnNfc) btnNfc.className = isNfc ? activeTabCls : inactiveTabCls;
 
     if (isNfc) {
-      await stopSmartQrScanner();
+      stopSmartQrScanner(); // Non-blocking stop so switching to NFC tab is instantaneous
       resetNfcRadarVisual('smartNfcRadarCore', 'smartNfcDetectedBanner');
 
       // Show Admin Auto-Checkin toggle if Admin & active meeting
@@ -2159,9 +2159,19 @@
       statusBox.classList.remove('flex');
     }
 
+    if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+      if (statusBox && statusMsg) {
+        statusMsg.textContent = 'อุปกรณ์นี้ไม่รองรับการเปิดกล้องในเบราว์เซอร์ (ใช้ปุ่ม "สแกนจากรูป" หรือแท็บ "แตะบัตร NFC" ได้ครับ)';
+        statusBox.classList.remove('hidden');
+        statusBox.classList.add('flex');
+      }
+      return;
+    }
+
     try {
-      _scannerInstance = new Html5Qrcode('smartQrReader', { verbose: false });
-      await _scannerInstance.start(
+      const instance = new Html5Qrcode('smartQrReader', { verbose: false });
+      _scannerInstance = instance;
+      const startPromise = instance.start(
         { facingMode: _scannerFacingMode },
         { fps: 12, qrbox: { width: 210, height: 210 }, aspectRatio: 1.0 },
         (decodedText) => {
@@ -2171,11 +2181,22 @@
         },
         () => {}
       );
+      const timeoutPromise = new Promise((_, reject) =>
+        setTimeout(() => reject(new Error('CAMERA_START_TIMEOUT')), 6000)
+      );
+      await Promise.race([startPromise, timeoutPromise]);
+
+      // If user closed modal or switched to NFC while camera was starting, immediately stop stream
+      const modalEl = document.getElementById('smartQrScannerModal');
+      if (!modalEl || modalEl.classList.contains('hidden') || _scannerMode !== 'QR') {
+        try { await instance.stop(); instance.clear(); } catch (e) {}
+        return;
+      }
       _isScannerRunning = true;
 
       // Detect torch capability if supported on mobile rear camera
       try {
-        const caps = _scannerInstance.getRunningTrackCameraCapabilities && _scannerInstance.getRunningTrackCameraCapabilities();
+        const caps = instance.getRunningTrackCameraCapabilities && instance.getRunningTrackCameraCapabilities();
         if (caps && caps.torchFeature && caps.torchFeature().isSupported() && torchBtn) {
           torchBtn.classList.remove('hidden');
         }
@@ -2183,7 +2204,7 @@
     } catch (err) {
       _isScannerRunning = false;
       if (statusBox && statusMsg) {
-        statusMsg.textContent = 'ไม่สามารถเปิดกล้องได้ (กรุณาอนุญาตสิทธิ์กล้อง หรือใช้ปุ่ม "สแกนจากรูป" ด้านล่างแทน)';
+        statusMsg.textContent = 'ไม่สามารถเปิดกล้องได้ (กรุณาอนุญาตสิทธิ์กล้อง หรือใช้ปุ่ม "สแกนจากรูป" / แท็บ "แตะบัตร NFC" แทน)';
         statusBox.classList.remove('hidden');
         statusBox.classList.add('flex');
       }
@@ -2220,14 +2241,15 @@
   }
 
   async function closeSmartQrScannerModal() {
-    await stopSmartQrScanner();
-    stopWebNfcScanReader();
+    // Hide modal synchronously in 0ms FIRST so UI never hangs even if camera teardown is slow
     const modal = document.getElementById('smartQrScannerModal');
     if (modal) {
       modal.classList.add('hidden');
       modal.classList.remove('flex');
     }
     _scannerHandlingResult = false;
+    stopWebNfcScanReader();
+    await stopSmartQrScanner();
   }
 
   async function flipSmartQrCamera() {

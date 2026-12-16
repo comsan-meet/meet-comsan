@@ -96,6 +96,8 @@ class HttpSocketBridge {
    * automatically falls back to GET query parameters.
    */
   async syncActionToServer(action, payload) {
+    // Skip legacy PHP api/state.php calls when running on Supabase Cloud (prevents HTTP 403 on Vercel)
+    if (window.COMSAN_SUPABASE_CONFIG && window.COMSAN_SUPABASE_CONFIG.url) return;
     const endpoints = ['api/state.php', '/api/state.php', '../api/state.php'];
     const u = window.currentUserId || '';
     const r = window.currentRole || 'USER';

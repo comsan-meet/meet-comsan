@@ -625,7 +625,14 @@
     const modal = document.getElementById('adminEditAccountModal');
     if (!modal) return;
 
-    const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
+    const setVal = (id, v) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.value = v != null ? String(v) : '';
+      if (el.tagName === 'SELECT') {
+        el.dispatchEvent(new Event('change', { bubbles: false }));
+      }
+    };
     setVal('editAccUserId', user.id);
     setVal('editAccEmail', user.email || '');
     setVal('editAccFirstName', user.firstName || '');
@@ -1362,6 +1369,7 @@
       const yr = String(me.year || '1');
       const hasOpt = Array.from(yearEl.options).some(o => o.value === yr);
       yearEl.value = hasOpt ? yr : 'อื่นๆ';
+      yearEl.dispatchEvent(new Event('change', { bubbles: false }));
     }
 
     const idBadge = document.getElementById('selfEditMemberIdBadge');

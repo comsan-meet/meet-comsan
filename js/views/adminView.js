@@ -1736,7 +1736,8 @@ async function initDbConfigUI() {
     }
   }
 
-  // Fetch shared config from server so other devices get the same config
+  // Fetch shared config from legacy PHP server only when Supabase Cloud is not configured
+  if (window.COMSAN_SUPABASE_CONFIG && window.COMSAN_SUPABASE_CONFIG.url) return;
   try {
     const endpoints = ['api/db_config.php', '/api/db_config.php', '../api/db_config.php'];
     for (const ep of endpoints) {

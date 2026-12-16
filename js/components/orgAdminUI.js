@@ -380,19 +380,19 @@
             </div>
           </div>
 
-          <div class="flex items-center justify-between gap-2 pt-2.5 border-t border-border/60">
+          <div class="flex items-center justify-between gap-2 pt-2.5 border-t border-border/60 flex-wrap">
             ${isActive
-              ? `<span class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1"><i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> พื้นที่ปัจจุบัน</span>`
+              ? `<span class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1 whitespace-nowrap shrink-0"><i data-lucide="check-circle-2" class="w-3.5 h-3.5 shrink-0"></i> พื้นที่ปัจจุบัน</span>`
               : `<button type="button" onclick="window.OrgManager.switchActiveOrganization('${esc(org.id)}')"
-                   class="px-3 py-1.5 rounded-full bg-primary/10 hover:bg-primary/20 text-primary text-[11px] font-bold inline-flex items-center gap-1 transition cursor-pointer">
-                   <i data-lucide="log-in" class="w-3 h-3"></i>
+                   class="px-3 py-1.5 rounded-full bg-primary/10 hover:bg-primary/20 text-primary text-[11px] font-bold inline-flex items-center gap-1 transition cursor-pointer whitespace-nowrap shrink-0">
+                   <i data-lucide="log-in" class="w-3 h-3 shrink-0"></i>
                    <span>สลับเข้าองค์กรนี้</span>
                  </button>`
             }
-            <div class="flex items-center gap-1.5">
+            <div class="flex items-center gap-1.5 shrink-0">
               <button type="button" onclick="openAdminOrgEditorModal('${esc(org.id)}')" title="แก้ไของค์กรและโลโก้"
-                class="px-3 py-1.5 rounded-full border border-border bg-card hover:bg-muted text-foreground text-[11px] font-semibold inline-flex items-center gap-1 transition cursor-pointer">
-                <i data-lucide="pencil" class="w-3 h-3"></i>
+                class="px-3 py-1.5 rounded-full border border-border bg-card hover:bg-muted text-foreground text-[11px] font-semibold inline-flex items-center gap-1 transition cursor-pointer whitespace-nowrap shrink-0">
+                <i data-lucide="pencil" class="w-3 h-3 shrink-0"></i>
                 <span>แก้ไข</span>
               </button>
               ${isProtected
