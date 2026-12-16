@@ -196,6 +196,11 @@ function updateSidebarVisibility() {
       desktopExpandBtn.classList.toggle('hidden', !showExpand);
       desktopExpandBtn.classList.toggle('inline-flex', showExpand);
     }
+    const desktopCollapseBtn = document.getElementById('btnDesktopSidebarCollapse');
+    if (desktopCollapseBtn) {
+      desktopCollapseBtn.classList.remove('hidden');
+      desktopCollapseBtn.classList.add('inline-flex');
+    }
     if (backdrop) {
       backdrop.classList.remove('is-visible');
     }
@@ -237,6 +242,11 @@ function updateSidebarVisibility() {
     if (desktopExpandBtn) {
       desktopExpandBtn.classList.add('hidden');
       desktopExpandBtn.classList.remove('inline-flex');
+    }
+    const desktopCollapseBtn = document.getElementById('btnDesktopSidebarCollapse');
+    if (desktopCollapseBtn) {
+      desktopCollapseBtn.classList.add('hidden');
+      desktopCollapseBtn.classList.remove('inline-flex');
     }
     if (sidebar) {
       sidebar.classList.remove('sidebar-collapsed', 'hidden');
