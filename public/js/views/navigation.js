@@ -190,7 +190,10 @@ function updateSidebarVisibility() {
         sidebar.classList.toggle('sidebar-collapsed', !!window.isSidebarCollapsed);
       }
     }
-    if (backdrop) backdrop.classList.add('hidden');
+    if (backdrop) {
+      backdrop.classList.remove('is-visible');
+      backdrop.classList.add('hidden');
+    }
   } else {
     // Mobile layout: Unified clean Aura header (#desktopMainHeader) for BOTH User and Admin modes!
     if (desktopHeader) {
@@ -226,15 +229,19 @@ function updateSidebarVisibility() {
       }
     }
     if (sidebar) {
-      sidebar.classList.remove('sidebar-collapsed');
+      sidebar.classList.remove('sidebar-collapsed', 'hidden');
+      sidebar.classList.add('flex');
       if (window.isMobileSidebarOpen && !isChatActive) {
-        sidebar.classList.remove('hidden', '-translate-x-full');
-        sidebar.classList.add('flex', 'translate-x-0', 'mobile-drawer-open');
-        if (backdrop) backdrop.classList.remove('hidden');
+        sidebar.classList.remove('-translate-x-full');
+        sidebar.classList.add('translate-x-0', 'mobile-drawer-open');
+        if (backdrop) {
+          backdrop.classList.remove('hidden');
+          backdrop.classList.add('is-visible');
+        }
       } else {
-        sidebar.classList.add('-translate-x-full', 'hidden');
-        sidebar.classList.remove('translate-x-0', 'mobile-drawer-open', 'flex');
-        if (backdrop) backdrop.classList.add('hidden');
+        sidebar.classList.remove('translate-x-0', 'mobile-drawer-open');
+        sidebar.classList.add('-translate-x-full');
+        if (backdrop) backdrop.classList.remove('is-visible');
       }
     }
   }
@@ -516,9 +523,17 @@ function handleSidebarToggle() {
   if (window.innerWidth < 768) {
     window.isMobileSidebarOpen = !window.isMobileSidebarOpen;
     if (window.isMobileSidebarOpen) {
-      sidebar.classList.remove('hidden', '-translate-x-full');
-      sidebar.classList.add('flex', 'translate-x-0', 'mobile-drawer-open');
+      sidebar.classList.remove('hidden');
+      sidebar.classList.add('flex');
       if (backdrop) backdrop.classList.remove('hidden');
+      // Force browser to commit off-screen frame before animating into view
+      void sidebar.offsetWidth;
+      requestAnimationFrame(() => {
+        if (!window.isMobileSidebarOpen) return;
+        sidebar.classList.remove('-translate-x-full');
+        sidebar.classList.add('translate-x-0', 'mobile-drawer-open');
+        if (backdrop) backdrop.classList.add('is-visible');
+      });
     } else {
       closeMobileSidebar();
     }
@@ -536,13 +551,39 @@ function closeMobileSidebar() {
   if (sidebar) {
     sidebar.classList.remove('mobile-drawer-open', 'translate-x-0');
     sidebar.classList.add('-translate-x-full');
-    if (window.innerWidth < 768) {
-      sidebar.classList.add('hidden');
-      sidebar.classList.remove('flex');
-    }
   }
-  if (backdrop) backdrop.classList.add('hidden');
+  if (backdrop) {
+    backdrop.classList.remove('is-visible');
+  }
 }
+
+// Smooth swipe-left-to-close gesture on mobile sidebar drawer
+(function bindSidebarSwipeClose() {
+  if (typeof document === 'undefined') return;
+  let startX = 0;
+  let startY = 0;
+  let tracking = false;
+  document.addEventListener('DOMContentLoaded', () => {
+    const sidebar = document.getElementById('appSidebar');
+    if (!sidebar || sidebar.dataset.swipeBound === '1') return;
+    sidebar.dataset.swipeBound = '1';
+    sidebar.addEventListener('touchstart', (e) => {
+      if (!window.isMobileSidebarOpen || !e.touches || !e.touches[0]) return;
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+      tracking = true;
+    }, { passive: true });
+    sidebar.addEventListener('touchend', (e) => {
+      if (!tracking || !e.changedTouches || !e.changedTouches[0]) return;
+      tracking = false;
+      const dx = e.changedTouches[0].clientX - startX;
+      const dy = Math.abs(e.changedTouches[0].clientY - startY);
+      if (dx < -55 && dy < 70) {
+        closeMobileSidebar();
+      }
+    }, { passive: true });
+  });
+})();
 
 // =========================================================================
 // ADMIN ACCESS VIA SETTINGS & QUICK ROLE SWITCHER
