@@ -631,7 +631,7 @@
     modal.innerHTML = `
       <!-- Separate Static Blurred Backdrop Layer (cached once by GPU, zero lag during 3D card motion) -->
       <div onclick="closeVirtualIdCardModal()"
-        class="fixed inset-0 bg-slate-950/72 backdrop-blur-md -z-10"
+        class="fixed inset-0 bg-slate-950/75 backdrop-blur-md -z-10"
         style="contain: strict; transform: translateZ(0);"></div>
 
       <div id="vidModalPanel" class="relative z-10 w-full max-w-[460px] flex flex-col items-center gap-4" style="isolation: isolate;">
@@ -1515,7 +1515,7 @@
     modal.className = 'fixed inset-0 z-[110] hidden items-center justify-center p-4 select-none';
     modal.innerHTML = `
       <div onclick="closeNfcLinkModal()"
-        class="fixed inset-0 bg-slate-950/78 backdrop-blur-md -z-10"
+        class="fixed inset-0 bg-slate-950/80 backdrop-blur-md -z-10"
         style="contain: strict; transform: translateZ(0);"></div>
 
       <div class="relative z-10 w-full max-w-[410px] bg-card text-card-foreground border border-border rounded-[28px] p-5 sm:p-6 shadow-2xl space-y-4">
