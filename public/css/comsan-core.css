@@ -1507,12 +1507,20 @@ input[type="checkbox"]:not(.sr-only) {
    the entire web app with the crisp pill silhouette of the Aura Login page.
    ========================================================================= */
 
-/* 1. All standard interactive buttons in Main & Modals -> Crisp Pill (9999px)
+/* 1. All standard interactive buttons in Main & Modals -> Crisp Slim Single-Line Pill (9999px)
    Excludes multi-line KPI/stat cards, tile buttons, menu cards, calendar cells, and seat nodes */
 main button:not(.calendar-day-cell):not(.seat-node):not(.platform-select-btn):not([class*="aspect-"]):not([class*="flex-col"]):not(.text-left):not(.p-4):not(.p-5):not(.p-6),
 [id$="Modal"] button:not(.calendar-day-cell):not(.seat-node):not(.platform-select-btn):not([class*="aspect-"]):not([class*="flex-col"]):not(.text-left):not(.p-4):not(.p-5):not(.p-6),
 header button {
   border-radius: 9999px !important;
+  white-space: nowrap;
+}
+
+/* Slim single-line pill badges (prevents badges like "รูปอัปโหลดเอง" or "2 องค์กร" from ever ballooning into fat multi-line circles) */
+main span.rounded-full,
+aside span.rounded-full,
+[id$="Modal"] span.rounded-full {
+  white-space: nowrap;
 }
 
 /* Custom dropdown triggers & items always stay crisp pills */

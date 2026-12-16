@@ -1953,30 +1953,28 @@
 
     let html = `
       <div class="space-y-6">
-        <!-- Top Banner & Action -->
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-card border border-border/80 rounded-3xl p-5 sm:p-6 shadow-xs">
-          <div class="space-y-1">
-            <div class="flex items-center gap-2">
-              <span class="p-2 rounded-2xl bg-primary/10 text-primary">
-                <i data-lucide="folder-kanban" class="h-6 w-6"></i>
-              </span>
-              <div>
-                <h3 class="text-lg sm:text-xl font-extrabold text-foreground">จัดการโครงการของชมรม (Projects)</h3>
-                <p class="text-xs text-muted-foreground">สร้าง แก้ไข ติดตามสถานะ โครงสร้างฝ่ายงาน เล่มโครงการ งบประมาณ และนำเข้ารายชื่อจาก Excel</p>
-              </div>
+        <!-- Top Banner & Vertically Stacked Actions (Maximizes Title/Description Width) -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-card border border-border/80 rounded-2xl p-5 sm:p-6 shadow-xs">
+          <div class="flex-1 min-w-0 flex items-start sm:items-center gap-3.5">
+            <span class="w-11 h-11 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+              <i data-lucide="folder-kanban" class="h-5 w-5"></i>
+            </span>
+            <div class="min-w-0 space-y-1">
+              <h3 class="text-lg sm:text-xl font-extrabold text-foreground leading-snug">จัดการโครงการของชมรม (Projects)</h3>
+              <p class="text-xs text-muted-foreground leading-relaxed">สร้าง แก้ไข ติดตามสถานะ โครงสร้างฝ่ายงาน เล่มโครงการ งบประมาณ และนำเข้ารายชื่อจาก Excel</p>
             </div>
           </div>
 
-          <div class="flex items-center gap-2 shrink-0">
-            <button type="button" onclick="downloadProjectMembersTemplate()"
-              class="px-3.5 py-2.5 rounded-xl bg-muted hover:bg-muted/80 text-foreground border border-border text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer">
-              <i data-lucide="download" class="h-4 w-4"></i>
-              <span>โหลด Template Excel</span>
-            </button>
+          <div class="flex flex-col gap-2 w-full sm:w-[196px] shrink-0">
             <button type="button" onclick="openAdminProjectEditModal()"
-              class="px-4 py-2.5 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold shadow-md transition active:scale-95 flex items-center gap-2 cursor-pointer">
-              <i data-lucide="plus-circle" class="h-4 w-4"></i>
+              class="w-full h-9.5 px-4 rounded-full gradient-primary text-white text-xs font-bold shadow-sm transition active:scale-95 inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
+              <i data-lucide="plus-circle" class="h-4 w-4 shrink-0"></i>
               <span>สร้างโครงการใหม่</span>
+            </button>
+            <button type="button" onclick="downloadProjectMembersTemplate()"
+              class="w-full h-9.5 px-4 rounded-full bg-muted/70 hover:bg-muted text-foreground border border-border text-xs font-semibold transition inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
+              <i data-lucide="download" class="h-3.5 w-3.5 shrink-0"></i>
+              <span>โหลด Template Excel</span>
             </button>
           </div>
         </div>

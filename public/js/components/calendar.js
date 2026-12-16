@@ -674,33 +674,37 @@ function renderAdminCalendarSection() {
 
   let html = `
     <div class="bg-card text-card-foreground border border-border rounded-2xl p-5 sm:p-6 shadow-sm space-y-6">
-      <!-- Admin Header -->
+      <!-- Admin Header (Maximized Text Width + Clean Stacked Actions) -->
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border">
-        <div>
-          <h2 class="font-bold text-lg sm:text-xl flex items-center gap-2.5 text-primary">
-            <i data-lucide="calendar-days" class="w-5 h-5 inline-block"></i> จัดการปฏิทินงานชมรม
+        <div class="flex-1 min-w-0 space-y-1">
+          <h2 class="font-bold text-lg sm:text-xl flex items-center gap-2 text-primary leading-snug">
+            <i data-lucide="calendar-days" class="w-5 h-5 shrink-0"></i>
+            <span>จัดการปฏิทินงานชมรม</span>
           </h2>
-          <p class="text-xs text-muted-foreground mt-0.5">วางแผนกิจกรรม มอบหมายหน้าที่ความรับผิดชอบ และนำเข้าไฟล์ปฏิทิน (.ics)</p>
+          <p class="text-xs text-muted-foreground leading-relaxed">วางแผนกิจกรรม มอบหมายหน้าที่ความรับผิดชอบ และนำเข้าไฟล์ปฏิทิน (.ics)</p>
         </div>
 
-        <div class="flex items-center gap-2 flex-wrap">
-          <!-- Button 1: Add Event Manually (วิธีที่ 2) -->
+        <div class="flex flex-col gap-2 w-full sm:w-auto shrink-0">
+          <!-- Primary Action on Top -->
           <button type="button" onclick="openAddCalendarEventModal()"
-            class="px-4 py-2.5 rounded-xl text-xs font-bold bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm transition flex items-center gap-1.5 active:scale-95">
-            <i data-lucide="plus" class="w-3.5 h-3.5 inline-block"></i> เพิ่มตารางงานใหม่
+            class="w-full h-9.5 px-4 rounded-full text-xs font-bold gradient-primary text-white shadow-sm transition inline-flex items-center justify-center gap-1.5 whitespace-nowrap active:scale-95 cursor-pointer">
+            <i data-lucide="plus" class="w-3.5 h-3.5 shrink-0"></i>
+            <span>เพิ่มตารางงานใหม่</span>
           </button>
 
-          <!-- Button 2: Import ICS File (วิธีที่ 1) -->
-          <button type="button" onclick="openCalendarIcsModal()"
-            class="px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 shadow-2xs transition flex items-center gap-1.5 active:scale-95">
-            <i data-lucide="upload" class="w-3.5 h-3.5 inline-block"></i> นำเข้าไฟล์ .ics
-          </button>
-
-          <!-- Button 3: Download full .ics -->
-          <button type="button" onclick="downloadAllCalendarEventsIcs()"
-            class="px-3 py-2.5 rounded-xl text-xs font-medium bg-muted hover:bg-muted/80 text-foreground border border-border shadow-2xs transition flex items-center gap-1.5">
-            <i data-lucide="download" class="w-3.5 h-3.5 inline-block"></i> โหลด .ics
-          </button>
+          <!-- Secondary ICS Actions Compact Row Below -->
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="openCalendarIcsModal()"
+              class="h-9 px-3 rounded-full text-xs font-semibold bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 shadow-2xs transition inline-flex items-center justify-center gap-1 whitespace-nowrap active:scale-95 cursor-pointer">
+              <i data-lucide="upload" class="w-3.5 h-3.5 shrink-0"></i>
+              <span>นำเข้า .ics</span>
+            </button>
+            <button type="button" onclick="downloadAllCalendarEventsIcs()"
+              class="h-9 px-3 rounded-full text-xs font-medium bg-muted/70 hover:bg-muted text-foreground border border-border shadow-2xs transition inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
+              <i data-lucide="download" class="w-3.5 h-3.5 shrink-0"></i>
+              <span>โหลด .ics</span>
+            </button>
+          </div>
         </div>
       </div>
 
