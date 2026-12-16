@@ -181,8 +181,8 @@ function updateChartControlButtons() {
     const btn = document.getElementById(`btnChartType_${type}`);
     if (btn) {
       btn.className = adminChartType === type
-        ? 'px-2.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1 bg-card text-primary shadow-xs border border-primary/30 ring-1 ring-primary/20'
-        : 'px-2.5 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1 text-muted-foreground hover:text-foreground';
+        ? 'h-full px-3 rounded-full text-xs font-bold transition inline-flex items-center justify-center gap-1 whitespace-nowrap shrink-0 cursor-pointer bg-primary/12 text-primary border border-primary/30 shadow-2xs'
+        : 'h-full px-3 rounded-full text-xs font-medium transition inline-flex items-center justify-center gap-1 whitespace-nowrap shrink-0 cursor-pointer text-muted-foreground hover:text-foreground';
     }
   });
 

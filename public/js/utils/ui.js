@@ -1459,6 +1459,7 @@ window.closeGlobalPromptDialog = closeGlobalPromptDialog;
     // Retain specific height / padding / radius classes if present
     if (select.classList.contains('h-7.5')) trigger.classList.add('!h-[30px]', '!py-0');
     if (select.classList.contains('h-8.5')) trigger.classList.add('!h-[34px]', '!py-0');
+    if (select.classList.contains('h-9')) trigger.classList.add('!h-[36px]', '!py-0');
     if (select.classList.contains('h-10')) trigger.classList.add('!h-[40px]', '!py-0');
     if (select.classList.contains('py-1.5')) trigger.classList.add('!py-1.5');
     if (select.classList.contains('rounded-lg')) trigger.classList.add('!rounded-lg');
