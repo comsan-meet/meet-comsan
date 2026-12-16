@@ -1171,6 +1171,11 @@
       if (editAvEl && typeof window.updateAvatarElement === 'function') {
         window.updateAvatarElement(editAvEl, res.user);
       }
+      const sidebarAvEl = document.getElementById('sidebarAvatarContainer');
+      if (sidebarAvEl && typeof window.updateAvatarElement === 'function') {
+        window.updateAvatarElement(sidebarAvEl, res.user);
+      }
+      if (typeof window.updateSidebarProfile === 'function') window.updateSidebarProfile();
       if (typeof window.renderAll === 'function') window.renderAll();
       if (typeof window.showToast === 'function') {
         window.showToast(newAvatarUrl ? 'อัปเดตรูปโปรไฟล์เรียบร้อยแล้ว' : 'รีเซ็ตรูปโปรไฟล์เป็นค่าเริ่มต้นแล้ว', 'success');

@@ -701,6 +701,7 @@ function renderAll() {
 
     const sbCutoff = document.getElementById('sidebarCutoffTime');
     if (sbCutoff) sbCutoff.textContent = `${m.lateTime} น.`;
+    if (typeof window.updateSidebarProfile === 'function') window.updateSidebarProfile();
 
     const titleIn = document.getElementById('cfgMeetingTitle');
     const locIn = document.getElementById('cfgMeetingLocation');

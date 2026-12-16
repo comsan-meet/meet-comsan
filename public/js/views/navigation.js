@@ -290,9 +290,9 @@ function updateSidebarProfile() {
   if (window.currentRole === 'ADMIN') {
     nameEl.textContent = 'ผู้ดูแลระบบ';
     if (roleEl) roleEl.textContent = me ? `${me.nickname || me.firstName} • ผู้ดำเนินการ` : 'ผู้ดำเนินการประชุม (ADMIN)';
-    if (initialEl) initialEl.textContent = 'A';
+    if (initialEl) initialEl.textContent = me ? (me.nickname || me.firstName || 'A').charAt(0) : 'A';
     if (avatarContainer && typeof window.updateAvatarElement === 'function') {
-      window.updateAvatarElement(avatarContainer, { nickname: 'ADMIN', id: 'ADMIN' });
+      window.updateAvatarElement(avatarContainer, me || { nickname: 'ADMIN', id: 'ADMIN' });
     }
     if (verified) verified.classList.remove('hidden');
     return;
@@ -1763,6 +1763,7 @@ document.addEventListener('keydown', (e) => {
 window.syncSidebarTopOffset = syncSidebarTopOffset;
 window.updateSidebarVisibility = updateSidebarVisibility;
 window.updateSidebarActiveStates = updateSidebarActiveStates;
+window.updateSidebarProfile = updateSidebarProfile;
 window.updateChatFloatingButtons = updateChatFloatingButtons;
 window.handleSidebarToggle = handleSidebarToggle;
 window.closeMobileSidebar = closeMobileSidebar;
