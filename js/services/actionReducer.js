@@ -691,6 +691,50 @@
         break;
       }
 
+      case 'user:updateSelfProfile': {
+        const data = payload || {};
+        const userId = data.userId || data.id;
+        state.users = Array.isArray(state.users) ? state.users : [];
+        const user = state.users.find(u => u && u.id === userId);
+        if (!user) {
+          result = { ok: false, message: 'ไม่พบบัญชีผู้ใช้นี้' };
+          shouldPersist = false;
+          break;
+        }
+        const firstName = String(data.firstName || '').trim();
+        const lastName = String(data.lastName || '').trim();
+        const nickname = String(data.nickname || '').trim();
+        const studentId = String(data.studentId || '').trim();
+        const year = String(data.year || '').trim();
+        const major = String(data.major || '').trim();
+        const position = String(data.position || '').trim();
+        const newPassword = String(data.newPassword || '').trim();
+
+        if (!firstName || !nickname) {
+          result = { ok: false, message: 'กรุณากรอกชื่อจริงและชื่อเล่นให้ครบถ้วน' };
+          shouldPersist = false;
+          break;
+        }
+        if (newPassword && newPassword.length < 4) {
+          result = { ok: false, message: 'รหัสผ่านใหม่ต้องมีอย่างน้อย 4 ตัวอักษร' };
+          shouldPersist = false;
+          break;
+        }
+
+        user.firstName = firstName;
+        user.lastName = lastName;
+        user.nickname = nickname;
+        user.studentId = studentId;
+        if (year) user.year = year;
+        user.major = major;
+        if (position) user.position = position;
+        if (newPassword) user.password = newPassword;
+        user.accountUpdatedAt = Date.now();
+
+        result = { ok: true, user };
+        break;
+      }
+
       case 'user:updateAvatar': {
         const data = payload || {};
         const userId = data.userId || data.id;

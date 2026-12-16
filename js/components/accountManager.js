@@ -1153,6 +1153,10 @@
       if (avEl && typeof window.updateAvatarElement === 'function') {
         window.updateAvatarElement(avEl, res.user);
       }
+      const editAvEl = document.getElementById('selfEditAvatarPreview');
+      if (editAvEl && typeof window.updateAvatarElement === 'function') {
+        window.updateAvatarElement(editAvEl, res.user);
+      }
       if (typeof window.renderAll === 'function') window.renderAll();
       if (typeof window.showToast === 'function') {
         window.showToast(newAvatarUrl ? 'อัปเดตรูปโปรไฟล์เรียบร้อยแล้ว' : 'รีเซ็ตรูปโปรไฟล์เป็นค่าเริ่มต้นแล้ว', 'success');
@@ -1189,7 +1193,249 @@
     await persistUserAvatarUrl('');
   }
 
+  // =========================================================================
+  // SELF-SERVICE PROFILE DETAILS EDITOR MODAL
+  // =========================================================================
+  function ensureSelfProfileEditorModalDom() {
+    let modal = document.getElementById('selfProfileEditorModal');
+    if (modal) return modal;
+
+    modal = document.createElement('div');
+    modal.id = 'selfProfileEditorModal';
+    modal.className = 'fixed inset-0 z-[97] hidden items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4 select-none';
+    modal.onclick = (e) => { if (e.target === modal) closeSelfProfileEditorModal(); };
+    modal.innerHTML = `
+      <div class="w-full max-w-md max-h-[90dvh] overflow-y-auto bg-card text-card-foreground border border-border rounded-[28px] p-5 sm:p-6 shadow-2xl space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="font-bold text-base sm:text-lg text-foreground flex items-center gap-2">
+              <i data-lucide="user-pen" class="w-5 h-5 text-primary"></i>
+              <span>แก้ไขโปรไฟล์</span>
+            </h3>
+            <p class="text-[11px] text-muted-foreground mt-0.5">อัปเดตข้อมูลส่วนตัวของคุณ (ซิงก์อัตโนมัติทุกองค์กร)</p>
+          </div>
+          <button type="button" onclick="closeSelfProfileEditorModal()" aria-label="ปิดหน้าต่าง"
+            class="w-8 h-8 rounded-full hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center transition cursor-pointer shrink-0">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Avatar Preview Row + Quick Change Avatar Trigger -->
+        <div class="flex items-center gap-3.5 p-3 rounded-2xl bg-muted/40 border border-border/70">
+          <div id="selfEditAvatarPreview"
+            class="w-14 h-14 rounded-full overflow-hidden ring-2 ring-primary/40 bg-primary/10 text-primary font-bold text-lg flex items-center justify-center shrink-0">
+            U
+          </div>
+          <div class="min-w-0 flex-1 space-y-0.5">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span id="selfEditMemberIdBadge" class="px-2 py-0.5 rounded-full bg-primary/12 text-primary font-mono text-[10px] font-bold">-</span>
+            </div>
+            <p id="selfEditEmailDisplay" class="text-xs font-mono text-muted-foreground truncate">-</p>
+          </div>
+          <button type="button" onclick="openProfileAvatarEditorModal()"
+            class="h-8.5 px-3 rounded-full border border-border bg-card hover:bg-muted text-foreground text-[11px] font-semibold inline-flex items-center gap-1.5 transition cursor-pointer shrink-0">
+            <i data-lucide="camera" class="w-3.5 h-3.5 text-primary"></i>
+            <span>เปลี่ยนรูป</span>
+          </button>
+        </div>
+
+        <!-- Editable Form Fields -->
+        <form id="selfProfileEditorForm" onsubmit="saveSelfProfileEdit(event)" class="space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="space-y-1">
+              <label for="selfEditFirstName" class="block text-xs font-semibold text-muted-foreground pl-1">ชื่อจริง *</label>
+              <input id="selfEditFirstName" type="text" required placeholder="ชื่อจริง"
+                class="w-full h-10 px-3.5 rounded-full border border-border bg-background text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/35" />
+            </div>
+            <div class="space-y-1">
+              <label for="selfEditLastName" class="block text-xs font-semibold text-muted-foreground pl-1">นามสกุล</label>
+              <input id="selfEditLastName" type="text" placeholder="นามสกุล"
+                class="w-full h-10 px-3.5 rounded-full border border-border bg-background text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/35" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="space-y-1">
+              <label for="selfEditNickname" class="block text-xs font-semibold text-muted-foreground pl-1">ชื่อเล่น *</label>
+              <input id="selfEditNickname" type="text" required placeholder="ชื่อเล่น"
+                class="w-full h-10 px-3.5 rounded-full border border-border bg-background text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/35" />
+            </div>
+            <div class="space-y-1">
+              <label for="selfEditStudentId" class="block text-xs font-semibold text-muted-foreground pl-1">รหัสนักศึกษา</label>
+              <input id="selfEditStudentId" type="text" placeholder="เช่น 683380137-8"
+                class="w-full h-10 px-3.5 rounded-full border border-border bg-background text-sm font-mono text-foreground focus:outline-none focus:ring-2 focus:ring-primary/35" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2.5">
+            <div class="col-span-1 space-y-1">
+              <label for="selfEditYear" class="block text-xs font-semibold text-muted-foreground pl-1">ชั้นปี</label>
+              <select id="selfEditYear"
+                class="w-full h-10 px-3 rounded-full border border-border bg-background text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/35 cursor-pointer">
+                <option value="1">ปี 1</option>
+                <option value="2">ปี 2</option>
+                <option value="3">ปี 3</option>
+                <option value="4">ปี 4</option>
+                <option value="อื่นๆ">อื่นๆ</option>
+              </select>
+            </div>
+            <div class="col-span-2 space-y-1">
+              <label for="selfEditMajor" class="block text-xs font-semibold text-muted-foreground pl-1">สาขาวิชา</label>
+              <input id="selfEditMajor" type="text" placeholder="เช่น CS, IT, AI, GIS, CySec"
+                class="w-full h-10 px-3.5 rounded-full border border-border bg-background text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/35" />
+            </div>
+          </div>
+
+          <div class="space-y-1">
+            <label for="selfEditPosition" class="block text-xs font-semibold text-muted-foreground pl-1">ตำแหน่ง / ฝ่าย</label>
+            <input id="selfEditPosition" type="text" placeholder="เช่น สมาชิกชมรม, ฝ่ายกิจกรรม"
+              class="w-full h-10 px-3.5 rounded-full border border-border bg-background text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/35" />
+          </div>
+
+          <div class="space-y-1 pt-1 border-t border-border/60">
+            <label for="selfEditNewPassword" class="block text-xs font-semibold text-muted-foreground pl-1">
+              เปลี่ยนรหัสผ่านใหม่ <span class="font-normal opacity-75">(เว้นว่างหากไม่ต้องการเปลี่ยน)</span>
+            </label>
+            <div class="relative flex items-center">
+              <input id="selfEditNewPassword" type="password" autocomplete="new-password" placeholder="กรอกรหัสผ่านใหม่ (อย่างน้อย 4 ตัวอักษร)"
+                class="w-full h-10 pl-3.5 pr-10 rounded-full border border-border bg-background text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/35" />
+              <button type="button" onclick="toggleSelfProfilePassVis()" aria-label="แสดงหรือซ่อนรหัสผ่าน"
+                class="absolute right-2.5 w-7 h-7 rounded-full hover:bg-muted text-muted-foreground flex items-center justify-center transition cursor-pointer">
+                <i data-lucide="eye-off" id="selfEditPassEye" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="pt-3 flex items-center justify-end gap-2">
+            <button type="button" onclick="closeSelfProfileEditorModal()"
+              class="h-10 px-4 rounded-full border border-border bg-background hover:bg-muted text-xs font-semibold text-foreground transition cursor-pointer">
+              ยกเลิก
+            </button>
+            <button type="submit" id="btnSaveSelfProfile"
+              class="h-10 px-5 rounded-full gradient-primary text-white text-xs font-bold shadow-sm hover:opacity-95 transition active:scale-95 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50">
+              <i data-lucide="check" class="w-4 h-4"></i>
+              <span>บันทึกการเปลี่ยนแปลง</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    `;
+
+    document.body.appendChild(modal);
+    return modal;
+  }
+
+  function openSelfProfileEditorModal() {
+    const uid = window.currentUserId || localStorage.getItem('comsan_user_id');
+    const me = (window.appState?.users || []).find(u => u && u.id === uid);
+    if (!me) {
+      if (typeof window.showToast === 'function') window.showToast('ไม่พบข้อมูลบัญชีผู้ใช้งาน', 'warning');
+      return;
+    }
+
+    const modal = ensureSelfProfileEditorModalDom();
+    const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v != null ? String(v) : ''; };
+
+    setVal('selfEditFirstName', me.firstName || '');
+    setVal('selfEditLastName', me.lastName || '');
+    setVal('selfEditNickname', me.nickname || '');
+    setVal('selfEditStudentId', me.studentId || '');
+    setVal('selfEditMajor', me.major || '');
+    setVal('selfEditPosition', me.position || '');
+    setVal('selfEditNewPassword', '');
+
+    const yearEl = document.getElementById('selfEditYear');
+    if (yearEl) {
+      const yr = String(me.year || '1');
+      const hasOpt = Array.from(yearEl.options).some(o => o.value === yr);
+      yearEl.value = hasOpt ? yr : 'อื่นๆ';
+    }
+
+    const idBadge = document.getElementById('selfEditMemberIdBadge');
+    const emailDisp = document.getElementById('selfEditEmailDisplay');
+    const avPreview = document.getElementById('selfEditAvatarPreview');
+    if (idBadge) idBadge.textContent = me.id || '-';
+    if (emailDisp) emailDisp.textContent = me.email || 'ยังไม่ได้ผูกอีเมล';
+    if (avPreview && typeof window.updateAvatarElement === 'function') {
+      window.updateAvatarElement(avPreview, me);
+    }
+
+    const passInput = document.getElementById('selfEditNewPassword');
+    if (passInput) passInput.type = 'password';
+
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    if (window.lucide && window.lucide.createIcons) {
+      try { window.lucide.createIcons({ nodes: [modal] }); } catch (e) { window.lucide.createIcons(); }
+    }
+  }
+
+  function closeSelfProfileEditorModal() {
+    const modal = document.getElementById('selfProfileEditorModal');
+    if (modal) {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+  }
+
+  function toggleSelfProfilePassVis() {
+    const input = document.getElementById('selfEditNewPassword');
+    const eye = document.getElementById('selfEditPassEye');
+    if (!input) return;
+    const show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    if (eye) {
+      eye.setAttribute('data-lucide', show ? 'eye' : 'eye-off');
+      if (window.lucide && window.lucide.createIcons) {
+        try { window.lucide.createIcons({ nodes: [eye.parentElement] }); } catch (e) {}
+      }
+    }
+  }
+
+  async function saveSelfProfileEdit(event) {
+    if (event) event.preventDefault();
+    const uid = window.currentUserId || localStorage.getItem('comsan_user_id');
+    if (!uid) return;
+
+    const btn = document.getElementById('btnSaveSelfProfile');
+    if (btn) btn.disabled = true;
+
+    const payload = {
+      userId: uid,
+      firstName: (document.getElementById('selfEditFirstName')?.value || '').trim(),
+      lastName: (document.getElementById('selfEditLastName')?.value || '').trim(),
+      nickname: (document.getElementById('selfEditNickname')?.value || '').trim(),
+      studentId: (document.getElementById('selfEditStudentId')?.value || '').trim(),
+      year: (document.getElementById('selfEditYear')?.value || '').trim(),
+      major: (document.getElementById('selfEditMajor')?.value || '').trim(),
+      position: (document.getElementById('selfEditPosition')?.value || '').trim(),
+      newPassword: (document.getElementById('selfEditNewPassword')?.value || '').trim()
+    };
+
+    try {
+      const res = await emitAction('user:updateSelfProfile', payload);
+      if (res && res.ok) {
+        await saveAccountsRegistryDirect(res.user);
+        if (typeof window.renderAll === 'function') window.renderAll();
+        if (typeof window.showToast === 'function') {
+          window.showToast('บันทึกข้อมูลโปรไฟล์เรียบร้อยแล้ว', 'success');
+        }
+        closeSelfProfileEditorModal();
+      } else {
+        if (typeof window.showToast === 'function') {
+          window.showToast(res?.message || 'ไม่สามารถบันทึกข้อมูลโปรไฟล์ได้', 'error');
+        }
+      }
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
   // --- Expose Globals ---
+  window.openSelfProfileEditorModal = openSelfProfileEditorModal;
+  window.closeSelfProfileEditorModal = closeSelfProfileEditorModal;
+  window.toggleSelfProfilePassVis = toggleSelfProfilePassVis;
+  window.saveSelfProfileEdit = saveSelfProfileEdit;
   window.openProfileAvatarEditorModal = openProfileAvatarEditorModal;
   window.closeProfileAvatarEditorModal = closeProfileAvatarEditorModal;
   window.saveProfileAvatarEdit = saveProfileAvatarEdit;
