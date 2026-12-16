@@ -12,6 +12,7 @@
   let _isOpen = false;
   let _isFlipped = false;
   let _rafId = null;
+  let _vidCloseTimer = null;
   let _isDraggingTilt = false;
   let _viewingUser = null;
   let _viewingOrg = null;
@@ -355,35 +356,36 @@
         transform: rotateY(180deg) translateZ(0);
       }
 
-      /* 3D Spin & Bounce Pop-Up Reveal Animation (Triggered on QR Scan!) */
-      @keyframes vidSpinPopIn {
-        0% {
-          opacity: 0;
-          transform: scale(0.38) translateY(56px) rotateY(-540deg) rotateX(18deg);
-        }
-        60% {
-          opacity: 1;
-          transform: scale(1.06) translateY(-8px) rotateY(16deg) rotateX(-5deg);
-        }
-        80% {
-          transform: scale(0.98) translateY(2px) rotateY(-6deg) rotateX(2deg);
-        }
-        100% {
-          opacity: 1;
-          transform: scale(1) translateY(0) rotateY(0deg) rotateX(0deg);
-        }
+      /* Clean GPU Fade-In & Fade-Out Modal Transitions */
+      #virtualIdCardModal {
+        opacity: 0;
+        transition: opacity 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+        will-change: opacity;
       }
-      .vid-spin-pop-animate {
-        animation: vidSpinPopIn 0.88s cubic-bezier(0.2, 0.9, 0.26, 1) both;
+      #virtualIdCardModal.vid-modal-visible {
+        opacity: 1;
+      }
+      #vidModalPanel {
+        opacity: 0;
+        transform: scale(0.96) translate3d(0, 6px, 0);
+        transition:
+          opacity 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+          transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+        will-change: transform, opacity;
+      }
+      #virtualIdCardModal.vid-modal-visible #vidModalPanel {
+        opacity: 1;
+        transform: scale(1) translate3d(0, 0, 0);
       }
 
-      /* Soft entrance for normal open */
+      /* Clean Subtle Fade-In for Card Stage (used on re-tap card swap) */
       @keyframes vidSoftPopIn {
-        0% { opacity: 0; transform: scale(0.9) translateY(14px); }
-        100% { opacity: 1; transform: scale(1) translateY(0); }
+        0% { opacity: 0; transform: scale(0.96); }
+        100% { opacity: 1; transform: scale(1); }
       }
+      .vid-spin-pop-animate,
       .vid-soft-pop-animate {
-        animation: vidSoftPopIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+        animation: vidSoftPopIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
       }
 
       /* Upper Half: Dynamic Organization Color + Animated Floating Bubbles */
@@ -632,7 +634,7 @@
         class="fixed inset-0 bg-slate-950/72 backdrop-blur-md -z-10"
         style="contain: strict; transform: translateZ(0);"></div>
 
-      <div id="vidModalPanel" class="relative z-10 w-full max-w-[460px] flex flex-col items-center gap-4" style="isolation: isolate; transform: translateZ(0);">
+      <div id="vidModalPanel" class="relative z-10 w-full max-w-[460px] flex flex-col items-center gap-4" style="isolation: isolate;">
         <!-- Top Modal Header Bar -->
         <div id="vidModalHeaderBar" class="w-full flex items-center justify-between text-white px-1">
           <div class="flex items-center gap-2.5 min-w-0">
@@ -1347,7 +1349,12 @@
     const pureCardOnly = Boolean(opts.pureCardOnly || continuousReturnMs > 0);
 
     clearVirtualIdAutoReturnTimer();
+    if (_vidCloseTimer) {
+      clearTimeout(_vidCloseTimer);
+      _vidCloseTimer = null;
+    }
 
+    const wasAlreadyOpen = _isOpen && !modal.classList.contains('hidden');
     _isOpen = true;
     _isFlipped = false;
 
@@ -1402,21 +1409,31 @@
     modal.classList.add('flex');
     if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
 
-    // Trigger 3D Spin-Bounce or Soft-Pop entrance animation
-    if (sceneStage) {
-      sceneStage.classList.remove('vid-spin-pop-animate', 'vid-soft-pop-animate');
-      void sceneStage.offsetWidth;
-      sceneStage.classList.add(spinReveal ? 'vid-spin-pop-animate' : 'vid-soft-pop-animate');
+    // Smooth GPU fade-in of modal backdrop + card panel
+    if (!modal.classList.contains('vid-modal-visible')) {
+      void modal.offsetWidth;
+      requestAnimationFrame(() => {
+        if (_isOpen) modal.classList.add('vid-modal-visible');
+      });
     }
 
-    // Shimmer welcome glint after entrance settles
+    // Subtle fade transition when swapping directly to a new card while already open
+    if (sceneStage && wasAlreadyOpen) {
+      sceneStage.classList.remove('vid-spin-pop-animate', 'vid-soft-pop-animate');
+      void sceneStage.offsetWidth;
+      sceneStage.classList.add('vid-soft-pop-animate');
+    } else if (sceneStage) {
+      sceneStage.classList.remove('vid-spin-pop-animate', 'vid-soft-pop-animate');
+    }
+
+    // Subtle welcome glint after fade-in settles
     setTimeout(() => {
       if (!_isOpen || _isDraggingTilt) return;
-      _tilt.targetY = 7;
-      _tilt.targetX = 4;
-      _tilt.targetGlareX = 16;
-      _tilt.targetGlareY = -12;
-      _tilt.targetGlareOpacity = 0.65;
+      _tilt.targetY = 6;
+      _tilt.targetX = 3;
+      _tilt.targetGlareX = 14;
+      _tilt.targetGlareY = -10;
+      _tilt.targetGlareOpacity = 0.55;
       wakeTiltLoop();
       setTimeout(() => {
         if (_isOpen && !_isDraggingTilt) {
@@ -1427,31 +1444,50 @@
           _tilt.targetGlareOpacity = 0;
           wakeTiltLoop();
         }
-      }, 420);
-    }, spinReveal ? 720 : 120);
+      }, 360);
+    }, 280);
   }
 
-  function closeVirtualIdCardModal() {
+  function closeVirtualIdCardModal(immediate = false) {
     clearVirtualIdAutoReturnTimer();
+    if (_vidCloseTimer) {
+      clearTimeout(_vidCloseTimer);
+      _vidCloseTimer = null;
+    }
+
     const modal = document.getElementById('virtualIdCardModal');
-    if (modal) {
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-    const autoBar = document.getElementById('vidNfcAutoReturnBar');
-    if (autoBar) {
-      autoBar.classList.add('hidden');
-      autoBar.innerHTML = '';
-    }
     _isOpen = false;
     _isDraggingTilt = false;
     stopTiltAnimationLoop();
 
-    // If the Continuous NFC scanner is still open underneath, restore its live ready state immediately
-    const scannerModal = document.getElementById('smartQrScannerModal');
-    if (scannerModal && !scannerModal.classList.contains('hidden') && _scannerMode === 'NFC') {
-      restoreContinuousNfcWaitingUi();
+    const finishHide = () => {
+      if (_isOpen) return; // Re-opened during fade-out
+      if (modal) {
+        modal.classList.remove('vid-modal-visible', 'flex');
+        modal.classList.add('hidden');
+      }
+      const autoBar = document.getElementById('vidNfcAutoReturnBar');
+      if (autoBar) {
+        autoBar.classList.add('hidden');
+        autoBar.innerHTML = '';
+      }
+      const scannerModal = document.getElementById('smartQrScannerModal');
+      if (scannerModal && !scannerModal.classList.contains('hidden') && _scannerMode === 'NFC') {
+        restoreContinuousNfcWaitingUi();
+      }
+    };
+
+    if (immediate || !modal || modal.classList.contains('hidden')) {
+      finishHide();
+      return;
     }
+
+    // Smooth 260ms fade-out before setting display: none
+    modal.classList.remove('vid-modal-visible');
+    _vidCloseTimer = setTimeout(() => {
+      _vidCloseTimer = null;
+      finishHide();
+    }, 270);
   }
 
   function flipVirtualIdCard() {
@@ -2587,7 +2623,7 @@
   }
 
   async function openSmartQrScannerModal(initialMode = 'QR', options = {}) {
-    if (_isOpen) closeVirtualIdCardModal();
+    if (_isOpen) closeVirtualIdCardModal(true);
     closeNfcLinkModal();
 
     const modal = ensureSmartQrScannerDom();
@@ -2629,7 +2665,7 @@
 
   async function closeSmartQrScannerModal() {
     clearVirtualIdAutoReturnTimer();
-    if (_isOpen) closeVirtualIdCardModal();
+    if (_isOpen) closeVirtualIdCardModal(true);
     // Hide modal synchronously in 0ms FIRST so UI never hangs even if camera teardown is slow
     const modal = document.getElementById('smartQrScannerModal');
     if (modal) {
