@@ -5796,9 +5796,14 @@
                 <div id="qrReaderContainer" class="hidden rounded-2xl overflow-hidden bg-black border border-slate-700">
                   <div id="qr-reader" class="w-full"></div>
                 </div>
-                <button type="button" onclick="toggleCameraScanner()" id="btnToggleScanner" class="w-full py-3 gradient-primary text-white font-bold rounded-xl text-sm transition shadow-md active:scale-98 cursor-pointer">
-                  <i data-lucide="camera" class="mr-1.5"></i> เปิดกล้องสแกน QR Code
-                </button>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <button type="button" onclick="toggleCameraScanner()" id="btnToggleScanner" class="w-full py-3 px-4 gradient-primary text-white font-bold rounded-full text-sm transition shadow-md active:scale-98 cursor-pointer inline-flex items-center justify-center gap-1.5">
+                    <i data-lucide="camera" class="w-4 h-4"></i> <span>เปิดกล้องสแกน QR Code</span>
+                  </button>
+                  <button type="button" onclick="openSmartQrScannerModal('NFC', { autoCheckin: true })" id="btnAdminNfcCheckin" class="w-full py-3 px-4 border border-emerald-500/40 bg-emerald-500/12 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-bold rounded-full text-sm transition shadow-xs active:scale-98 cursor-pointer inline-flex items-center justify-center gap-1.5">
+                    <i data-lucide="radio" class="w-4 h-4"></i> <span>แตะบัตรนักศึกษา (NFC) เช็คชื่อ</span>
+                  </button>
+                </div>
               </div>
 
               <!-- MODE 2: Online Check-in (Members scan Admin's Session QR) -->
@@ -7017,10 +7022,10 @@
 <!-- ======================================================== -->
   <!-- MODULAR JAVASCRIPT ARCHITECTURE                          -->
   <!-- ======================================================== -->
-  <script src="js/services/actionReducer.js?v=20261216_02"></script>
+  <script src="js/services/actionReducer.js?v=20261216_05"></script>
   <script src="js/supabaseConfig.js?v=20261210_05"></script>
   <script src="js/orgManager.js?v=20261215_02"></script>
-  <script src="js/services/supabaseAdapter.js?v=20261215_01"></script>
+  <script src="js/services/supabaseAdapter.js?v=20261216_05"></script>
   <script src="js/config.js?v=20261210_02"></script>
   <script src="js/defaultProjects.js?v=20261209_01"></script>
   <script src="js/state.js?v=20261215_01"></script>
@@ -7028,10 +7033,10 @@
   <script src="js/utils/ui.js?v=20261216_02"></script>
   <script src="js/utils/logoAsset.js?v=20261209_01"></script>
   <script src="js/utils/export.js?v=20261209_01"></script>
-  <script src="js/components/accountManager.js?v=20261216_02"></script>
+  <script src="js/components/accountManager.js?v=20261216_05"></script>
   <script src="js/components/onboardingSettings.js?v=20261215_01"></script>
   <script src="js/components/orgAdminUI.js?v=20261216_05"></script>
-  <script src="js/components/virtualIdCard.js?v=20261216_04"></script>
+  <script src="js/components/virtualIdCard.js?v=20261216_05"></script>
   <script src="js/components/seatingChart.js?v=20261104_08"></script>
   <script src="js/components/voting.js?v=20261104_08"></script>
   <script src="js/components/chat.js?v=20261104_08"></script>

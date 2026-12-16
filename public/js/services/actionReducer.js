@@ -708,6 +708,56 @@
         break;
       }
 
+      case 'user:linkNfcCard': {
+        const data = payload || {};
+        const userId = data.userId || data.id;
+        const rawUid = String(data.nfcUid || '').trim().toUpperCase();
+        if (!userId || !rawUid || rawUid.length < 4) {
+          result = { ok: false, message: 'รหัส NFC UID ของบัตรไม่ถูกต้อง' };
+          shouldPersist = false;
+          break;
+        }
+        state.users = Array.isArray(state.users) ? state.users : [];
+        const user = state.users.find(u => u && u.id === userId);
+        if (!user) {
+          result = { ok: false, message: 'ไม่พบบัญชีผู้ใช้นี้' };
+          shouldPersist = false;
+          break;
+        }
+        const normalizedClean = rawUid.replace(/[:\-\s]/g, '');
+        const dup = state.users.find(u =>
+          u && u.id !== userId && u.nfcUid &&
+          String(u.nfcUid).trim().toUpperCase().replace(/[:\-\s]/g, '') === normalizedClean
+        );
+        if (dup) {
+          result = { ok: false, message: `บัตรนักศึกษาใบนี้ถูกเชื่อมกับบัญชี ${dup.nickname || dup.firstName || dup.id} อยู่แล้ว` };
+          shouldPersist = false;
+          break;
+        }
+        user.nfcUid = rawUid;
+        user.nfcLinkedAt = Date.now();
+        user.accountUpdatedAt = Date.now();
+        result = { ok: true, user };
+        break;
+      }
+
+      case 'user:unlinkNfcCard': {
+        const data = payload || {};
+        const userId = data.userId || data.id;
+        state.users = Array.isArray(state.users) ? state.users : [];
+        const user = state.users.find(u => u && u.id === userId);
+        if (!user) {
+          result = { ok: false, message: 'ไม่พบบัญชีผู้ใช้นี้' };
+          shouldPersist = false;
+          break;
+        }
+        user.nfcUid = '';
+        user.nfcLinkedAt = null;
+        user.accountUpdatedAt = Date.now();
+        result = { ok: true, user };
+        break;
+      }
+
       case 'admin:toggleAdminRole': {
         const { userId, isAdmin } = payload || {};
         const user = (state.users || []).find(u => u && u.id === userId);

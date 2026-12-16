@@ -1152,6 +1152,7 @@
   window.resetProfileAvatarToDefault = resetProfileAvatarToDefault;
   window.renderAdminAccountsManager = renderAdminAccountsManager;
   window.syncAccountsRegistryDirect = syncAccountsRegistryDirect;
+  window.saveAccountsRegistryDirect = saveAccountsRegistryDirect;
   window.setAdminAccountFilter = setAdminAccountFilter;
   window.setAdminAccountOrgFilter = setAdminAccountOrgFilter;
   window.renderUserProfileKkuLinkCard = renderUserProfileKkuLinkCard;

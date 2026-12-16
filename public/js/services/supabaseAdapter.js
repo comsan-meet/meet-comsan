@@ -500,6 +500,8 @@
         authProvider: acc.authProvider || 'legacy',
         authUid: acc.authUid || '',
         avatarUrl: acc.avatarUrl || '',
+        nfcUid: acc.nfcUid || '',
+        nfcLinkedAt: acc.nfcLinkedAt || null,
         firstName: acc.firstName || '',
         lastName: acc.lastName || '',
         nickname: acc.nickname || acc.firstName || '',
