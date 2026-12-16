@@ -1497,16 +1497,41 @@ input[type="checkbox"]:not(.sr-only) {
    the entire web app with the crisp pill silhouette of the Aura Login page.
    ========================================================================= */
 
-/* 1. All standard interactive buttons in Main & Modals -> Crisp Pill (9999px) */
-main button:not(.calendar-day-cell):not(.seat-node):not(.platform-select-btn):not([class*="aspect-"]):not([class*="flex-col"]),
-[id$="Modal"] button:not(.calendar-day-cell):not(.seat-node):not(.platform-select-btn):not([class*="aspect-"]):not([class*="flex-col"]),
+/* 1. All standard interactive buttons in Main & Modals -> Crisp Pill (9999px)
+   Excludes multi-line KPI/stat cards, tile buttons, menu cards, calendar cells, and seat nodes */
+main button:not(.calendar-day-cell):not(.seat-node):not(.platform-select-btn):not([class*="aspect-"]):not([class*="flex-col"]):not(.text-left):not(.p-4):not(.p-5):not(.p-6),
+[id$="Modal"] button:not(.calendar-day-cell):not(.seat-node):not(.platform-select-btn):not([class*="aspect-"]):not([class*="flex-col"]):not(.text-left):not(.p-4):not(.p-5):not(.p-6),
 header button {
   border-radius: 9999px !important;
 }
 
-/* Multi-line/column card-style buttons (e.g. Platform selector tiles) -> Soft 20px */
+/* Custom dropdown triggers & items always stay crisp pills */
+main button.custom-select-trigger,
+[id$="Modal"] button.custom-select-trigger,
+main button.custom-select-item,
+[id$="Modal"] button.custom-select-item {
+  border-radius: 9999px !important;
+}
+
+/* Card-style / KPI stat / multi-line tile buttons -> 24px card radius matching /projects KPI cards */
+main button.rounded-2xl.text-left,
+main button.rounded-2xl.p-4,
+main button.rounded-2xl.p-5,
+main button.rounded-2xl.p-6,
+main button.text-left.p-4,
+main button.text-left.p-5,
+main button.text-left.p-6,
 main button.platform-select-btn,
-main button[class*="flex-col"]:not([id^="mNav_"]) {
+main button[class*="flex-col"]:not([id^="mNav_"]):not(.rounded-full),
+[id$="Modal"] button.rounded-2xl.p-4,
+[id$="Modal"] button.text-left.p-4 {
+  border-radius: 24px !important;
+  box-shadow: var(--shadow-card);
+}
+
+/* Compact 2-line list card buttons (e.g. Quick Menu items) -> Soft 20px card radius */
+main button.text-left.rounded-xl:not(.custom-select-item):not(.custom-select-trigger),
+main button.text-left.rounded-lg:not(.custom-select-item):not(.custom-select-trigger) {
   border-radius: 20px !important;
 }
 
