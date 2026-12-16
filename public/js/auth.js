@@ -201,16 +201,19 @@
       if (cached) applyCustomMobileOnboardingConfig(cached);
     } catch (e) {}
 
-    // 2. Fetch fresh config from Supabase row id = 'auth_onboarding'
+    // 2. Fetch fresh config from Supabase row id = 'auth_onboarding' (5s timeout)
     const cfg = window.COMSAN_SUPABASE_CONFIG;
     if (!cfg || !cfg.url || !cfg.anonKey) return;
+    const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), 5000) : null;
     try {
       const res = await fetch(`${cfg.url}/rest/v1/${TABLE_NAME}?id=eq.${ONBOARDING_ROW_ID}&select=state`, {
         method: 'GET',
         headers: {
           apikey: cfg.anonKey,
           Authorization: `Bearer ${cfg.anonKey}`
-        }
+        },
+        signal: ctrl ? ctrl.signal : undefined
       });
       if (!res.ok) return;
       const rows = await res.json();
@@ -222,6 +225,8 @@
       }
     } catch (e) {
       console.warn('loadCustomMobileOnboardingConfig warning:', e);
+    } finally {
+      if (timer) clearTimeout(timer);
     }
   }
 
@@ -362,17 +367,35 @@
     refreshIcons();
   }
 
+  function withTimeout(promise, ms, fallbackVal) {
+    let timer = null;
+    const timeoutPromise = new Promise((resolve) => {
+      timer = setTimeout(() => resolve(fallbackVal), ms);
+    });
+    return Promise.race([
+      Promise.resolve(promise).catch(() => fallbackVal),
+      timeoutPromise
+    ]).finally(() => {
+      if (timer) clearTimeout(timer);
+    });
+  }
+
   // --- Dedicated Isolated Accounts Registry Sync (immune to meeting state overwrites) ---
   async function fetchAccountsRegistry() {
     const client = getSupabaseClient();
     const empty = { pendingAccounts: [], approvedAccounts: [], deletedAccountIds: [] };
     if (!client) return empty;
     try {
-      const { data, error } = await client
-        .from(TABLE_NAME)
-        .select('state, updated_at')
-        .eq('id', ACCOUNTS_ROW_ID)
-        .maybeSingle();
+      const resp = await withTimeout(
+        client
+          .from(TABLE_NAME)
+          .select('state, updated_at')
+          .eq('id', ACCOUNTS_ROW_ID)
+          .maybeSingle(),
+        6000,
+        { data: null, error: { message: 'timeout' } }
+      );
+      const { data, error } = resp || {};
       if (!error && data && data.state && typeof data.state === 'object') {
         return {
           pendingAccounts: Array.isArray(data.state.pendingAccounts) ? data.state.pendingAccounts : [],
@@ -459,13 +482,17 @@
     return state;
   }
 
-  // --- Cloud State Sync on /auth ---
+  // --- Cloud State Sync on /auth (with 6s timeout + cached local fallback) ---
   async function fetchCloudState() {
     const client = getSupabaseClient();
     if (!client) return window.appState || {};
     try {
       const [mainResp, registry] = await Promise.all([
-        client.from(TABLE_NAME).select('state, updated_at').eq('id', 'current').maybeSingle(),
+        withTimeout(
+          client.from(TABLE_NAME).select('state, updated_at').eq('id', 'current').maybeSingle(),
+          6000,
+          { data: null, error: { message: 'timeout' } }
+        ),
         fetchAccountsRegistry()
       ]);
       let merged = window.appState || {};
@@ -473,11 +500,23 @@
         merged = typeof window.normalizeState === 'function'
           ? window.normalizeState(mainResp.data.state)
           : mainResp.data.state;
+      } else {
+        try {
+          const cachedRaw = localStorage.getItem('COMSAN_HYBRID_STATE_V5');
+          if (cachedRaw) {
+            const cached = JSON.parse(cachedRaw);
+            if (cached && typeof cached === 'object') {
+              merged = typeof window.normalizeState === 'function' ? window.normalizeState(cached) : cached;
+            }
+          }
+        } catch (e) {}
       }
       window.appState = mergeRegistryIntoState(merged, registry);
-      try {
-        localStorage.setItem('COMSAN_HYBRID_STATE_V5', JSON.stringify(window.appState));
-      } catch (e) {}
+      if (mainResp && !mainResp.error && mainResp.data && mainResp.data.state) {
+        try {
+          localStorage.setItem('COMSAN_HYBRID_STATE_V5', JSON.stringify(window.appState));
+        } catch (e) {}
+      }
     } catch (e) {
       console.warn('Cloud state fetch warning:', e);
     }
@@ -830,6 +869,29 @@
     }
 
     try {
+      // Fast pre-flight health check (6s timeout) so user never gets stuck on a white hanging OAuth tab if Supabase Auth is down/restarting
+      const cfg = window.COMSAN_SUPABASE_CONFIG;
+      if (cfg && cfg.url && cfg.anonKey) {
+        const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+        const timer = ctrl ? setTimeout(() => ctrl.abort(), 6000) : null;
+        try {
+          const pingRes = await fetch(`${cfg.url}/auth/v1/settings`, {
+            method: 'GET',
+            headers: { apikey: cfg.anonKey, Authorization: `Bearer ${cfg.anonKey}` },
+            signal: ctrl ? ctrl.signal : undefined
+          });
+          if (pingRes.status >= 500) {
+            throw new Error(`SUPABASE_AUTH_UNAVAILABLE_${pingRes.status}`);
+          }
+        } catch (pingErr) {
+          if (pingErr && (pingErr.name === 'AbortError' || String(pingErr.message || '').startsWith('SUPABASE_AUTH_UNAVAILABLE'))) {
+            throw new Error('เซิร์ฟเวอร์ Supabase Auth ไม่ตอบสนองชั่วคราว (Timeout) — กรุณารีสตาร์ทโปรเจกต์ใน Supabase Dashboard หรือเข้าสู่ระบบด้วยอีเมลและรหัสผ่านด้านล่างแทน');
+          }
+        } finally {
+          if (timer) clearTimeout(timer);
+        }
+      }
+
       const redirectUrl = `${window.location.origin}/auth`;
       const { error } = await client.auth.signInWithOAuth({
         provider: 'google',
@@ -851,6 +913,8 @@
           'memberLoginErrorText',
           'ยังไม่ได้เปิดใช้งาน Google Provider ใน Supabase Dashboard (Authentication → Providers → Google) กรุณาเปิดใช้งานก่อนใช้ปุ่ม KKU Account'
         );
+      } else if (msg.startsWith('เซิร์ฟเวอร์ Supabase Auth')) {
+        showBoxError('memberLoginError', 'memberLoginErrorText', msg);
       } else {
         showBoxError('memberLoginError', 'memberLoginErrorText', `ไม่สามารถเชื่อมต่อ KKU Account ได้: ${msg || 'กรุณาลองใหม่อีกครั้ง'}`);
       }
@@ -1495,7 +1559,8 @@
     const hasOAuthParams = window.location.hash.includes('access_token=') || params.has('code');
     if (client && client.auth) {
       try {
-        const { data } = await client.auth.getSession();
+        const sessRes = await withTimeout(client.auth.getSession(), 5000, { data: { session: null } });
+        const data = sessRes && sessRes.data;
         if (data && data.session) {
           await processOAuthSession(data.session);
           if (hasOAuthParams) {

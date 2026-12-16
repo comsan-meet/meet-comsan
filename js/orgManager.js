@@ -219,6 +219,8 @@
   async function fetchOrganizationsFromCloud() {
     const cfg = window.COMSAN_SUPABASE_CONFIG;
     if (!cfg || !cfg.url || !cfg.anonKey) return getOrganizations();
+    const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), 5000) : null;
     try {
       const table = cfg.tableName || 'comsan_meeting_state';
       const url = `${cfg.url}/rest/v1/${table}?id=eq.${ORG_REGISTRY_ROW_ID}&select=state,updated_at`;
@@ -227,7 +229,8 @@
         headers: {
           apikey: cfg.anonKey,
           Authorization: `Bearer ${cfg.anonKey}`
-        }
+        },
+        signal: ctrl ? ctrl.signal : undefined
       });
       if (!res.ok) return getOrganizations();
       const rows = await res.json();
@@ -241,6 +244,8 @@
     } catch (e) {
       console.warn('fetchOrganizationsFromCloud warning:', e);
       return getOrganizations();
+    } finally {
+      if (timer) clearTimeout(timer);
     }
   }
 
