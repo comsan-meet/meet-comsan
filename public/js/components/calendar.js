@@ -687,7 +687,7 @@ function renderAdminCalendarSection() {
         <div class="flex flex-col gap-2 w-full sm:w-auto shrink-0">
           <!-- Primary Action on Top -->
           <button type="button" onclick="openAddCalendarEventModal()"
-            class="w-full h-9.5 px-4 rounded-full text-xs font-bold gradient-primary text-white shadow-sm transition inline-flex items-center justify-center gap-1.5 whitespace-nowrap active:scale-95 cursor-pointer">
+            class="w-full h-9 px-4 rounded-full text-xs font-bold gradient-primary text-white shadow-sm transition inline-flex items-center justify-center gap-1.5 whitespace-nowrap active:scale-95 cursor-pointer">
             <i data-lucide="plus" class="w-3.5 h-3.5 shrink-0"></i>
             <span>เพิ่มตารางงานใหม่</span>
           </button>
@@ -2278,7 +2278,7 @@ function renderTodayEventsBanner() {
   banner.innerHTML = `
     <div class="py-2 px-3 sm:py-2.5 sm:px-3.5 flex items-center justify-between gap-2 w-full cursor-pointer hover:bg-muted/30 transition-colors">
       <!-- Left: "วันนี้" Badge -->
-      <div class="px-2 h-7.5 rounded-xl bg-primary/15 text-primary border border-primary/25 flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 transition-transform">
+      <div class="px-2.5 h-8 rounded-full bg-primary/15 text-primary border border-primary/25 flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 transition-transform whitespace-nowrap">
         <span class="text-xs font-black tracking-tight">วันนี้</span>
       </div>
 

@@ -1967,12 +1967,12 @@
 
           <div class="flex flex-col gap-2 w-full sm:w-[196px] shrink-0">
             <button type="button" onclick="openAdminProjectEditModal()"
-              class="w-full h-9.5 px-4 rounded-full gradient-primary text-white text-xs font-bold shadow-sm transition active:scale-95 inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
+              class="w-full h-9 px-4 rounded-full gradient-primary text-white text-xs font-bold shadow-sm transition active:scale-95 inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
               <i data-lucide="plus-circle" class="h-4 w-4 shrink-0"></i>
               <span>สร้างโครงการใหม่</span>
             </button>
             <button type="button" onclick="downloadProjectMembersTemplate()"
-              class="w-full h-9.5 px-4 rounded-full bg-muted/70 hover:bg-muted text-foreground border border-border text-xs font-semibold transition inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
+              class="w-full h-9 px-4 rounded-full bg-muted/70 hover:bg-muted text-foreground border border-border text-xs font-semibold transition inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
               <i data-lucide="download" class="h-3.5 w-3.5 shrink-0"></i>
               <span>โหลด Template Excel</span>
             </button>
@@ -5222,7 +5222,7 @@
                 <div class="relative group shrink-0">
                   <img src="${escapeHtml(itemAvatarUrl)}" alt="avatar preview"
                     id="avatar_preview_${type}_${idx}"
-                    class="w-18 h-18 sm:w-20 sm:h-20 rounded-2xl object-cover ring-2 ring-indigo-500/30 shadow-sm bg-background transition-transform group-hover:scale-105"
+                    class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover ring-2 ring-indigo-500/30 shadow-sm bg-background transition-transform group-hover:scale-105"
                     onerror="this.onerror=null; this.src='${itemFallbackUrl}';" />
                   
                   <button type="button" onclick="triggerCropForRepeater('${type}', ${idx})"

@@ -1699,12 +1699,12 @@
         <!-- Mode Switcher Pill (Camera QR | Tap NFC Card) -->
         <div class="grid grid-cols-2 gap-1 p-1 rounded-full bg-muted/75 border border-border/70">
           <button type="button" id="btnScannerTabQR" onclick="switchSmartScannerMode('QR')"
-            class="h-8.5 px-3 rounded-full text-xs font-bold inline-flex items-center justify-center gap-1.5 transition cursor-pointer gradient-primary text-white shadow-xs">
+            class="h-9 px-3 rounded-full text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition cursor-pointer gradient-primary text-white shadow-xs">
             <i data-lucide="camera" class="w-3.5 h-3.5"></i>
             <span>กล้องสแกน QR</span>
           </button>
           <button type="button" id="btnScannerTabNFC" onclick="switchSmartScannerMode('NFC')"
-            class="h-8.5 px-3 rounded-full text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition cursor-pointer text-muted-foreground hover:text-foreground">
+            class="h-9 px-3 rounded-full text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition cursor-pointer text-muted-foreground hover:text-foreground">
             <i data-lucide="radio" class="w-3.5 h-3.5"></i>
             <span>แตะบัตร NFC</span>
           </button>
@@ -1768,7 +1768,7 @@
             </div>
             <label class="relative inline-flex items-center cursor-pointer shrink-0">
               <input type="checkbox" id="smartNfcAutoCheckinToggle" onchange="toggleSmartNfcAutoCheckin(this.checked)" class="sr-only peer" />
-              <div class="w-10 h-5.5 bg-slate-300 dark:bg-slate-700 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4.5 after:w-4.5 after:transition-all peer-checked:bg-emerald-500"></div>
+              <div class="w-11 h-6 bg-slate-300 dark:bg-slate-700 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500"></div>
             </label>
           </div>
 
@@ -1776,7 +1776,7 @@
             <div class="relative w-24 h-24 flex items-center justify-center">
               <span id="smartNfcPulse1" class="hidden absolute inset-0 rounded-full border-2 border-emerald-500/50 nfc-radar-ring"></span>
               <span id="smartNfcPulse2" class="hidden absolute inset-0 rounded-full border-2 border-indigo-400/40 nfc-radar-ring-delay"></span>
-              <div id="smartNfcRadarCore" class="relative z-10 w-18 h-18 rounded-full bg-primary/12 border border-primary/30 text-primary flex items-center justify-center shadow-sm transition-all">
+              <div id="smartNfcRadarCore" class="relative z-10 w-16 h-16 rounded-full bg-primary/12 border border-primary/30 text-primary flex items-center justify-center shadow-sm transition-all">
                 <svg viewBox="0 0 24 24" class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
                   <path d="M8.5 9.2a4.2 4.2 0 0 1 0 5.6" />
                   <path d="M11.6 6.8a7.4 7.4 0 0 1 0 10.4" />
@@ -2083,8 +2083,8 @@
     if (nfcPane) nfcPane.classList.toggle('hidden', !isNfc);
     if (manualForm) manualForm.classList.toggle('hidden', isNfc);
 
-    const activeTabCls = 'h-8.5 px-3 rounded-full text-xs font-bold inline-flex items-center justify-center gap-1.5 transition cursor-pointer gradient-primary text-white shadow-xs';
-    const inactiveTabCls = 'h-8.5 px-3 rounded-full text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition cursor-pointer text-muted-foreground hover:text-foreground';
+    const activeTabCls = 'h-9 px-3 rounded-full text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition cursor-pointer gradient-primary text-white shadow-xs';
+    const inactiveTabCls = 'h-9 px-3 rounded-full text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition cursor-pointer text-muted-foreground hover:text-foreground';
     if (btnQr) btnQr.className = isNfc ? inactiveTabCls : activeTabCls;
     if (btnNfc) btnNfc.className = isNfc ? activeTabCls : inactiveTabCls;
 
