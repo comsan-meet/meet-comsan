@@ -124,11 +124,11 @@
   </script>
 
   <!-- Core Unified Design System (Extracted for browser caching) -->
-  <link rel="stylesheet" href="css/comsan-core.css?v=20261217_10" />
+  <link rel="stylesheet" href="css/comsan-core.css?v=20261217_11" />
 
   <!-- Modular CSS Architecture (Comsan Choice Design Tokens & Components) -->
-  <link rel="stylesheet" href="css/theme.css?v=20261217_10" />
-  <link rel="stylesheet" href="css/layout.css?v=20261031_06" />
+  <link rel="stylesheet" href="css/theme.css?v=20261217_11" />
+  <link rel="stylesheet" href="css/layout.css?v=20261217_11" />
   <link rel="stylesheet" href="css/components.css?v=20261031_06" />
   <link rel="stylesheet" href="css/fixes.css?v=20261031_06" />
 </head>
@@ -3802,7 +3802,7 @@
   <!-- ========================================================= -->
   <div id="appLayout" class="min-h-screen bg-background text-foreground flex flex-col md:flex-row hidden">
     <!-- MOBILE BACKDROP -->
-    <div id="sidebarBackdrop" onclick="closeMobileSidebar()" class="fixed inset-0 bg-black/60 z-30 hidden md:hidden"></div>
+    <div id="sidebarBackdrop" onclick="closeMobileSidebar()" class="fixed inset-0 z-30 md:hidden"></div>
 
     <!-- MOBILE HEADER (Legacy hidden; unified with #desktopMainHeader for both User & Admin) -->
     <header id="mobileHeader" class="hidden sticky top-0 z-30 px-3.5 py-2.5 border-b border-border bg-card/90 backdrop-blur-md items-center justify-between">
@@ -3837,10 +3837,10 @@
     </header>
 
     <!-- SIDEBAR (<aside> - Exact Comsan Choice Sidebar Layout, Optimized for iPad & Desktop) -->
-    <aside id="appSidebar" class="hidden md:flex flex-col md:w-60 lg:w-64 xl:w-72 shrink-0 border-r border-border bg-card/60 backdrop-blur-sm sticky top-0 h-screen md:h-[100dvh] max-h-screen overflow-hidden z-40 select-none justify-between transition-colors">
+    <aside id="appSidebar" class="flex flex-col md:w-60 lg:w-64 xl:w-72 shrink-0 border-r border-border bg-card/60 backdrop-blur-sm sticky top-0 h-screen md:h-[100dvh] max-h-screen overflow-hidden z-40 select-none justify-between">
       <!-- Logo & Brand Header (Pinned at top - Never scrolls away) -->
       <div class="p-4 pb-3 border-b border-border/40 select-none shrink-0">
-        <div class="flex items-center justify-between px-2">
+        <div class="flex items-center justify-between gap-2 px-1">
           <div class="flex items-center gap-3 cursor-pointer min-w-0" onclick="openUserSection('HOME')">
             <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NjAgOTYwIiB3aWR0aD0iOTYwIiBoZWlnaHQ9Ijk2MCI+CiAgPCEtLSBPdXRlciBSb3VuZGVkIFNxdWlyY2xlIEZyYW1lIC0tPgogIDxyZWN0IHdpZHRoPSI5NjAiIGhlaWdodD0iOTYwIiByeD0iMjIwIiByeT0iMjIwIiBmaWxsPSIjNjk2MWZiIi8+CiAgPCEtLSBJbm5lciBXaGl0ZSBTcXVpcmNsZSBDYXJkIC0tPgogIDxyZWN0IHg9Ijc4IiB5PSI3OCIgd2lkdGg9IjgwNCIgaGVpZ2h0PSI4MDQiIHJ4PSIxNTAiIHJ5PSIxNTAiIGZpbGw9IiNmZmZmZmYiLz4KICAKICA8IS0tIFRlYWwgRmlndXJlcyAoIzBmZDhiZSkgLS0+CiAgPGcgZmlsbD0iIzBmZDhiZSI+CiAgICA8IS0tIENlbnRlciBQZXJzb24gSGVhZCAtLT4KICAgIDxjaXJjbGUgY3g9IjQ4MCIgY3k9IjM2MiIgcj0iODciIC8+CiAgICA8IS0tIExlZnQgUGVyc29uIEhlYWQgLS0+CiAgICA8Y2lyY2xlIGN4PSIyNDYiIGN5PSI0MzUiIHI9Ijg3IiAvPgogICAgPCEtLSBSaWdodCBQZXJzb24gSGVhZCAtLT4KICAgIDxjaXJjbGUgY3g9IjcxNCIgY3k9IjQzNSIgcj0iODciIC8+CiAgICAKICAgIDwhLS0gQ2VudGVyIFBlcnNvbiBCb2R5IChDbG9zZWQgYXJjaCB3aXRoIGJvdHRvbSBiYXIpIC0tPgogICAgPHBhdGggZmlsbC1ydWxlPSJldmVub2RkIiBkPSJNIDM1MCA3MTAgViA1ODIgQyAzNTAgNTEwIDQwOCA0NjcgNDgwIDQ2NyBDIDU1MiA0NjcgNjEwIDUxMCA2MTAgNTgyIFYgNzEwIEggMzUwIFogTSAzODcgNjc0IEggNTczIFYgNTgyIEMgNTczIDUzMSA1MzEgNTAzIDQ4MCA1MDMgQyA0MjkgNTAzIDM4NyA1MzEgMzg3IDU4MiBWIDY3NCBaIiAvPgogIDwvZz4KICAKICA8IS0tIExlZnQgYW5kIFJpZ2h0IFNob3VsZGVycyAtLT4KICA8ZyBmaWxsPSJub25lIiBzdHJva2U9IiMwZmQ4YmUiIHN0cm9rZS13aWR0aD0iMzciIHN0cm9rZS1saW5lY2FwPSJyb3VuZCI+CiAgICA8cGF0aCBkPSJNIDE1NiA3MTAgViA2NTAgQyAxNTYgNjEyIDE5NSA1ODIgMzI4IDU4MiIgLz4KICAgIDxwYXRoIGQ9Ik0gODA0IDcxMCBWIDY1MCBDIDgwNCA2MTIgNzY1IDU4MiA2MzIgNTgyIiAvPgogIDwvZz4KPC9zdmc+" alt="Meeting Logo" class="h-8 w-8 object-contain shrink-0" />
             <div class="min-w-0">
@@ -3849,8 +3849,11 @@
               <span id="sidebarPulseDot" class="hidden"></span>
             </div>
           </div>
-          <button type="button" onclick="closeMobileSidebar()" class="md:hidden w-8 h-8 rounded-md border border-input bg-background hover:bg-accent hover:text-white text-muted-foreground flex items-center justify-center transition" title="ปิดเมนู">
+          <button type="button" onclick="closeMobileSidebar()" class="md:hidden w-8 h-8 rounded-full border border-border/70 bg-background/80 hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center transition shrink-0 cursor-pointer active:scale-95" title="ปิดเมนู">
             <i data-lucide="x" class="h-4 w-4"></i>
+          </button>
+          <button type="button" id="btnDesktopSidebarCollapse" onclick="handleSidebarToggle()" class="hidden md:inline-flex w-8 h-8 rounded-full border border-border/70 bg-background/80 hover:bg-muted text-muted-foreground hover:text-foreground items-center justify-center transition shrink-0 cursor-pointer active:scale-95" title="ซ่อนแถบเมนูด้านข้าง">
+            <i data-lucide="panel-left-close" class="h-4 w-4"></i>
           </button>
         </div>
         <!-- Active Organization Switcher Pill (Populated by js/components/orgAdminUI.js) -->
@@ -4028,8 +4031,13 @@
         <div id="desktopMainHeader" class="relative z-10 flex pt-6 pb-2 px-3 sm:px-4 md:px-5 lg:px-8 max-w-md md:max-w-4xl lg:max-w-5xl mx-auto w-full items-center justify-between gap-3">
           <!-- Mobile Admin Sidebar Drawer Button (Visible on mobile only when in ADMIN mode) -->
           <button type="button" id="btnHeaderMobileAdminMenu" onclick="handleSidebarToggle()" title="เมนูผู้ดูแลระบบ"
-            class="hidden md:!hidden h-10 w-10 rounded-full border border-border/70 bg-card hover:bg-muted text-foreground items-center justify-center transition shadow-2xs shrink-0 cursor-pointer">
+            class="hidden md:!hidden h-10 w-10 rounded-full border border-border/70 bg-card hover:bg-muted text-foreground items-center justify-center transition shadow-2xs shrink-0 cursor-pointer active:scale-95">
             <i data-lucide="menu" class="h-5 w-5"></i>
+          </button>
+          <!-- Desktop Sidebar Expand Button (Visible on desktop only when sidebar is slid out) -->
+          <button type="button" id="btnDesktopSidebarExpand" onclick="handleSidebarToggle()" title="แสดงแถบเมนูด้านข้าง"
+            class="hidden h-10 w-10 rounded-full border border-border/70 bg-card hover:bg-muted text-foreground items-center justify-center transition shadow-2xs shrink-0 cursor-pointer active:scale-95">
+            <i data-lucide="panel-left-open" class="h-5 w-5"></i>
           </button>
 
           <!-- Left: Title & Subtitle -->
@@ -7045,7 +7053,7 @@
   <script src="js/components/analyticsChart.js?v=20261215_01"></script>
   <script src="js/components/calendar.js?v=20261217_09"></script>
   <script src="js/components/projects.js?v=20261217_09"></script>
-  <script src="js/views/navigation.js?v=20261217_03"></script>
+  <script src="js/views/navigation.js?v=20261217_11"></script>
   <script src="js/views/userView.js?v=20261215_01"></script>
   <script src="js/views/adminView.js?v=20261217_07"></script>
   <script src="js/app.js?v=20261216_06"></script>

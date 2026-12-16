@@ -185,14 +185,19 @@ function updateSidebarVisibility() {
         sidebar.classList.add('hidden');
         sidebar.classList.remove('flex', 'md:flex');
       } else {
-        sidebar.classList.remove('hidden', '-translate-x-full', 'mobile-drawer-open');
-        sidebar.classList.add('flex', 'md:flex', 'translate-x-0');
+        sidebar.classList.remove('hidden', 'mobile-drawer-open');
+        sidebar.classList.add('flex', 'md:flex');
         sidebar.classList.toggle('sidebar-collapsed', !!window.isSidebarCollapsed);
       }
     }
+    const desktopExpandBtn = document.getElementById('btnDesktopSidebarExpand');
+    if (desktopExpandBtn) {
+      const showExpand = !isChatActive && !!window.isSidebarCollapsed;
+      desktopExpandBtn.classList.toggle('hidden', !showExpand);
+      desktopExpandBtn.classList.toggle('inline-flex', showExpand);
+    }
     if (backdrop) {
       backdrop.classList.remove('is-visible');
-      backdrop.classList.add('hidden');
     }
   } else {
     // Mobile layout: Unified clean Aura header (#desktopMainHeader) for BOTH User and Admin modes!
@@ -228,19 +233,19 @@ function updateSidebarVisibility() {
         mobileBottomNav.classList.add('flex');
       }
     }
+    const desktopExpandBtn = document.getElementById('btnDesktopSidebarExpand');
+    if (desktopExpandBtn) {
+      desktopExpandBtn.classList.add('hidden');
+      desktopExpandBtn.classList.remove('inline-flex');
+    }
     if (sidebar) {
       sidebar.classList.remove('sidebar-collapsed', 'hidden');
       sidebar.classList.add('flex');
       if (window.isMobileSidebarOpen && !isChatActive) {
-        sidebar.classList.remove('-translate-x-full');
-        sidebar.classList.add('translate-x-0', 'mobile-drawer-open');
-        if (backdrop) {
-          backdrop.classList.remove('hidden');
-          backdrop.classList.add('is-visible');
-        }
+        sidebar.classList.add('mobile-drawer-open');
+        if (backdrop) backdrop.classList.add('is-visible');
       } else {
-        sidebar.classList.remove('translate-x-0', 'mobile-drawer-open');
-        sidebar.classList.add('-translate-x-full');
+        sidebar.classList.remove('mobile-drawer-open');
         if (backdrop) backdrop.classList.remove('is-visible');
       }
     }
@@ -526,12 +531,9 @@ function handleSidebarToggle() {
       sidebar.classList.remove('hidden');
       sidebar.classList.add('flex');
       if (backdrop) backdrop.classList.remove('hidden');
-      // Force browser to commit off-screen frame before animating into view
-      void sidebar.offsetWidth;
       requestAnimationFrame(() => {
         if (!window.isMobileSidebarOpen) return;
-        sidebar.classList.remove('-translate-x-full');
-        sidebar.classList.add('translate-x-0', 'mobile-drawer-open');
+        sidebar.classList.add('mobile-drawer-open');
         if (backdrop) backdrop.classList.add('is-visible');
       });
     } else {
@@ -540,6 +542,11 @@ function handleSidebarToggle() {
   } else {
     window.isSidebarCollapsed = !window.isSidebarCollapsed;
     sidebar.classList.toggle('sidebar-collapsed', window.isSidebarCollapsed);
+    const desktopExpandBtn = document.getElementById('btnDesktopSidebarExpand');
+    if (desktopExpandBtn) {
+      desktopExpandBtn.classList.toggle('hidden', !window.isSidebarCollapsed);
+      desktopExpandBtn.classList.toggle('inline-flex', window.isSidebarCollapsed);
+    }
     syncSidebarTopOffset();
   }
 }
@@ -549,8 +556,7 @@ function closeMobileSidebar() {
   const backdrop = document.getElementById('sidebarBackdrop');
   window.isMobileSidebarOpen = false;
   if (sidebar) {
-    sidebar.classList.remove('mobile-drawer-open', 'translate-x-0');
-    sidebar.classList.add('-translate-x-full');
+    sidebar.classList.remove('mobile-drawer-open');
   }
   if (backdrop) {
     backdrop.classList.remove('is-visible');
