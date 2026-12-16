@@ -576,29 +576,31 @@ function renderUserCalendarSection() {
   // Build HTML (Clean Comsan Choice Calendar Layout)
   let html = `
     <div class="space-y-4">
-      <!-- Search & Filter Bar (Matching Choice Style) -->
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div class="relative flex-1">
-          <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none"></i>
+      <!-- Unified Responsive Toolbar (Full-width balanced rows on Mobile, single edge-to-edge row on Desktop) -->
+      <div class="flex flex-col sm:flex-row sm:items-center gap-2.5">
+        <div class="relative flex-1 min-w-0">
+          <i data-lucide="search" class="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none"></i>
           <input type="text" placeholder="ค้นหากำหนดการ, สถานที่, ผู้รับผิดชอบ..."
             value="${window.calendarState.searchQuery || ''}"
             oninput="handleCalendarSearchInput(this.value)"
-            class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 pl-10 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2" />
+            class="flex h-10 w-full rounded-full border border-border bg-muted/50 pl-10 pr-4 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground/75 focus:bg-card focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition" />
         </div>
-        <div class="flex items-center gap-2 shrink-0">
+        <div class="flex items-center gap-2 w-full sm:w-auto shrink-0">
           <button type="button" onclick="downloadAllCalendarEventsIcs()"
-            class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md text-xs font-medium border border-input bg-background hover:bg-accent hover:text-white h-10 px-3">
-            <i data-lucide="download" class="h-4 w-4"></i>
+            class="h-10 px-4 rounded-full inline-flex items-center justify-center gap-1.5 whitespace-nowrap text-xs font-semibold border border-border bg-card hover:bg-muted text-foreground transition shrink-0 cursor-pointer active:scale-95">
+            <i data-lucide="download" class="h-3.5 w-3.5 shrink-0"></i>
             <span>บันทึก .ics</span>
           </button>
-          <div class="bg-muted p-1 rounded-lg flex items-center gap-1 border border-border/60 h-10">
+          <div class="grid grid-cols-2 flex-1 sm:flex-none sm:inline-grid p-1 h-10 rounded-full bg-muted/80 border border-border/70">
             <button type="button" onclick="setCalendarView('LIST')"
-              class="px-3 py-1 rounded-md text-xs font-medium transition ${window.calendarState.view === 'LIST' ? 'bg-card text-foreground shadow-2xs' : 'text-muted-foreground hover:text-foreground'}">
-              รายการ
+              class="h-full px-3.5 rounded-full text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition cursor-pointer ${window.calendarState.view === 'LIST' ? 'bg-card text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground'}">
+              <i data-lucide="list" class="w-3.5 h-3.5 shrink-0"></i>
+              <span>รายการ</span>
             </button>
             <button type="button" onclick="setCalendarView('MONTH')"
-              class="px-3 py-1 rounded-md text-xs font-medium transition ${window.calendarState.view === 'MONTH' ? 'bg-card text-foreground shadow-2xs' : 'text-muted-foreground hover:text-foreground'}">
-              เดือน
+              class="h-full px-3.5 rounded-full text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition cursor-pointer ${window.calendarState.view === 'MONTH' ? 'bg-card text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground'}">
+              <i data-lucide="calendar-days" class="w-3.5 h-3.5 shrink-0"></i>
+              <span>เดือน</span>
             </button>
           </div>
         </div>
@@ -708,38 +710,43 @@ function renderAdminCalendarSection() {
         </div>
       </div>
 
-      <!-- Toolbar -->
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div class="flex items-center gap-2 flex-wrap">
-          <!-- Category Filter -->
-          <select onchange="setCalendarCategoryFilter(this.value)" class="text-xs bg-muted/60 border border-border rounded-xl px-3 py-2 text-foreground font-medium outline-none">
-            <option value="ALL" ${window.calendarState.categoryFilter === 'ALL' ? 'selected' : ''}>ทุกหมวดหมู่ (${events.length})</option>
-            <option value="EVENT" ${window.calendarState.categoryFilter === 'EVENT' ? 'selected' : ''}>กิจกรรมชมรม</option>
-            <option value="MEETING" ${window.calendarState.categoryFilter === 'MEETING' ? 'selected' : ''}>การประชุม</option>
-            <option value="DEADLINE" ${window.calendarState.categoryFilter === 'DEADLINE' ? 'selected' : ''}>กำหนดส่งงาน</option>
-            <option value="WORKSHOP" ${window.calendarState.categoryFilter === 'WORKSHOP' ? 'selected' : ''}>เวิร์กช็อป / อบรม</option>
-            <option value="OTHER" ${window.calendarState.categoryFilter === 'OTHER' ? 'selected' : ''}>อื่นๆ</option>
-          </select>
-
-          <!-- Search input -->
-          <div class="relative min-w-[200px]">
-            <i data-lucide="search" class="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"></i>
+      <!-- Unified Responsive Toolbar (Full-width edge-to-edge on Mobile, single aligned row on Desktop) -->
+      <div class="flex flex-col lg:flex-row lg:items-center gap-2.5">
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1 min-w-0">
+          <!-- Search Input (Full width on mobile, expands cleanly on desktop) -->
+          <div class="relative flex-1 min-w-0">
+            <i data-lucide="search" class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"></i>
             <input type="text" placeholder="ค้นหาตารางงาน..."
               value="${window.calendarState.searchQuery || ''}"
               oninput="handleCalendarSearchInput(this.value)"
-              class="w-full pl-8 pr-3 py-2 rounded-xl bg-muted/50 border border-border text-xs text-foreground placeholder:text-muted-foreground/70 focus:bg-card focus:ring-1 focus:ring-primary outline-none transition">
+              class="w-full h-10 pl-10 pr-4 rounded-full bg-muted/50 border border-border text-xs text-foreground placeholder:text-muted-foreground/70 focus:bg-card focus:ring-2 focus:ring-primary/30 focus:border-primary outline-none transition">
+          </div>
+
+          <!-- Category Filter (Full width on mobile, clean pill on sm+) -->
+          <div class="w-full sm:w-auto sm:min-w-[172px] shrink-0">
+            <select onchange="setCalendarCategoryFilter(this.value)"
+              class="w-full h-10 text-xs bg-muted/50 border border-border rounded-full px-4 text-foreground font-semibold outline-none">
+              <option value="ALL" ${window.calendarState.categoryFilter === 'ALL' ? 'selected' : ''}>ทุกหมวดหมู่ (${events.length})</option>
+              <option value="EVENT" ${window.calendarState.categoryFilter === 'EVENT' ? 'selected' : ''}>กิจกรรมชมรม</option>
+              <option value="MEETING" ${window.calendarState.categoryFilter === 'MEETING' ? 'selected' : ''}>การประชุม</option>
+              <option value="DEADLINE" ${window.calendarState.categoryFilter === 'DEADLINE' ? 'selected' : ''}>กำหนดส่งงาน</option>
+              <option value="WORKSHOP" ${window.calendarState.categoryFilter === 'WORKSHOP' ? 'selected' : ''}>เวิร์กช็อป / อบรม</option>
+              <option value="OTHER" ${window.calendarState.categoryFilter === 'OTHER' ? 'selected' : ''}>อื่นๆ</option>
+            </select>
           </div>
         </div>
 
-        <!-- View Switcher -->
-        <div class="bg-muted p-1 rounded-xl flex items-center gap-1 border border-border/60 self-start sm:self-auto">
+        <!-- View Switcher (Full-width 50/50 Segmented Pill on mobile/tablet, crisp right-aligned pill on desktop) -->
+        <div class="grid grid-cols-2 lg:inline-grid p-1 h-10 rounded-full bg-muted/80 border border-border/70 w-full lg:w-auto shrink-0">
           <button type="button" onclick="setCalendarView('LIST')"
-            class="px-3 py-1.5 rounded-lg text-xs font-semibold transition ${window.calendarState.view === 'LIST' ? 'bg-card text-foreground shadow-2xs' : 'text-muted-foreground hover:text-foreground'}">
-            <i data-lucide="list" class="w-3.5 h-3.5 mr-1 inline-block"></i> รายการงาน
+            class="h-full px-4 rounded-full text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition cursor-pointer ${window.calendarState.view === 'LIST' ? 'bg-card text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground'}">
+            <i data-lucide="list" class="w-3.5 h-3.5 shrink-0"></i>
+            <span>รายการงาน</span>
           </button>
           <button type="button" onclick="setCalendarView('MONTH')"
-            class="px-3 py-1.5 rounded-lg text-xs font-semibold transition ${window.calendarState.view === 'MONTH' ? 'bg-card text-foreground shadow-2xs' : 'text-muted-foreground hover:text-foreground'}">
-            <i data-lucide="calendar-days" class="w-3.5 h-3.5 mr-1 inline-block"></i> ปฏิทินเดือน
+            class="h-full px-4 rounded-full text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition cursor-pointer ${window.calendarState.view === 'MONTH' ? 'bg-card text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground'}">
+            <i data-lucide="calendar-days" class="w-3.5 h-3.5 shrink-0"></i>
+            <span>ปฏิทินเดือน</span>
           </button>
         </div>
       </div>
