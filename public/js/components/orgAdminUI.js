@@ -160,16 +160,18 @@
     if (sidebarSlot) {
       sidebarSlot.innerHTML = `
         <button type="button" ${canSwitch ? 'onclick="openOrgSwitcherModal()"' : ''}
-          class="w-full flex items-center gap-2.5 px-3 py-2 rounded-full border border-border/80 bg-background/85 ${canSwitch ? 'hover:bg-muted/70 hover:border-primary/40 cursor-pointer active:scale-[0.99]' : 'cursor-default'} transition text-left shadow-2xs">
+          class="w-full flex items-center gap-2 pl-2.5 pr-2 py-1.5 rounded-full border border-border/80 bg-background/85 ${canSwitch ? 'hover:bg-muted/70 hover:border-primary/40 cursor-pointer active:scale-[0.99]' : 'cursor-default'} transition text-left shadow-2xs">
           ${renderOrgLogoMark(activeOrg, 'w-6 h-6', 'text-[9px]')}
           <div class="min-w-0 flex-1">
             <div class="text-xs font-bold text-foreground truncate leading-tight">${esc(activeOrg.name)}</div>
           </div>
-          <span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold shrink-0"
-            style="background-color: ${esc(color)}18; color: ${esc(color)};">
-            ${esc(activeOrg.badge || 'องค์กร')}
-          </span>
-          ${canSwitch ? '<i data-lucide="chevrons-up-down" class="w-3.5 h-3.5 text-muted-foreground shrink-0"></i>' : ''}
+          <div class="flex items-center gap-1 shrink-0">
+            <span class="px-2 py-0.5 rounded-full text-[9.5px] font-bold leading-none whitespace-nowrap"
+              style="background-color: ${esc(color)}18; color: ${esc(color)};">
+              ${esc(activeOrg.badge || 'องค์กร')}
+            </span>
+            ${canSwitch ? '<i data-lucide="chevrons-up-down" class="w-3 h-3 text-muted-foreground shrink-0"></i>' : ''}
+          </div>
         </button>
       `;
     }
