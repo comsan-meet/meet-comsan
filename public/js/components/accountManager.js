@@ -908,6 +908,7 @@
         window.comsanSupabaseClient.auth.signOut().catch(() => {});
       }
       renderUserProfileKkuLinkCard(res.user);
+      refreshSelfProfileConnectionRows(res.user);
       if (typeof window.renderAll === 'function') window.renderAll();
       if (typeof window.showToast === 'function') window.showToast('ยกเลิกการเชื่อมต่อ KKU Account เรียบร้อยแล้ว', 'info');
     }
@@ -1331,6 +1332,51 @@
             </div>
           </div>
 
+          <!-- Account Connections: KKU Account & Student ID NFC -->
+          <div class="space-y-2.5 pt-2 border-t border-border/60">
+            <div class="text-xs font-bold text-muted-foreground pl-1">การเชื่อมต่อบัญชี</div>
+
+            <!-- KKU Mail Row -->
+            <div class="flex items-center justify-between gap-3 p-3 rounded-2xl bg-muted/35 border border-border/75">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-9 h-9 rounded-full bg-[#A63A22]/15 border border-[#A63A22]/30 text-[#A63A22] dark:text-amber-300 flex items-center justify-center shrink-0">
+                  <i data-lucide="graduation-cap" class="w-4 h-4"></i>
+                </span>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-xs font-bold text-foreground truncate">KKU Mail</span>
+                    <span id="selfEditKkuStatusBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-muted text-muted-foreground whitespace-nowrap shrink-0">ยังไม่เชื่อม</span>
+                  </div>
+                  <p id="selfEditKkuSubText" class="text-[11px] font-mono text-muted-foreground truncate mt-0.5">ผูกบัญชี @kkumail.com เพื่อล็อกอิน</p>
+                </div>
+              </div>
+              <button type="button" id="btnSelfEditKkuAction" onclick="startLinkKkuFromProfile()"
+                class="h-9 px-3.5 rounded-full border border-border bg-card hover:bg-muted text-foreground text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition active:scale-95 cursor-pointer">
+                <span>เชื่อมต่อ</span>
+              </button>
+            </div>
+
+            <!-- NFC Student Card Row -->
+            <div class="flex items-center justify-between gap-3 p-3 rounded-2xl bg-muted/35 border border-border/75">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-9 h-9 rounded-full bg-primary/15 border border-primary/25 text-primary flex items-center justify-center shrink-0">
+                  <i data-lucide="radio" class="w-4 h-4"></i>
+                </span>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-xs font-bold text-foreground truncate">บัตรนักศึกษา (NFC)</span>
+                    <span id="selfEditNfcStatusBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-muted text-muted-foreground whitespace-nowrap shrink-0">ยังไม่เชื่อม</span>
+                  </div>
+                  <p id="selfEditNfcSubText" class="text-[11px] font-mono text-muted-foreground truncate mt-0.5">แตะบัตรนักศึกษาเพื่อผูกกับโปรไฟล์</p>
+                </div>
+              </div>
+              <button type="button" id="btnSelfEditNfcAction" onclick="if(typeof openNfcLinkModal==='function') openNfcLinkModal()"
+                class="h-9 px-3.5 rounded-full border border-border bg-card hover:bg-muted text-foreground text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition active:scale-95 cursor-pointer">
+                <span>เชื่อมบัตร</span>
+              </button>
+            </div>
+          </div>
+
           <div class="pt-3 flex items-center justify-end gap-2">
             <button type="button" onclick="closeSelfProfileEditorModal()"
               class="h-10 px-4 rounded-full border border-border bg-background hover:bg-muted text-xs font-semibold text-foreground transition cursor-pointer">
@@ -1348,6 +1394,61 @@
 
     document.body.appendChild(modal);
     return modal;
+  }
+
+  function refreshSelfProfileConnectionRows(userObj) {
+    const uid = window.currentUserId || localStorage.getItem('comsan_user_id');
+    const me = userObj || (window.appState?.users || []).find(u => u && u.id === uid);
+    if (!me) return;
+
+    // 1. KKU Mail status
+    const kkuBadge = document.getElementById('selfEditKkuStatusBadge');
+    const kkuSub = document.getElementById('selfEditKkuSubText');
+    const kkuBtn = document.getElementById('btnSelfEditKkuAction');
+    const em = String(me.email || '').trim().toLowerCase();
+    const isKkuLinked = Boolean(em && (em.endsWith('@kkumail.com') || em.endsWith('@kku.ac.th')));
+    if (kkuBadge) {
+      kkuBadge.textContent = isKkuLinked ? 'เชื่อมแล้ว' : 'ยังไม่เชื่อม';
+      kkuBadge.className = isKkuLinked
+        ? 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 whitespace-nowrap shrink-0'
+        : 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-muted text-muted-foreground whitespace-nowrap shrink-0';
+    }
+    if (kkuSub) {
+      kkuSub.textContent = isKkuLinked ? em : 'ผูกบัญชี @kkumail.com เพื่อล็อกอิน';
+    }
+    if (kkuBtn) {
+      if (isKkuLinked) {
+        kkuBtn.innerHTML = '<span>ยกเลิก</span>';
+        kkuBtn.onclick = () => unlinkKkuFromProfile();
+        kkuBtn.className = 'h-9 px-3.5 rounded-full border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 text-xs font-bold inline-flex items-center justify-center whitespace-nowrap shrink-0 transition active:scale-95 cursor-pointer';
+      } else {
+        kkuBtn.innerHTML = '<span>เชื่อมต่อ</span>';
+        kkuBtn.onclick = () => startLinkKkuFromProfile();
+        kkuBtn.className = 'h-9 px-3.5 rounded-full gradient-primary text-white text-xs font-bold shadow-xs hover:opacity-95 inline-flex items-center justify-center whitespace-nowrap shrink-0 transition active:scale-95 cursor-pointer';
+      }
+    }
+
+    // 2. NFC Card status
+    const nfcBadge = document.getElementById('selfEditNfcStatusBadge');
+    const nfcSub = document.getElementById('selfEditNfcSubText');
+    const nfcBtn = document.getElementById('btnSelfEditNfcAction');
+    const nfcUid = String(me.nfcUid || '').trim();
+    const hasNfc = Boolean(nfcUid);
+    if (nfcBadge) {
+      nfcBadge.textContent = hasNfc ? 'เชื่อมแล้ว' : 'ยังไม่เชื่อม';
+      nfcBadge.className = hasNfc
+        ? 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 whitespace-nowrap shrink-0'
+        : 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-muted text-muted-foreground whitespace-nowrap shrink-0';
+    }
+    if (nfcSub) {
+      nfcSub.textContent = hasNfc ? `UID: ${nfcUid}` : 'แตะบัตรนักศึกษาเพื่อผูกกับโปรไฟล์';
+    }
+    if (nfcBtn) {
+      nfcBtn.innerHTML = hasNfc ? '<span>จัดการ</span>' : '<span>เชื่อมบัตร</span>';
+      nfcBtn.className = hasNfc
+        ? 'h-9 px-3.5 rounded-full border border-border bg-card hover:bg-muted text-foreground text-xs font-bold inline-flex items-center justify-center whitespace-nowrap shrink-0 transition active:scale-95 cursor-pointer'
+        : 'h-9 px-3.5 rounded-full gradient-primary text-white text-xs font-bold shadow-xs hover:opacity-95 inline-flex items-center justify-center whitespace-nowrap shrink-0 transition active:scale-95 cursor-pointer';
+    }
   }
 
   function openSelfProfileEditorModal() {
@@ -1388,6 +1489,8 @@
 
     const passInput = document.getElementById('selfEditNewPassword');
     if (passInput) passInput.type = 'password';
+
+    refreshSelfProfileConnectionRows(me);
 
     modal.classList.remove('hidden');
     modal.classList.add('flex');
@@ -1460,6 +1563,7 @@
   // --- Expose Globals ---
   window.openSelfProfileEditorModal = openSelfProfileEditorModal;
   window.closeSelfProfileEditorModal = closeSelfProfileEditorModal;
+  window.refreshSelfProfileConnectionRows = refreshSelfProfileConnectionRows;
   window.toggleSelfProfilePassVis = toggleSelfProfilePassVis;
   window.saveSelfProfileEdit = saveSelfProfileEdit;
   window.openProfileAvatarEditorModal = openProfileAvatarEditorModal;

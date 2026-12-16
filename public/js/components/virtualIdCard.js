@@ -824,12 +824,6 @@
             <i data-lucide="scan-line" class="w-4 h-4 text-emerald-300"></i>
             <span>สแกน QR / NFC</span>
           </button>
-
-          <button type="button" id="btnVidNfcLink" onclick="openNfcLinkModal()"
-            class="px-4 py-2.5 rounded-full font-bold text-xs shadow-lg inline-flex items-center gap-1.5 transition active:scale-95 cursor-pointer">
-            <i data-lucide="wifi" class="w-3.5 h-3.5 rotate-90 text-sky-300" id="btnVidNfcIcon"></i>
-            <span id="btnVidNfcLabel">เชื่อมบัตร NFC</span>
-          </button>
         </div>
       </div>
     `;
@@ -1769,6 +1763,9 @@
       if (_isOpen) {
         populateVirtualIdCard(res.user, _viewingOrg, false);
       }
+      if (typeof window.refreshSelfProfileConnectionRows === 'function') {
+        window.refreshSelfProfileConnectionRows(res.user);
+      }
       if (typeof window.renderAll === 'function') window.renderAll();
       setTimeout(() => closeNfcLinkModal(), 1200);
       return true;
@@ -1876,6 +1873,9 @@
       if (typeof showToast === 'function') showToast('ยกเลิกการเชื่อมต่อบัตรนักศึกษา NFC แล้ว', 'info');
       refreshNfcLinkModalState();
       if (_isOpen) populateVirtualIdCard(res.user, _viewingOrg, false);
+      if (typeof window.refreshSelfProfileConnectionRows === 'function') {
+        window.refreshSelfProfileConnectionRows(res.user);
+      }
       if (typeof window.renderAll === 'function') window.renderAll();
     }
   }
