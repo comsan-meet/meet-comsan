@@ -1,7 +1,9 @@
 /**
- * COMSAN Meeting System - Interactive 3D Tilt Virtual Member ID Card (60-120fps GPU Optimized)
- * Pure GPU compositor transforms (zero per-frame paint/backdrop-filter repaints during tilt/flip).
- * Two-tone frosted metallic & matte obsidian design with overlapping portrait photo and 180-deg QR flip.
+ * Meeting System - Interactive 3D Tilt Virtual ID Card & Smart QR Scanner (60-120fps GPU Optimized)
+ * - Dynamic active organization branding & animated floating bubble header tinted by org.color
+ * - Crisp square-framed personal identity QR code (?vid=<id>&org=<orgId>)
+ * - 3D spin-and-bounce card reveal animation when scanning any member's QR code
+ * - Multi-purpose Smart Camera QR Scanner (Member ID Card, Meeting Check-in, URLs, Text, Image Upload)
  */
 
 (function () {
@@ -9,14 +11,23 @@
 
   let _isOpen = false;
   let _isFlipped = false;
-  let _gyroActive = false;
   let _rafId = null;
   let _isDraggingTilt = false;
+  let _viewingUser = null;
+  let _viewingOrg = null;
+  let _isScannedView = false;
 
-  // Cached DOM refs while modal is open (avoids getElementById inside RAF)
+  // Cached DOM refs while modal is open
   let _elWrapper = null;
   let _elFrontGlare = null;
   let _elBackGlare = null;
+
+  // Smart QR Scanner state
+  let _scannerInstance = null;
+  let _isScannerRunning = false;
+  let _scannerFacingMode = 'environment';
+  let _scannerTorchOn = false;
+  let _scannerHandlingResult = false;
 
   // Spring-damped tilt state
   const _tilt = {
@@ -24,14 +35,164 @@
     curY: 0,
     targetX: 0,
     targetY: 0,
-    glareX: 0,       // percentage offset [-28 .. +28]
-    glareY: 0,       // percentage offset [-28 .. +28]
+    glareX: 0,
+    glareY: 0,
     targetGlareX: 0,
     targetGlareY: 0,
     glareOpacity: 0,
     targetGlareOpacity: 0
   };
 
+  function esc(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  // =========================================================================
+  // DYNAMIC ORGANIZATION COLOR PALETTE HELPERS
+  // =========================================================================
+  function parseHexColor(hex) {
+    const clean = String(hex || '#4f46e5').trim().replace('#', '');
+    let full = clean;
+    if (clean.length === 3) {
+      full = clean.split('').map(c => c + c).join('');
+    }
+    if (!/^[0-9a-fA-F]{6}$/.test(full)) {
+      return { r: 79, g: 70, b: 229 };
+    }
+    return {
+      r: parseInt(full.slice(0, 2), 16),
+      g: parseInt(full.slice(2, 4), 16),
+      b: parseInt(full.slice(4, 6), 16)
+    };
+  }
+
+  function rgbToHsl(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    let h = 0, s = 0;
+    const l = (max + min) / 2;
+    if (max !== min) {
+      const d = max - min;
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      switch (max) {
+        case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+        case g: h = (b - r) / d + 2; break;
+        case b: h = (r - g) / d + 4; break;
+      }
+      h /= 6;
+    }
+    return { h: Math.round(h * 360), s: Math.round(s * 100), l: Math.round(l * 100) };
+  }
+
+  function buildOrgThemeTokens(hexColor) {
+    const { r, g, b } = parseHexColor(hexColor);
+    const { h, s, l } = rgbToHsl(r, g, b);
+    const baseSat = Math.max(52, Math.min(92, s || 72));
+    const deepL = Math.max(20, Math.min(34, l - 18));
+    const midL = Math.max(36, Math.min(52, l));
+    const brightL = Math.max(54, Math.min(68, l + 12));
+    const accentHue = (h + 32) % 360;
+    const coolHue = (h + 330) % 360;
+
+    return {
+      hex: hexColor || '#4f46e5',
+      bgGradient: `linear-gradient(135deg, hsl(${h} ${baseSat}% ${deepL}%) 0%, hsl(${h} ${baseSat}% ${midL}%) 52%, hsl(${accentHue} ${Math.min(95, baseSat + 6)}% ${brightL}%) 100%)`,
+      bubble1: `radial-gradient(circle, rgba(255,255,255,0.62) 0%, hsl(${h} ${baseSat}% ${brightL}%) 62%, transparent 100%)`,
+      bubble2: `radial-gradient(circle, rgba(255,255,255,0.58) 0%, hsl(${accentHue} 90% 62%) 58%, transparent 100%)`,
+      bubble3: `radial-gradient(circle, rgba(255,255,255,0.72) 0%, rgba(255,255,255,0.18) 55%, transparent 100%)`,
+      bubble4: `radial-gradient(circle, hsl(${coolHue} 86% 64%) 0%, rgba(255,255,255,0.22) 58%, transparent 100%)`,
+      accentText: `hsl(${h} 90% 78%)`,
+      badgeBg: `rgba(${r}, ${g}, ${b}, 0.24)`
+    };
+  }
+
+  function getActiveOrganization(orgIdOverride) {
+    if (window.OrgManager) {
+      if (orgIdOverride && typeof window.OrgManager.getOrganizationById === 'function') {
+        const found = window.OrgManager.getOrganizationById(orgIdOverride);
+        if (found) return found;
+      }
+      if (typeof window.OrgManager.getActiveOrg === 'function') {
+        const active = window.OrgManager.getActiveOrg();
+        if (active) return active;
+      }
+    }
+    return {
+      id: 'org_comsan',
+      name: 'ชมรมคมสัน',
+      shortName: 'COMSAN',
+      subtitle: 'ชมรมสันทนาการ วิทยาลัยการคอมพิวเตอร์ มข.',
+      badge: 'ชมรม',
+      color: '#4f46e5',
+      logoUrl: ''
+    };
+  }
+
+  function getAllKnownUsers() {
+    const map = new Map();
+    const stateUsers = Array.isArray(window.appState?.users) ? window.appState.users : [];
+    stateUsers.forEach(u => {
+      if (u && u.id) map.set(String(u.id).toUpperCase(), u);
+    });
+    const regUsers = Array.isArray(window._globalAccountsRegistry?.approvedAccounts)
+      ? window._globalAccountsRegistry.approvedAccounts
+      : [];
+    regUsers.forEach(u => {
+      if (u && u.id && !map.has(String(u.id).toUpperCase())) {
+        map.set(String(u.id).toUpperCase(), u);
+      }
+    });
+    return Array.from(map.values());
+  }
+
+  function findMemberByIdentifier(identifier) {
+    if (!identifier) return null;
+    const raw = String(identifier).trim();
+    const upper = raw.toUpperCase();
+    const lower = raw.toLowerCase();
+    const users = getAllKnownUsers();
+    return users.find(u =>
+      String(u.id || '').trim().toUpperCase() === upper ||
+      (u.studentId && String(u.studentId).trim().toUpperCase() === upper) ||
+      (u.email && String(u.email).trim().toLowerCase() === lower)
+    ) || null;
+  }
+
+  function getCurrentMemberData() {
+    const state = window.appState || {};
+    const users = Array.isArray(state.users) ? state.users : [];
+    const uid = window.currentUserId || localStorage.getItem('comsan_user_id') || '';
+    const user = users.find(u => u && u.id === uid) || findMemberByIdentifier(uid) || users[0] || {
+      id: uid || 'MEMBER-01',
+      firstName: 'สมาชิก',
+      lastName: '',
+      nickname: 'Member',
+      studentId: '-',
+      position: 'สมาชิก',
+      year: '',
+      major: '',
+      email: ''
+    };
+    return user;
+  }
+
+  function getMemberPhotoUrl(user) {
+    if (!user) return '';
+    if (user.avatarUrl) return user.avatarUrl;
+    if (typeof window.getUserAvatarUrl === 'function') {
+      return window.getUserAvatarUrl(user) || '';
+    }
+    return '';
+  }
+
+  // =========================================================================
+  // STYLES (GPU-ONLY 3D TILT + BUBBLE HEADER + 3D SPIN-POP ANIMATION + SCANNER)
+  // =========================================================================
   function injectStylesOnce() {
     const prev = document.getElementById('comsanVirtualIdCardStyles');
     if (prev) prev.remove();
@@ -39,8 +200,8 @@
     style.id = 'comsanVirtualIdCardStyles';
     style.textContent = `
       .vid-scene {
-        perspective: 1100px;
-        -webkit-perspective: 1100px;
+        perspective: 1200px;
+        -webkit-perspective: 1200px;
       }
       .vid-tilt-wrapper {
         transform-style: preserve-3d;
@@ -71,45 +232,127 @@
         box-shadow:
           0 24px 54px -14px rgba(0, 0, 0, 0.62),
           0 0 0 1px rgba(255, 255, 255, 0.22),
-          inset 0 1px 0 rgba(255, 255, 255, 0.38);
+          inset 0 1px 0 rgba(255, 255, 255, 0.34);
       }
       .vid-face-back {
         transform: rotateY(180deg) translateZ(0);
       }
 
-      /* Upper Half: Pre-composited Frosted Metallic Glass (zero live backdrop-filter cost!) */
+      /* 3D Spin & Bounce Pop-Up Reveal Animation (Triggered on QR Scan!) */
+      @keyframes vidSpinPopIn {
+        0% {
+          opacity: 0;
+          transform: scale(0.38) translateY(56px) rotateY(-540deg) rotateX(18deg);
+        }
+        60% {
+          opacity: 1;
+          transform: scale(1.06) translateY(-8px) rotateY(16deg) rotateX(-5deg);
+        }
+        80% {
+          transform: scale(0.98) translateY(2px) rotateY(-6deg) rotateX(2deg);
+        }
+        100% {
+          opacity: 1;
+          transform: scale(1) translateY(0) rotateY(0deg) rotateX(0deg);
+        }
+      }
+      .vid-spin-pop-animate {
+        animation: vidSpinPopIn 0.88s cubic-bezier(0.2, 0.9, 0.26, 1) both;
+      }
+
+      /* Soft entrance for normal open */
+      @keyframes vidSoftPopIn {
+        0% { opacity: 0; transform: scale(0.9) translateY(14px); }
+        100% { opacity: 1; transform: scale(1) translateY(0); }
+      }
+      .vid-soft-pop-animate {
+        animation: vidSoftPopIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
+
+      /* Upper Half: Dynamic Organization Color + Animated Floating Bubbles */
       .vid-top-surface {
         position: absolute;
         inset: 0 0 49% 0;
-        background:
-          radial-gradient(ellipse 36% 72% at 49% 94%, rgba(239, 68, 68, 0.44) 0%, rgba(245, 158, 11, 0.34) 36%, rgba(99, 102, 241, 0.14) 62%, transparent 80%),
-          radial-gradient(ellipse 42% 85% at 88% 12%, rgba(255, 255, 255, 0.62) 0%, rgba(226, 232, 240, 0.22) 55%, transparent 80%),
-          linear-gradient(108deg, #5c626e 0%, #7d8492 34%, #9aa1ae 49%, #d5d9e2 63%, #e5e8ef 82%, #d2d7e0 100%);
-        border-bottom: 1px solid rgba(255, 255, 255, 0.24);
+        overflow: hidden;
+        background: var(--vid-org-gradient, linear-gradient(135deg, #3730a3 0%, #4f46e5 52%, #6366f1 100%));
+        border-bottom: 1px solid rgba(255, 255, 255, 0.22);
       }
-      /* Subtle frosted vertical light diffusion seam matching Untitled reference */
       .vid-top-surface::after {
         content: '';
         position: absolute;
         inset: 0;
-        background: linear-gradient(
-          90deg,
-          rgba(255, 255, 255, 0.04) 0%,
-          rgba(255, 255, 255, 0.00) 48%,
-          rgba(255, 255, 255, 0.32) 60%,
-          rgba(255, 255, 255, 0.14) 100%
-        );
+        background: radial-gradient(circle at top right, rgba(255, 255, 255, 0.22), transparent 62%);
         pointer-events: none;
+        z-index: 2;
+      }
+      .vid-bubble {
+        position: absolute;
+        border-radius: 9999px;
+        filter: blur(22px);
+        opacity: 0.7;
+        mix-blend-mode: screen;
+        pointer-events: none;
+        will-change: transform;
+        z-index: 1;
+      }
+      .vid-bubble-1 {
+        width: 155px;
+        height: 155px;
+        top: -48px;
+        left: -26px;
+        background: var(--vid-b1, radial-gradient(circle, rgba(255,255,255,0.58) 0%, #6366f1 65%, transparent 100%));
+        animation: vidFloat1 11s ease-in-out infinite alternate;
+      }
+      .vid-bubble-2 {
+        width: 135px;
+        height: 135px;
+        bottom: -44px;
+        right: -18px;
+        background: var(--vid-b2, radial-gradient(circle, rgba(255,255,255,0.52) 0%, #38bdf8 60%, transparent 100%));
+        animation: vidFloat2 9.5s ease-in-out infinite alternate;
+      }
+      .vid-bubble-3 {
+        width: 100px;
+        height: 100px;
+        top: 6%;
+        left: 44%;
+        background: var(--vid-b3, radial-gradient(circle, rgba(255,255,255,0.72) 0%, rgba(255,255,255,0.16) 55%, transparent 100%));
+        animation: vidFloat3 13s ease-in-out infinite alternate;
+      }
+      .vid-bubble-4 {
+        width: 120px;
+        height: 120px;
+        bottom: -36px;
+        left: 24%;
+        background: var(--vid-b4, radial-gradient(circle, #818cf8 0%, rgba(255,255,255,0.22) 60%, transparent 100%));
+        animation: vidFloat4 12s ease-in-out infinite alternate;
+      }
+
+      @keyframes vidFloat1 {
+        0%   { transform: translate3d(0, 0, 0) scale(1); }
+        100% { transform: translate3d(42px, 16px, 0) scale(1.16); }
+      }
+      @keyframes vidFloat2 {
+        0%   { transform: translate3d(0, 0, 0) scale(1); }
+        100% { transform: translate3d(-44px, -18px, 0) scale(1.18); }
+      }
+      @keyframes vidFloat3 {
+        0%   { transform: translate3d(0, 0, 0) scale(0.95); }
+        100% { transform: translate3d(-24px, 20px, 0) scale(1.15); }
+      }
+      @keyframes vidFloat4 {
+        0%   { transform: translate3d(0, 0, 0) scale(1); }
+        100% { transform: translate3d(34px, -16px, 0) scale(1.12); }
       }
 
       /* Lower Half: Rich Matte Obsidian Finish */
       .vid-bottom-matte {
         position: absolute;
         inset: 51% 0 0 0;
-        background: linear-gradient(180deg, #2d2f36 0%, #1d1f25 100%);
+        background: linear-gradient(180deg, #272930 0%, #17191f 100%);
       }
 
-      /* Overlapping Portrait Photo Box (Straddling Left Horizontal Split Line) */
+      /* Overlapping Portrait Photo Box */
       .vid-photo-frame {
         position: absolute;
         left: 6.2%;
@@ -119,14 +362,30 @@
         border-radius: 14px;
         overflow: hidden;
         background: linear-gradient(145deg, #334155 0%, #1e293b 100%);
-        border: 2px solid rgba(255, 255, 255, 0.58);
+        border: 2px solid rgba(255, 255, 255, 0.65);
         box-shadow:
           0 10px 22px -6px rgba(0, 0, 0, 0.52),
           0 0 0 1px rgba(15, 23, 42, 0.32);
         z-index: 12;
       }
 
-      /* GPU-only Moving Specular Glare (translated via transform3d, zero paint!) */
+      /* Crisp Square-ish QR Code Frame (Never over-rounded!) */
+      .vid-qr-frame {
+        padding: 6px;
+        border-radius: 8px !important;
+        background: #ffffff;
+        box-shadow: 0 6px 18px -4px rgba(0, 0, 0, 0.45);
+        border: 1.5px solid rgba(255, 255, 255, 0.35);
+      }
+      .vid-qr-frame img,
+      .vid-qr-frame canvas {
+        display: block !important;
+        border-radius: 3px !important;
+        width: 100% !important;
+        height: 100% !important;
+      }
+
+      /* GPU-only Moving Specular Glare */
       .vid-glare-layer {
         position: absolute;
         width: 170%;
@@ -138,45 +397,37 @@
         will-change: transform, opacity;
         opacity: 0;
         background:
-          radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.36) 0%, rgba(199, 210, 254, 0.16) 24%, rgba(255, 255, 255, 0.04) 44%, transparent 62%);
+          radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.12) 24%, rgba(255, 255, 255, 0.03) 44%, transparent 62%);
       }
 
-      /* Field Underline matching User's Wireframe */
+      /* Field Underline */
       .vid-field-line {
         border-bottom: 1px solid rgba(255, 255, 255, 0.16);
         padding-bottom: 3px;
+      }
+
+      /* Smart QR Scanner Laser Line Animation */
+      @keyframes qrLaserSweep {
+        0%   { transform: translateY(0%); opacity: 0.35; }
+        50%  { transform: translateY(100%); opacity: 1; }
+        100% { transform: translateY(0%); opacity: 0.35; }
+      }
+      .smart-qr-laser {
+        animation: qrLaserSweep 2.2s ease-in-out infinite;
+      }
+      #smartQrReader video {
+        width: 100% !important;
+        height: 100% !important;
+        object-fit: cover !important;
+        border-radius: 18px !important;
       }
     `;
     document.head.appendChild(style);
   }
 
-  function getCurrentMemberData() {
-    const state = window.appState || {};
-    const users = Array.isArray(state.users) ? state.users : [];
-    const uid = window.currentUserId || localStorage.getItem('comsan_user_id') || '';
-    const user = users.find(u => u && u.id === uid) || users[0] || {
-      id: uid || 'COMSAN-01',
-      firstName: 'สมาชิก',
-      lastName: 'ชมรมคมสัน',
-      nickname: 'Member',
-      studentId: '-',
-      position: 'สมาชิกชมรม',
-      year: '',
-      major: '',
-      email: ''
-    };
-    return user;
-  }
-
-  function getMemberPhotoUrl(user) {
-    if (!user) return '';
-    if (user.avatarUrl) return user.avatarUrl;
-    if (typeof window.getUserAvatarUrl === 'function') {
-      return window.getUserAvatarUrl(user) || '';
-    }
-    return '';
-  }
-
+  // =========================================================================
+  // VIRTUAL ID CARD MODAL DOM
+  // =========================================================================
   function ensureModalDom() {
     injectStylesOnce();
     let modal = document.getElementById('virtualIdCardModal');
@@ -189,54 +440,65 @@
     modal.innerHTML = `
       <!-- Separate Static Blurred Backdrop Layer (cached once by GPU, zero lag during 3D card motion) -->
       <div onclick="closeVirtualIdCardModal()"
-        class="fixed inset-0 bg-slate-950/70 backdrop-blur-md -z-10"
+        class="fixed inset-0 bg-slate-950/72 backdrop-blur-md -z-10"
         style="contain: strict; transform: translateZ(0);"></div>
 
-      <div class="relative z-10 w-full max-w-[460px] flex flex-col items-center gap-5" style="isolation: isolate; transform: translateZ(0);">
+      <div id="vidModalPanel" class="relative z-10 w-full max-w-[460px] flex flex-col items-center gap-4" style="isolation: isolate; transform: translateZ(0);">
         <!-- Top Modal Header Bar -->
         <div class="w-full flex items-center justify-between text-white px-1">
-          <div class="flex items-center gap-2">
-            <span class="w-8 h-8 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center">
-              <i data-lucide="id-card" class="w-4 h-4 text-indigo-300"></i>
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-8 h-8 rounded-full bg-white/12 border border-white/15 flex items-center justify-center shrink-0">
+              <i data-lucide="id-card" class="w-4 h-4 text-white"></i>
             </span>
-            <div>
-              <h3 class="text-sm font-bold leading-tight">Comsan Virtual ID Card</h3>
-              <p class="text-[11px] text-white/60">ขยับเมาส์หรือลากนิ้วบนบัตรเพื่อเล่นเอฟเฟกต์ 3D</p>
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <h3 id="vidModalHeading" class="text-sm font-bold leading-tight truncate">Virtual ID Card</h3>
+                <span id="vidScannedPill" class="hidden px-2 py-0.5 rounded-full bg-emerald-500/25 border border-emerald-400/40 text-emerald-200 text-[10px] font-bold shrink-0">สแกนแล้ว</span>
+              </div>
+              <p id="vidModalSub" class="text-[11px] text-white/65 truncate">ขยับเมาส์หรือลากนิ้วบนบัตรเพื่อเล่นเอฟเฟกต์ 3D</p>
             </div>
           </div>
           <button type="button" onclick="closeVirtualIdCardModal()" aria-label="ปิดหน้าต่าง"
-            class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-white flex items-center justify-center transition cursor-pointer">
+            class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-white flex items-center justify-center transition cursor-pointer shrink-0">
             <i data-lucide="x" class="w-4 h-4"></i>
           </button>
         </div>
 
         <!-- 3D Tilt Stage -->
-        <div class="vid-scene w-full px-1">
+        <div id="vidSceneStage" class="vid-scene w-full px-1">
           <div id="vidTiltWrapper" class="vid-tilt-wrapper w-full cursor-grab active:cursor-grabbing">
             <div id="vidFlipper" class="vid-flipper">
 
               <!-- ======================================================= -->
-              <!-- FRONT FACE (Wireframe Layout + Frosted Glass Bank Style)-->
+              <!-- FRONT FACE (Dynamic Org Bubble Top + Matte Obsidian)    -->
               <!-- ======================================================= -->
               <div class="vid-face vid-face-front">
-                <div class="vid-top-surface"></div>
+                <div id="vidTopSurface" class="vid-top-surface">
+                  <div class="vid-bubble vid-bubble-1"></div>
+                  <div class="vid-bubble vid-bubble-2"></div>
+                  <div class="vid-bubble vid-bubble-3"></div>
+                  <div class="vid-bubble vid-bubble-4"></div>
+                </div>
                 <div class="vid-bottom-matte"></div>
 
                 <!-- Pure GPU-translated Specular Glare -->
                 <div id="vidFrontGlare" class="vid-glare-layer"></div>
 
-                <!-- Upper Half Header Branding -->
-                <div class="relative z-10 flex items-start justify-between px-[6.2%] pt-[5.2%]">
-                  <div class="flex items-center gap-2">
-                    <span class="font-poppins font-extrabold text-[17px] sm:text-[19px] tracking-tight text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.28)]">
-                      COMSAN.
+                <!-- Upper Half Header Branding (Dynamic Organization Name & Logo) -->
+                <div class="relative z-10 flex items-start justify-between px-[6.2%] pt-[5.2%] gap-2">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <div id="vidFrontOrgLogoWrap" class="hidden w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-white/95 p-0.5 shrink-0 shadow-sm overflow-hidden items-center justify-center">
+                      <img id="vidFrontOrgLogoImg" src="" alt="Org Logo" class="w-full h-full object-cover rounded-full" />
+                    </div>
+                    <span id="vidFrontOrgBrand" class="font-prompt font-extrabold text-[15px] sm:text-[18px] tracking-tight text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.3)] truncate">
+                      ชมรมคมสัน
                     </span>
-                    <span class="px-1.5 py-0.5 rounded-md bg-black/25 border border-white/25 text-[8px] sm:text-[9px] font-poppins font-semibold tracking-widest text-white/95 uppercase">
-                      MEMBER ID
+                    <span class="px-1.5 py-0.5 rounded-full bg-black/25 border border-white/25 text-[8px] sm:text-[9px] font-poppins font-semibold tracking-widest text-white/95 uppercase shrink-0">
+                      ID
                     </span>
                   </div>
                   <!-- Contactless NFC Wave Icon -->
-                  <div class="flex items-center text-white/95 drop-shadow-[0_1px_3px_rgba(0,0,0,0.18)]">
+                  <div class="flex items-center text-white/95 drop-shadow-[0_1px_3px_rgba(0,0,0,0.2)] shrink-0">
                     <svg viewBox="0 0 24 24" class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round">
                       <path d="M8.5 9.2a4.2 4.2 0 0 1 0 5.6" />
                       <path d="M11.6 6.8a7.4 7.4 0 0 1 0 10.4" />
@@ -245,19 +507,19 @@
                   </div>
                 </div>
 
-                <!-- Club Badge sitting above split line on the right -->
-                <div class="absolute right-[6.2%] top-[36.5%] z-10 text-right pointer-events-none">
-                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/28 border border-white/25 text-[8.5px] sm:text-[9.5px] font-semibold text-white/95">
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                    <span>KKU · COMPUTING</span>
+                <!-- Org Badge sitting above split line on the right -->
+                <div class="absolute right-[6.2%] top-[36.2%] z-10 text-right pointer-events-none">
+                  <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-black/28 border border-white/25 text-[8.5px] sm:text-[9.5px] font-semibold text-white/95">
+                    <span id="vidStatusDot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                    <span id="vidFrontOrgTag">KKU · COMPUTING</span>
                   </span>
                 </div>
 
-                <!-- Overlapping Portrait Profile Picture Box (Straddling Left Split Line) -->
+                <!-- Overlapping Portrait Profile Picture Box -->
                 <div id="vidPhotoFrame" class="vid-photo-frame flex items-center justify-center">
                   <img id="vidPhotoImg" src="" alt="Profile" class="hidden w-full h-full object-cover" referrerpolicy="no-referrer" />
                   <div id="vidPhotoFallback" class="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-indigo-500/80 via-slate-800 to-slate-900 text-white font-bold text-2xl sm:text-3xl">
-                    C
+                    U
                   </div>
                 </div>
 
@@ -274,13 +536,13 @@
                       </div>
                     </div>
 
-                    <!-- Row 1 Right: Comsan ID -->
+                    <!-- Row 1 Right: Member ID -->
                     <div class="col-span-5 min-w-0 vid-field-line">
                       <div class="font-poppins text-[7.5px] sm:text-[8.5px] font-semibold uppercase tracking-[0.14em] text-white/45 leading-none mb-1">
-                        Comsan ID
+                        Member ID
                       </div>
                       <div id="vidComsanId" class="font-mono text-[10.5px] sm:text-[12px] font-bold tracking-wider text-indigo-300 truncate leading-tight">
-                        COMSAN-01
+                        -
                       </div>
                     </div>
 
@@ -300,7 +562,7 @@
                         Position
                       </div>
                       <div id="vidPosition" class="text-[10.5px] sm:text-[12px] font-semibold text-white/95 truncate leading-tight">
-                        สมาชิกชมรม
+                        สมาชิก
                       </div>
                     </div>
                   </div>
@@ -308,30 +570,31 @@
               </div>
 
               <!-- ======================================================= -->
-              <!-- BACK FACE (Personal Check-in QR Code & Club Emblem)     -->
+              <!-- BACK FACE (Crisp Square Personal Identity QR & Org Info)-->
               <!-- ======================================================= -->
-              <div class="vid-face vid-face-back bg-[#1a1c22]">
-                <div class="absolute inset-x-0 top-[11%] h-[16%] bg-gradient-to-r from-[#0e1015] via-[#262a35] to-[#0e1015] border-y border-white/10"></div>
+              <div class="vid-face vid-face-back bg-[#17191f]">
+                <div id="vidBackStripe" class="absolute inset-x-0 top-[10%] h-[15%] border-y border-white/10"
+                  style="background: linear-gradient(90deg, #0e1015, #262a35, #0e1015);"></div>
                 <div id="vidBackGlare" class="vid-glare-layer"></div>
 
-                <div class="relative z-10 h-full w-full px-[6%] pt-[32%] pb-[5.5%] flex items-center justify-between gap-4">
-                  <!-- Left: Personal Check-in QR Code -->
+                <div class="relative z-10 h-full w-full px-[6%] pt-[30%] pb-[5.5%] flex items-center justify-between gap-4">
+                  <!-- Left: Crisp Square-Framed Personal Identity QR Code -->
                   <div class="flex flex-col items-center gap-1.5 shrink-0">
-                    <div class="p-2 rounded-2xl bg-white shadow-md ring-2 ring-white/20">
-                      <div id="vidBackQrBox" class="w-[84px] h-[84px] sm:w-[98px] sm:h-[98px] flex items-center justify-center"></div>
+                    <div class="vid-qr-frame">
+                      <div id="vidBackQrBox" class="w-[86px] h-[86px] sm:w-[100px] sm:h-[100px] flex items-center justify-center bg-white"></div>
                     </div>
-                    <span class="font-mono text-[9px] text-white/60 tracking-widest">SCAN TO CHECK-IN</span>
+                    <span class="font-mono text-[8.5px] text-white/60 tracking-widest uppercase">PERSONAL ID QR</span>
                   </div>
 
-                  <!-- Right: Official Club & Member Info -->
+                  <!-- Right: Dynamic Organization & Member Info -->
                   <div class="flex-1 min-w-0 h-full flex flex-col justify-between text-right py-0.5">
                     <div class="flex items-center justify-end gap-2">
                       <div class="min-w-0">
-                        <div class="font-poppins font-bold text-xs sm:text-sm text-white tracking-tight">Meeting by Comsan</div>
-                        <div class="text-[9px] sm:text-[10px] text-white/60 leading-tight">ชมรมคมสัน · วิทยาลัยการคอมพิวเตอร์ มข.</div>
+                        <div id="vidBackOrgName" class="font-prompt font-bold text-xs sm:text-sm text-white tracking-tight truncate">ชมรมคมสัน</div>
+                        <div id="vidBackOrgSub" class="text-[9px] sm:text-[10px] text-white/60 leading-tight line-clamp-2">วิทยาลัยการคอมพิวเตอร์ มข.</div>
                       </div>
-                      <div class="w-8 h-8 rounded-lg bg-white p-1 shrink-0 shadow-sm flex items-center justify-center">
-                        <img src="/kku_logo.png" alt="KKU" class="w-full h-full object-contain" />
+                      <div class="w-8 h-8 rounded-lg bg-white p-1 shrink-0 shadow-sm flex items-center justify-center overflow-hidden">
+                        <img id="vidBackOrgLogo" src="/kku_logo.png" alt="Logo" class="w-full h-full object-contain" />
                       </div>
                     </div>
 
@@ -348,18 +611,21 @@
           </div>
         </div>
 
-        <!-- Bottom Action Controls -->
+        <!-- Scanned Member Quick Info & Admin Check-in Strip (Visible when revealed from QR scan) -->
+        <div id="vidScannedActionBar" class="hidden w-full px-1"></div>
+
+        <!-- Bottom Action Controls (Flip QR + Camera QR Scanner Side-by-Side) -->
         <div class="w-full flex items-center justify-center gap-2.5 flex-wrap px-1">
           <button type="button" id="btnVidFlip" onclick="flipVirtualIdCard()"
             class="px-4 py-2.5 rounded-full bg-white text-slate-900 hover:bg-slate-100 font-bold text-xs shadow-lg inline-flex items-center gap-2 transition active:scale-95 cursor-pointer">
             <i data-lucide="qr-code" class="w-4 h-4 text-indigo-600"></i>
-            <span id="btnVidFlipLabel">พลิกดู QR เช็คชื่อ</span>
+            <span id="btnVidFlipLabel">พลิกดู QR ประจำตัว</span>
           </button>
 
-          <button type="button" id="btnVidGyro" onclick="toggleVirtualIdGyro()"
-            class="px-4 py-2.5 rounded-full bg-white/14 hover:bg-white/22 text-white border border-white/20 font-semibold text-xs inline-flex items-center gap-1.5 transition active:scale-95 cursor-pointer">
-            <i data-lucide="smartphone" class="w-3.5 h-3.5 text-indigo-300"></i>
-            <span id="btnVidGyroLabel">เอียงมือถือ 3D</span>
+          <button type="button" id="btnVidOpenScanner" onclick="openSmartQrScannerModal()"
+            class="px-4 py-2.5 rounded-full bg-white/15 hover:bg-white/25 text-white border border-white/25 font-bold text-xs shadow-lg inline-flex items-center gap-2 transition active:scale-95 cursor-pointer">
+            <i data-lucide="scan-line" class="w-4 h-4 text-emerald-300"></i>
+            <span>กล้องสแกน QR</span>
           </button>
         </div>
       </div>
@@ -370,6 +636,9 @@
     return modal;
   }
 
+  // =========================================================================
+  // 3D TILT ANIMATION ENGINE (ZERO IDLE CPU)
+  // =========================================================================
   function wakeTiltLoop() {
     if (!_isOpen || _rafId) return;
     _rafId = requestAnimationFrame(stepTiltAnimation);
@@ -392,7 +661,6 @@
       _elWrapper.style.transform = `rotateX(${_tilt.curX.toFixed(2)}deg) rotateY(${_tilt.curY.toFixed(2)}deg)`;
     }
 
-    // Pure GPU transform3d + opacity on pre-painted glare layer (ZERO repaints!)
     const gx = _tilt.glareX.toFixed(2);
     const gy = _tilt.glareY.toFixed(2);
     const gOp = _tilt.glareOpacity.toFixed(3);
@@ -405,7 +673,6 @@
       _elBackGlare.style.opacity = (_tilt.glareOpacity * 0.65).toFixed(3);
     }
 
-    // Sleep RAF loop automatically once settled so idle CPU/GPU usage is 0%
     const settled =
       Math.abs(_tilt.targetX - _tilt.curX) < 0.03 &&
       Math.abs(_tilt.targetY - _tilt.curY) < 0.03 &&
@@ -459,9 +726,7 @@
 
     wrapper.addEventListener('pointerenter', (e) => {
       cachedRect = wrapper.getBoundingClientRect();
-      if (e.pointerType === 'mouse' && !_gyroActive) {
-        applyPointerCoords(e.clientX, e.clientY);
-      }
+      if (e.pointerType === 'mouse') applyPointerCoords(e.clientX, e.clientY);
     });
 
     wrapper.addEventListener('pointerdown', (e) => {
@@ -472,9 +737,7 @@
     });
 
     wrapper.addEventListener('pointermove', (e) => {
-      if (e.pointerType === 'mouse' && !_gyroActive) {
-        applyPointerCoords(e.clientX, e.clientY);
-      } else if (_isDraggingTilt) {
+      if (e.pointerType === 'mouse' || _isDraggingTilt) {
         applyPointerCoords(e.clientX, e.clientY);
       }
     });
@@ -485,14 +748,12 @@
       if (e && e.pointerId !== undefined) {
         try { wrapper.releasePointerCapture(e.pointerId); } catch (err) {}
       }
-      if (!_gyroActive) {
-        _tilt.targetX = 0;
-        _tilt.targetY = 0;
-        _tilt.targetGlareX = 0;
-        _tilt.targetGlareY = 0;
-        _tilt.targetGlareOpacity = 0;
-        wakeTiltLoop();
-      }
+      _tilt.targetX = 0;
+      _tilt.targetY = 0;
+      _tilt.targetGlareX = 0;
+      _tilt.targetGlareY = 0;
+      _tilt.targetGlareOpacity = 0;
+      wakeTiltLoop();
     };
 
     wrapper.addEventListener('pointerup', resetTilt);
@@ -502,28 +763,78 @@
     });
   }
 
-  function handleDeviceOrientation(ev) {
-    if (!_isOpen || !_gyroActive) return;
-    const beta = typeof ev.beta === 'number' ? ev.beta : 0;
-    const gamma = typeof ev.gamma === 'number' ? ev.gamma : 0;
-    const clampedY = Math.max(-16, Math.min(16, gamma * 0.6));
-    const clampedX = Math.max(-14, Math.min(14, (42 - beta) * 0.42));
-    _tilt.targetX = clampedX;
-    _tilt.targetY = clampedY;
-    _tilt.targetGlareX = (clampedY / 16) * 24;
-    _tilt.targetGlareY = -(clampedX / 14) * 24;
-    _tilt.targetGlareOpacity = 0.78;
-    wakeTiltLoop();
-  }
+  // =========================================================================
+  // POPULATE CARD WITH DYNAMIC ORG BUBBLES, BRANDING & PERSONAL IDENTITY QR
+  // =========================================================================
+  function populateVirtualIdCard(targetUser, targetOrg, isScannedView) {
+    const user = targetUser || getCurrentMemberData();
+    const org = targetOrg || getActiveOrganization();
+    _viewingUser = user;
+    _viewingOrg = org;
+    _isScannedView = Boolean(isScannedView);
 
-  function populateVirtualIdCard() {
-    const user = getCurrentMemberData();
-    const fullName = `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.nickname || 'สมาชิกชมรม';
+    const palette = buildOrgThemeTokens(org.color || '#4f46e5');
+
+    // Apply Dynamic Organization Bubble Theme to Top Surface & Back Accent
+    const topSurface = document.getElementById('vidTopSurface');
+    if (topSurface) {
+      topSurface.style.setProperty('--vid-org-gradient', palette.bgGradient);
+      topSurface.style.setProperty('--vid-b1', palette.bubble1);
+      topSurface.style.setProperty('--vid-b2', palette.bubble2);
+      topSurface.style.setProperty('--vid-b3', palette.bubble3);
+      topSurface.style.setProperty('--vid-b4', palette.bubble4);
+    }
+
+    const backStripe = document.getElementById('vidBackStripe');
+    if (backStripe) {
+      backStripe.style.background = palette.bgGradient;
+      backStripe.style.opacity = '0.88';
+    }
+
+    // Dynamic Org Header Brand & Logo on Front & Back
+    const frontBrand = document.getElementById('vidFrontOrgBrand');
+    const frontLogoWrap = document.getElementById('vidFrontOrgLogoWrap');
+    const frontLogoImg = document.getElementById('vidFrontOrgLogoImg');
+    const frontTag = document.getElementById('vidFrontOrgTag');
+    const backOrgName = document.getElementById('vidBackOrgName');
+    const backOrgSub = document.getElementById('vidBackOrgSub');
+    const backOrgLogo = document.getElementById('vidBackOrgLogo');
+
+    if (frontBrand) frontBrand.textContent = org.name || 'องค์กร';
+    if (frontLogoWrap && frontLogoImg) {
+      if (org.logoUrl) {
+        frontLogoImg.src = org.logoUrl;
+        frontLogoWrap.classList.remove('hidden');
+        frontLogoWrap.classList.add('flex');
+      } else {
+        frontLogoWrap.classList.add('hidden');
+        frontLogoWrap.classList.remove('flex');
+      }
+    }
+    if (frontTag) frontTag.textContent = (org.badge ? `${org.badge} · KKU` : 'KKU · COMPUTING');
+    if (backOrgName) backOrgName.textContent = org.name || 'องค์กร';
+    if (backOrgSub) backOrgSub.textContent = org.subtitle || 'วิทยาลัยการคอมพิวเตอร์ มข.';
+    if (backOrgLogo) backOrgLogo.src = org.logoUrl || '/kku_logo.png';
+
+    // Modal Header
+    const headingEl = document.getElementById('vidModalHeading');
+    const subEl = document.getElementById('vidModalSub');
+    const scannedPill = document.getElementById('vidScannedPill');
+    if (headingEl) headingEl.textContent = 'Virtual ID Card';
+    if (scannedPill) scannedPill.classList.toggle('hidden', !_isScannedView);
+    if (subEl) {
+      subEl.textContent = _isScannedView
+        ? `บัตรประจำตัวของ ${user.nickname || user.firstName || user.id} · ${org.name}`
+        : 'ขยับเมาส์หรือลากนิ้วบนบัตรเพื่อเล่นเอฟเฟกต์ 3D';
+    }
+
+    // Member Info
+    const fullName = `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.nickname || 'สมาชิก';
     const nickPart = user.nickname ? ` (${user.nickname})` : '';
     const displayName = `${fullName}${nickPart}`;
-    const comsanId = user.id || 'COMSAN-01';
+    const memberId = user.id || 'MEMBER-01';
     const studentId = user.studentId || '-';
-    const position = user.position || (user.isAdmin ? 'ผู้ดูแลระบบ' : 'สมาชิกชมรม');
+    const position = user.position || (user.isAdmin ? 'ผู้ดูแลระบบ' : 'สมาชิก');
 
     const nameEl = document.getElementById('vidMemberName');
     const idEl = document.getElementById('vidComsanId');
@@ -536,7 +847,10 @@
     const backEmail = document.getElementById('vidBackEmail');
 
     if (nameEl) nameEl.textContent = displayName;
-    if (idEl) idEl.textContent = comsanId;
+    if (idEl) {
+      idEl.textContent = memberId;
+      idEl.style.color = palette.accentText;
+    }
     if (sidEl) sidEl.textContent = studentId;
     if (posEl) posEl.textContent = position;
     if (backNick) backNick.textContent = `${fullName}${user.nickname ? ' · ' + user.nickname : ''}`;
@@ -544,9 +858,13 @@
     const metaParts = [];
     if (user.year) metaParts.push(`ชั้นปี ${user.year}`);
     if (user.major) metaParts.push(user.major);
-    if (backMeta) backMeta.textContent = metaParts.join(' · ') || 'สมาชิกชมรมสันทนาการ มข.';
-    if (backEmail) backEmail.textContent = user.email || comsanId;
+    if (backMeta) backMeta.textContent = metaParts.join(' · ') || org.name || 'สมาชิก';
+    if (backEmail) {
+      backEmail.textContent = user.email || memberId;
+      backEmail.style.color = palette.accentText;
+    }
 
+    // Member Avatar Photo
     const photoUrl = getMemberPhotoUrl(user);
     if (photoImg && photoFallback) {
       if (photoUrl) {
@@ -561,33 +879,142 @@
         photoImg.classList.add('hidden');
         photoFallback.classList.remove('hidden');
       }
-      const ch = (user.nickname || user.firstName || 'C').charAt(0).toUpperCase();
+      const ch = (user.nickname || user.firstName || 'U').charAt(0).toUpperCase();
       photoFallback.textContent = ch;
     }
 
+    // Personal Identity QR Code (Encodes direct profile link -> scannable by in-app & phone camera!)
+    const qrPayload = `${window.location.origin}/?vid=${encodeURIComponent(memberId)}&org=${encodeURIComponent(org.id || 'org_comsan')}`;
     const qrBox = document.getElementById('vidBackQrBox');
     if (qrBox && typeof QRCode !== 'undefined') {
-      if (qrBox.dataset.renderedId !== comsanId || qrBox.children.length === 0) {
+      if (qrBox.dataset.renderedPayload !== qrPayload || qrBox.children.length === 0) {
         qrBox.innerHTML = '';
         try {
           new QRCode(qrBox, {
-            text: comsanId,
-            width: 92,
-            height: 92,
+            text: qrPayload,
+            width: 100,
+            height: 100,
             colorDark: '#0f172a',
             colorLight: '#ffffff',
-            correctLevel: QRCode.CorrectLevel.M
+            correctLevel: QRCode.CorrectLevel.L
           });
-          qrBox.dataset.renderedId = comsanId;
+          qrBox.dataset.renderedPayload = qrPayload;
         } catch (err) {
           console.warn('Virtual ID QR render warning:', err);
         }
       }
     }
+
+    // Scanned View Contextual Action Bar (Attendance Status + Quick Admin Check-in + Copy)
+    renderScannedActionBar(user, org);
   }
 
-  function openVirtualIdCardModal() {
+  function renderScannedActionBar(user, org) {
+    const bar = document.getElementById('vidScannedActionBar');
+    if (!bar) return;
+    if (!_isScannedView || !user) {
+      bar.classList.add('hidden');
+      bar.innerHTML = '';
+      return;
+    }
+
+    const state = window.appState || {};
+    const stateUser = (state.users || []).find(u => u && u.id === user.id) || user;
+    const isAdmin = Boolean(window.isAdminAuthenticated);
+    const activeMeeting = state.meeting && state.meeting.isActive;
+    const isCheckedIn = Boolean(stateUser.checkedIn);
+    const isLeave = Boolean(stateUser.isLeave);
+
+    let statusBadgeHtml = '';
+    if (isCheckedIn) {
+      statusBadgeHtml = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/35 text-emerald-200 text-[11px] font-bold">
+        <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+        <span>${stateUser.isLate ? 'เช็คชื่อแล้ว (มาสาย)' : 'เช็คชื่อแล้ว'} ${stateUser.checkInTimeStr && stateUser.checkInTimeStr !== '-' ? '· ' + esc(stateUser.checkInTimeStr) : ''}</span>
+      </span>`;
+    } else if (isLeave) {
+      statusBadgeHtml = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sky-500/20 border border-sky-400/35 text-sky-200 text-[11px] font-bold">
+        <i data-lucide="calendar-minus" class="w-3.5 h-3.5"></i>
+        <span>แจ้งลาประชุม</span>
+      </span>`;
+    } else if (activeMeeting) {
+      statusBadgeHtml = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/35 text-amber-200 text-[11px] font-bold">
+        <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+        <span>ยังไม่ได้เช็คชื่อรอบนี้</span>
+      </span>`;
+    }
+
+    const canAdminCheckin = isAdmin && activeMeeting && !isCheckedIn;
+    bar.classList.remove('hidden');
+    bar.innerHTML = `
+      <div class="w-full rounded-2xl bg-white/10 border border-white/15 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-white">
+        <div class="flex items-center gap-2 flex-wrap min-w-0">
+          ${statusBadgeHtml || `<span class="text-[11px] text-white/80 font-medium">${esc(user.major || org.name)}${user.year ? ' · ชั้นปี ' + esc(user.year) : ''}</span>`}
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          ${canAdminCheckin ? `
+            <button type="button" onclick="adminCheckInScannedMember('${esc(user.id)}')"
+              class="px-3 py-1.5 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white text-[11px] font-bold inline-flex items-center gap-1 shadow-sm transition active:scale-95 cursor-pointer">
+              <i data-lucide="user-check" class="w-3.5 h-3.5"></i>
+              <span>เช็คชื่อให้คนนี้</span>
+            </button>
+          ` : ''}
+          <button type="button" onclick="copyScannedMemberSummary()"
+            class="px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white text-[11px] font-semibold inline-flex items-center gap-1 transition active:scale-95 cursor-pointer">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+            <span>คัดลอก</span>
+          </button>
+        </div>
+      </div>
+    `;
+    if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+  }
+
+  function adminCheckInScannedMember(userId) {
+    if (!userId || !window.socket) return;
+    window.socket.emit('admin:checkInByQr', { userId }, (res) => {
+      if (res && res.ok) {
+        if (typeof playNotificationSound === 'function') playNotificationSound('success');
+        if (typeof showToast === 'function') showToast(res.message || 'เช็คชื่อสมาชิกสำเร็จ!', 'success');
+        if (typeof window.renderAll === 'function') window.renderAll();
+        if (_viewingUser && _viewingUser.id === userId) {
+          const fresh = findMemberByIdentifier(userId) || _viewingUser;
+          renderScannedActionBar(fresh, _viewingOrg);
+        }
+      } else {
+        if (typeof showToast === 'function') showToast(res?.message || 'ไม่สามารถเช็คชื่อได้', 'error');
+      }
+    });
+  }
+
+  function copyScannedMemberSummary() {
+    if (!_viewingUser) return;
+    const u = _viewingUser;
+    const name = `${u.firstName || ''} ${u.lastName || ''}`.trim();
+    const lines = [
+      `ชื่อ: ${name}${u.nickname ? ` (${u.nickname})` : ''}`,
+      `รหัสสมาชิก: ${u.id || '-'}`,
+      `รหัสนักศึกษา: ${u.studentId || '-'}`,
+      `ตำแหน่ง: ${u.position || 'สมาชิก'}`,
+      `องค์กร: ${_viewingOrg?.name || '-'}`
+    ].join('\n');
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(lines).then(() => {
+        if (typeof showToast === 'function') showToast('คัดลอกข้อมูลสมาชิกเรียบร้อยแล้ว', 'success');
+      }).catch(() => {});
+    }
+  }
+
+  // =========================================================================
+  // OPEN / CLOSE / FLIP VIRTUAL ID CARD (SUPPORTS SPIN-POP REVEAL)
+  // =========================================================================
+  function openVirtualIdCardModal(options = {}) {
     const modal = ensureModalDom();
+    const opts = (options && typeof options === 'object' && !options.target) ? options : {};
+    const targetUser = opts.user || getCurrentMemberData();
+    const targetOrg = opts.org || getActiveOrganization(opts.orgId);
+    const spinReveal = Boolean(opts.spinReveal);
+    const isScanned = Boolean(opts.isScanned);
+
     _isOpen = true;
     _isFlipped = false;
 
@@ -597,12 +1024,10 @@
 
     const flipper = document.getElementById('vidFlipper');
     const flipLabel = document.getElementById('btnVidFlipLabel');
-    if (flipper) flipper.classList.remove('is-flipped');
-    if (flipLabel) flipLabel.textContent = 'พลิกดู QR เช็คชื่อ';
+    const sceneStage = document.getElementById('vidSceneStage');
 
-    const gyroBtn = document.getElementById('btnVidGyro');
-    const supportsGyro = typeof window.DeviceOrientationEvent !== 'undefined' && ('ontouchstart' in window || navigator.maxTouchPoints > 0);
-    if (gyroBtn) gyroBtn.classList.toggle('hidden', !supportsGyro);
+    if (flipper) flipper.classList.remove('is-flipped');
+    if (flipLabel) flipLabel.textContent = 'พลิกดู QR ประจำตัว';
 
     _tilt.curX = 0; _tilt.curY = 0;
     _tilt.targetX = 0; _tilt.targetY = 0;
@@ -611,29 +1036,39 @@
     _tilt.glareOpacity = 0; _tilt.targetGlareOpacity = 0;
     if (_elWrapper) _elWrapper.style.transform = 'rotateX(0deg) rotateY(0deg)';
 
-    populateVirtualIdCard();
+    populateVirtualIdCard(targetUser, targetOrg, isScanned);
 
     modal.classList.remove('hidden');
     modal.classList.add('flex');
     if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
 
-    // Quick subtle welcome shimmer
-    _tilt.targetY = 8;
-    _tilt.targetX = 4;
-    _tilt.targetGlareX = 16;
-    _tilt.targetGlareY = -12;
-    _tilt.targetGlareOpacity = 0.65;
-    wakeTiltLoop();
+    // Trigger 3D Spin-Bounce or Soft-Pop entrance animation
+    if (sceneStage) {
+      sceneStage.classList.remove('vid-spin-pop-animate', 'vid-soft-pop-animate');
+      void sceneStage.offsetWidth;
+      sceneStage.classList.add(spinReveal ? 'vid-spin-pop-animate' : 'vid-soft-pop-animate');
+    }
+
+    // Shimmer welcome glint after entrance settles
     setTimeout(() => {
-      if (_isOpen && !_isDraggingTilt && !_gyroActive) {
-        _tilt.targetY = 0;
-        _tilt.targetX = 0;
-        _tilt.targetGlareX = 0;
-        _tilt.targetGlareY = 0;
-        _tilt.targetGlareOpacity = 0;
-        wakeTiltLoop();
-      }
-    }, 520);
+      if (!_isOpen || _isDraggingTilt) return;
+      _tilt.targetY = 7;
+      _tilt.targetX = 4;
+      _tilt.targetGlareX = 16;
+      _tilt.targetGlareY = -12;
+      _tilt.targetGlareOpacity = 0.65;
+      wakeTiltLoop();
+      setTimeout(() => {
+        if (_isOpen && !_isDraggingTilt) {
+          _tilt.targetY = 0;
+          _tilt.targetX = 0;
+          _tilt.targetGlareX = 0;
+          _tilt.targetGlareY = 0;
+          _tilt.targetGlareOpacity = 0;
+          wakeTiltLoop();
+        }
+      }, 420);
+    }, spinReveal ? 720 : 120);
   }
 
   function closeVirtualIdCardModal() {
@@ -644,76 +1079,483 @@
     }
     _isOpen = false;
     _isDraggingTilt = false;
-    if (_gyroActive) {
-      _gyroActive = false;
-      window.removeEventListener('deviceorientation', handleDeviceOrientation);
-      updateGyroButtonUi();
-    }
     stopTiltAnimationLoop();
   }
 
   function flipVirtualIdCard() {
     _isFlipped = !_isFlipped;
-    // Reset tilt gently during flip so rotation stays buttery smooth
-    if (!_gyroActive) {
-      _tilt.targetX = 0;
-      _tilt.targetY = 0;
-      _tilt.targetGlareOpacity = 0;
-      wakeTiltLoop();
-    }
+    _tilt.targetX = 0;
+    _tilt.targetY = 0;
+    _tilt.targetGlareOpacity = 0;
+    wakeTiltLoop();
     const flipper = document.getElementById('vidFlipper');
     const flipLabel = document.getElementById('btnVidFlipLabel');
     if (flipper) flipper.classList.toggle('is-flipped', _isFlipped);
-    if (flipLabel) flipLabel.textContent = _isFlipped ? 'พลิกกลับหน้าบัตร' : 'พลิกดู QR เช็คชื่อ';
+    if (flipLabel) flipLabel.textContent = _isFlipped ? 'พลิกกลับหน้าบัตร' : 'พลิกดู QR ประจำตัว';
   }
 
-  function updateGyroButtonUi() {
-    const btn = document.getElementById('btnVidGyro');
-    const label = document.getElementById('btnVidGyroLabel');
-    if (!btn || !label) return;
-    if (_gyroActive) {
-      btn.className = 'px-4 py-2.5 rounded-full bg-indigo-500 text-white border border-indigo-400 font-bold text-xs shadow-md inline-flex items-center gap-1.5 transition active:scale-95 cursor-pointer';
-      label.textContent = 'กำลังใช้ไจโรสโคป 3D';
-    } else {
-      btn.className = 'px-4 py-2.5 rounded-full bg-white/14 hover:bg-white/22 text-white border border-white/20 font-semibold text-xs inline-flex items-center gap-1.5 transition active:scale-95 cursor-pointer';
-      label.textContent = 'เอียงมือถือ 3D';
+  // =========================================================================
+  // SMART MULTI-PURPOSE CAMERA QR SCANNER (Member ID / Check-in / URL / Text)
+  // =========================================================================
+  function ensureSmartQrScannerDom() {
+    injectStylesOnce();
+    let modal = document.getElementById('smartQrScannerModal');
+    if (modal) return modal;
+
+    modal = document.createElement('div');
+    modal.id = 'smartQrScannerModal';
+    modal.className = 'fixed inset-0 z-[99] hidden items-center justify-center p-4 select-none';
+    modal.innerHTML = `
+      <div onclick="closeSmartQrScannerModal()"
+        class="fixed inset-0 bg-slate-950/80 backdrop-blur-md -z-10"
+        style="contain: strict; transform: translateZ(0);"></div>
+
+      <div class="relative z-10 w-full max-w-[420px] bg-card text-card-foreground border border-border rounded-[28px] p-5 shadow-2xl space-y-4">
+        <!-- Header -->
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-9 h-9 rounded-full gradient-primary text-white flex items-center justify-center shrink-0 shadow-sm">
+              <i data-lucide="scan-line" class="w-4 h-4"></i>
+            </span>
+            <div class="min-w-0">
+              <h3 class="font-bold text-sm sm:text-base text-foreground leading-tight truncate">กล้องสแกน QR อัจฉริยะ</h3>
+              <p class="text-[11px] text-muted-foreground truncate">สแกนบัตรสมาชิก, เช็คชื่อประชุม, ลิงก์ หรือ QR ทั่วไป</p>
+            </div>
+          </div>
+          <button type="button" onclick="closeSmartQrScannerModal()" aria-label="ปิดกล้องสแกน"
+            class="w-8 h-8 rounded-full hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center transition cursor-pointer shrink-0">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Live Camera Viewfinder -->
+        <div id="smartQrCameraStage" class="relative w-full aspect-square max-h-[300px] rounded-[20px] overflow-hidden bg-slate-950 border border-border/80 flex items-center justify-center">
+          <div id="smartQrReader" class="w-full h-full"></div>
+
+          <!-- Corner Brackets & Laser Overlay -->
+          <div id="smartQrOverlay" class="pointer-events-none absolute inset-0 flex items-center justify-center">
+            <div class="relative w-52 h-52">
+              <span class="absolute top-0 left-0 w-7 h-7 border-t-[3px] border-l-[3px] border-white rounded-tl-xl"></span>
+              <span class="absolute top-0 right-0 w-7 h-7 border-t-[3px] border-r-[3px] border-white rounded-tr-xl"></span>
+              <span class="absolute bottom-0 left-0 w-7 h-7 border-b-[3px] border-l-[3px] border-white rounded-bl-xl"></span>
+              <span class="absolute bottom-0 right-0 w-7 h-7 border-b-[3px] border-r-[3px] border-white rounded-br-xl"></span>
+              <div class="smart-qr-laser absolute inset-x-2 top-2 h-0.5 bg-gradient-to-r from-transparent via-emerald-400 to-transparent shadow-[0_0_12px_#34d399]"></div>
+            </div>
+          </div>
+
+          <!-- Status / Error Message inside Viewfinder -->
+          <div id="smartQrStatusOverlay" class="hidden absolute inset-0 bg-slate-950/85 text-white p-5 flex-col items-center justify-center text-center gap-2.5">
+            <i data-lucide="camera-off" class="w-8 h-8 text-amber-400"></i>
+            <p id="smartQrStatusMsg" class="text-xs text-white/85 leading-relaxed">กำลังเปิดกล้อง...</p>
+            <button type="button" onclick="document.getElementById('smartQrImageInput')?.click()"
+              class="px-4 py-2 rounded-full bg-white text-slate-900 text-xs font-bold shadow cursor-pointer">
+              เลือกรูป QR จากเครื่องแทน
+            </button>
+          </div>
+        </div>
+
+        <!-- Camera Utility Bar (Switch Camera / Flash / Upload Image) -->
+        <div class="flex items-center justify-between gap-2">
+          <button type="button" onclick="flipSmartQrCamera()"
+            class="flex-1 h-9 px-3 rounded-full border border-border bg-muted/50 hover:bg-muted text-xs font-semibold text-foreground inline-flex items-center justify-center gap-1.5 transition cursor-pointer">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-primary"></i>
+            <span>สลับกล้อง</span>
+          </button>
+          <button type="button" id="btnSmartQrTorch" onclick="toggleSmartQrTorch()"
+            class="hidden h-9 px-3 rounded-full border border-border bg-muted/50 hover:bg-muted text-xs font-semibold text-foreground inline-flex items-center justify-center gap-1.5 transition cursor-pointer">
+            <i data-lucide="flashlight" class="w-3.5 h-3.5 text-amber-500"></i>
+            <span>แฟลช</span>
+          </button>
+          <button type="button" onclick="document.getElementById('smartQrImageInput')?.click()"
+            class="flex-1 h-9 px-3 rounded-full border border-border bg-muted/50 hover:bg-muted text-xs font-semibold text-foreground inline-flex items-center justify-center gap-1.5 transition cursor-pointer">
+            <i data-lucide="image" class="w-3.5 h-3.5 text-emerald-500"></i>
+            <span>สแกนจากรูป</span>
+          </button>
+          <input id="smartQrImageInput" type="file" accept="image/*" class="hidden" onchange="handleSmartQrFileUpload(event)" />
+        </div>
+
+        <!-- Generic QR Result Card (for URLs / Text / Wi-Fi / Unrecognized Codes) -->
+        <div id="smartQrGenericResult" class="hidden rounded-2xl border border-primary/30 bg-primary/[0.06] p-3.5 space-y-2.5"></div>
+
+        <!-- Quick Manual Input (Member ID / Check-in 6-digit code) -->
+        <form onsubmit="submitSmartQrManualInput(event)" class="flex items-center gap-2 pt-1 border-t border-border/70">
+          <input id="smartQrManualInput" type="text" placeholder="พิมพ์รหัสสมาชิก หรือรหัสเช็คชื่อ 6 หลัก..."
+            class="flex-1 h-9 px-3.5 rounded-full border border-border bg-background text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40" />
+          <button type="submit"
+            class="h-9 px-4 rounded-full gradient-primary text-white text-xs font-bold shadow-xs hover:opacity-95 transition active:scale-95 cursor-pointer shrink-0">
+            ค้นหา
+          </button>
+        </form>
+      </div>
+    `;
+
+    document.body.appendChild(modal);
+    return modal;
+  }
+
+  async function stopSmartQrScanner() {
+    _scannerTorchOn = false;
+    if (_scannerInstance) {
+      try {
+        if (_isScannerRunning) {
+          await _scannerInstance.stop();
+        }
+      } catch (e) {}
+      try {
+        _scannerInstance.clear();
+      } catch (e) {}
+      _scannerInstance = null;
     }
+    _isScannerRunning = false;
   }
 
-  async function toggleVirtualIdGyro() {
-    if (_gyroActive) {
-      _gyroActive = false;
-      window.removeEventListener('deviceorientation', handleDeviceOrientation);
-      _tilt.targetX = 0;
-      _tilt.targetY = 0;
-      _tilt.targetGlareOpacity = 0;
-      wakeTiltLoop();
-      updateGyroButtonUi();
+  async function startSmartQrCamera() {
+    const statusBox = document.getElementById('smartQrStatusOverlay');
+    const statusMsg = document.getElementById('smartQrStatusMsg');
+    const torchBtn = document.getElementById('btnSmartQrTorch');
+    if (torchBtn) torchBtn.classList.add('hidden');
+
+    await stopSmartQrScanner();
+
+    if (typeof Html5Qrcode === 'undefined') {
+      if (statusBox && statusMsg) {
+        statusMsg.textContent = 'กำลังโหลดตัวอ่าน QR Code กรุณารอสักครู่หรือสแกนจากรูปภาพ';
+        statusBox.classList.remove('hidden');
+        statusBox.classList.add('flex');
+      }
       return;
     }
 
+    if (statusBox) {
+      statusBox.classList.add('hidden');
+      statusBox.classList.remove('flex');
+    }
+
     try {
-      if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
-        const res = await DeviceOrientationEvent.requestPermission();
-        if (res !== 'granted') {
-          if (typeof showToast === 'function') showToast('ไม่ได้รับอนุญาตให้เข้าถึงเซ็นเซอร์การเอียงเครื่อง', 'warning');
-          return;
+      _scannerInstance = new Html5Qrcode('smartQrReader', { verbose: false });
+      await _scannerInstance.start(
+        { facingMode: _scannerFacingMode },
+        { fps: 12, qrbox: { width: 210, height: 210 }, aspectRatio: 1.0 },
+        (decodedText) => {
+          if (_scannerHandlingResult) return;
+          _scannerHandlingResult = true;
+          handleSmartQrDecoded(decodedText);
+        },
+        () => {}
+      );
+      _isScannerRunning = true;
+
+      // Detect torch capability if supported on mobile rear camera
+      try {
+        const caps = _scannerInstance.getRunningTrackCameraCapabilities && _scannerInstance.getRunningTrackCameraCapabilities();
+        if (caps && caps.torchFeature && caps.torchFeature().isSupported() && torchBtn) {
+          torchBtn.classList.remove('hidden');
         }
-      }
-      _gyroActive = true;
-      window.addEventListener('deviceorientation', handleDeviceOrientation);
-      updateGyroButtonUi();
+      } catch (e) {}
     } catch (err) {
-      if (typeof showToast === 'function') showToast('อุปกรณ์นี้ไม่รองรับเซ็นเซอร์ไจโรสโคป (สามารถใช้นิ้วลากบนบัตรแทนได้)', 'info');
+      _isScannerRunning = false;
+      if (statusBox && statusMsg) {
+        statusMsg.textContent = 'ไม่สามารถเปิดกล้องได้ (กรุณาอนุญาตสิทธิ์กล้อง หรือใช้ปุ่ม "สแกนจากรูป" ด้านล่างแทน)';
+        statusBox.classList.remove('hidden');
+        statusBox.classList.add('flex');
+      }
+      if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
     }
   }
 
+  async function openSmartQrScannerModal() {
+    // Close Virtual ID card smoothly before opening scanner
+    if (_isOpen) closeVirtualIdCardModal();
+
+    const modal = ensureSmartQrScannerDom();
+    _scannerHandlingResult = false;
+
+    const resBox = document.getElementById('smartQrGenericResult');
+    if (resBox) {
+      resBox.classList.add('hidden');
+      resBox.innerHTML = '';
+    }
+    const manualInput = document.getElementById('smartQrManualInput');
+    if (manualInput) manualInput.value = '';
+
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+
+    // Ensure global registry is fresh so we can resolve any member from any org
+    if (typeof window.syncAccountsRegistryDirect === 'function') {
+      window.syncAccountsRegistryDirect(false);
+    }
+
+    await startSmartQrCamera();
+  }
+
+  async function closeSmartQrScannerModal() {
+    await stopSmartQrScanner();
+    const modal = document.getElementById('smartQrScannerModal');
+    if (modal) {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+    _scannerHandlingResult = false;
+  }
+
+  async function flipSmartQrCamera() {
+    _scannerFacingMode = _scannerFacingMode === 'environment' ? 'user' : 'environment';
+    await startSmartQrCamera();
+  }
+
+  async function toggleSmartQrTorch() {
+    if (!_scannerInstance || !_isScannerRunning) return;
+    try {
+      const caps = _scannerInstance.getRunningTrackCameraCapabilities && _scannerInstance.getRunningTrackCameraCapabilities();
+      if (caps && caps.torchFeature && caps.torchFeature().isSupported()) {
+        _scannerTorchOn = !_scannerTorchOn;
+        await caps.torchFeature().apply(_scannerTorchOn);
+        const btn = document.getElementById('btnSmartQrTorch');
+        if (btn) {
+          btn.classList.toggle('bg-amber-500/20', _scannerTorchOn);
+          btn.classList.toggle('border-amber-500/40', _scannerTorchOn);
+        }
+      }
+    } catch (e) {}
+  }
+
+  async function handleSmartQrFileUpload(event) {
+    const file = event.target?.files?.[0];
+    if (!file) return;
+    event.target.value = '';
+    if (typeof Html5Qrcode === 'undefined') {
+      if (typeof showToast === 'function') showToast('ไม่พบตัวอ่าน QR Code', 'error');
+      return;
+    }
+
+    await stopSmartQrScanner();
+    try {
+      const fileScanner = new Html5Qrcode('smartQrReader', { verbose: false });
+      const decodedText = await fileScanner.scanFile(file, false);
+      try { fileScanner.clear(); } catch (e) {}
+      _scannerHandlingResult = true;
+      handleSmartQrDecoded(decodedText);
+    } catch (err) {
+      if (typeof showToast === 'function') showToast('ไม่พบ QR Code ในรูปภาพที่เลือก กรุณาลองรูปที่ชัดเจนขึ้น', 'warning');
+      await startSmartQrCamera();
+    }
+  }
+
+  function submitSmartQrManualInput(event) {
+    if (event) event.preventDefault();
+    const input = document.getElementById('smartQrManualInput');
+    const val = (input?.value || '').trim();
+    if (!val) return;
+    _scannerHandlingResult = true;
+    handleSmartQrDecoded(val);
+  }
+
+  // =========================================================================
+  // INTELLIGENT QR PAYLOAD ROUTER
+  // =========================================================================
+  async function handleSmartQrDecoded(rawText) {
+    const text = String(rawText || '').trim();
+    if (!text) {
+      _scannerHandlingResult = false;
+      return;
+    }
+
+    // Subtle haptic feedback on mobile
+    if (navigator.vibrate) {
+      try { navigator.vibrate(45); } catch (e) {}
+    }
+
+    // 1. Check if it's a Personal Virtual ID Card QR (?vid=... / COMSAN_VID:... / Member ID)
+    let vidId = '';
+    let vidOrgId = '';
+
+    if (/[?&]vid=/i.test(text)) {
+      try {
+        const u = new URL(text, window.location.origin);
+        vidId = (u.searchParams.get('vid') || '').trim();
+        vidOrgId = (u.searchParams.get('org') || '').trim();
+      } catch (e) {
+        const m = text.match(/[?&]vid=([^&]+)/i);
+        if (m) vidId = decodeURIComponent(m[1]);
+        const mo = text.match(/[?&]org=([^&]+)/i);
+        if (mo) vidOrgId = decodeURIComponent(mo[1]);
+      }
+    } else if (/^COMSAN_VID:/i.test(text)) {
+      const parts = text.split(':');
+      vidId = (parts[1] || '').trim();
+      vidOrgId = (parts[2] || '').trim();
+    }
+
+    // Also try matching plain member ID / studentId directly
+    let matchedMember = vidId ? findMemberByIdentifier(vidId) : findMemberByIdentifier(text);
+
+    // If vidId was present but member not in local cache yet, try quick cloud sync
+    if (!matchedMember && vidId && typeof window.syncAccountsRegistryDirect === 'function') {
+      await window.syncAccountsRegistryDirect(true);
+      matchedMember = findMemberByIdentifier(vidId);
+    }
+
+    if (matchedMember) {
+      if (typeof playNotificationSound === 'function') playNotificationSound('success');
+      await closeSmartQrScannerModal();
+      const targetOrg = getActiveOrganization(vidOrgId || undefined);
+      openVirtualIdCardModal({
+        user: matchedMember,
+        org: targetOrg,
+        spinReveal: true,
+        isScanned: true
+      });
+      return;
+    }
+
+    // 2. Check if it's a Meeting Check-in QR Code (?checkin=... or CS-XXXXXX or 6-digit code)
+    const isCheckinQr = /checkin=/i.test(text) || /^CS-\d{6}$/i.test(text) || /^\d{6}$/.test(text);
+    if (isCheckinQr && typeof window.processUserAdminQrToken === 'function') {
+      await closeSmartQrScannerModal();
+      window.processUserAdminQrToken(text);
+      return;
+    }
+
+    // 3. Any General QR Code (Website URL, Wi-Fi, Contact, Plain Text) -> Actionable Result Card!
+    await stopSmartQrScanner();
+    if (typeof playNotificationSound === 'function') playNotificationSound('success');
+    renderSmartQrGenericResult(text);
+  }
+
+  function renderSmartQrGenericResult(decodedText) {
+    const box = document.getElementById('smartQrGenericResult');
+    if (!box) return;
+
+    const isUrl = /^https?:\/\/\S+$/i.test(decodedText);
+    const isWifi = /^WIFI:/i.test(decodedText);
+    let badgeText = 'ข้อความ QR Code';
+    let displayBody = decodedText;
+
+    if (isUrl) {
+      badgeText = 'ลิงก์เว็บไซต์';
+    } else if (isWifi) {
+      badgeText = 'เครือข่าย Wi-Fi';
+      const ssidMatch = decodedText.match(/S:([^;]*)/i);
+      const passMatch = decodedText.match(/P:([^;]*)/i);
+      displayBody = `Wi-Fi: ${ssidMatch ? ssidMatch[1] : '-'}${passMatch && passMatch[1] ? `\nรหัสผ่าน: ${passMatch[1]}` : ''}`;
+    }
+
+    const encodedCopy = encodeURIComponent(decodedText);
+    box.classList.remove('hidden');
+    box.innerHTML = `
+      <div class="flex items-center justify-between gap-2">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-primary/15 text-primary text-[10px] font-bold">
+          <i data-lucide="${isUrl ? 'globe' : isWifi ? 'wifi' : 'qr-code'}" class="w-3 h-3"></i>
+          <span>${esc(badgeText)}</span>
+        </span>
+        <button type="button" onclick="resumeSmartQrScan()"
+          class="text-[11px] font-bold text-primary hover:underline cursor-pointer">
+          สแกนใหม่
+        </button>
+      </div>
+      <div class="text-xs font-mono text-foreground break-all whitespace-pre-wrap bg-card border border-border/80 rounded-xl p-2.5 max-h-24 overflow-y-auto">${esc(displayBody)}</div>
+      <div class="flex items-center gap-2">
+        ${isUrl ? `
+          <a href="${esc(decodedText)}" target="_blank" rel="noopener noreferrer"
+            class="flex-1 h-9 px-3 rounded-full gradient-primary text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 shadow-xs hover:opacity-95 transition">
+            <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+            <span>เปิดลิงก์</span>
+          </a>
+        ` : ''}
+        <button type="button" onclick="copySmartQrDecodedText('${encodedCopy}')"
+          class="${isUrl ? 'px-4' : 'flex-1'} h-9 rounded-full border border-border bg-card hover:bg-muted text-foreground text-xs font-bold inline-flex items-center justify-center gap-1.5 transition cursor-pointer">
+          <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+          <span>คัดลอก</span>
+        </button>
+      </div>
+    `;
+    if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+  }
+
+  function copySmartQrDecodedText(encoded) {
+    const text = decodeURIComponent(encoded || '');
+    if (!text) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => {
+        if (typeof showToast === 'function') showToast('คัดลอกข้อมูลจาก QR Code เรียบร้อยแล้ว', 'success');
+      }).catch(() => {});
+    }
+  }
+
+  async function resumeSmartQrScan() {
+    _scannerHandlingResult = false;
+    const box = document.getElementById('smartQrGenericResult');
+    if (box) {
+      box.classList.add('hidden');
+      box.innerHTML = '';
+    }
+    await startSmartQrCamera();
+  }
+
+  // =========================================================================
+  // DEEP-LINK AUTO-REVEAL (?vid=<id>&org=<orgId>) WHEN SCANNED BY PHONE CAMERA
+  // =========================================================================
+  function checkUrlForVirtualIdDeepLink() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const vid = (params.get('vid') || '').trim();
+      const orgId = (params.get('org') || '').trim();
+      if (!vid) return;
+
+      const tryOpen = (attemptsLeft) => {
+        const member = findMemberByIdentifier(vid);
+        if (member) {
+          // Clean query params so refreshing doesn't re-pop endlessly
+          try {
+            params.delete('vid');
+            params.delete('org');
+            const qs = params.toString();
+            const cleanUrl = window.location.pathname + (qs ? `?${qs}` : '');
+            window.history.replaceState({}, document.title, cleanUrl);
+          } catch (e) {}
+
+          openVirtualIdCardModal({
+            user: member,
+            org: getActiveOrganization(orgId || undefined),
+            spinReveal: true,
+            isScanned: true
+          });
+        } else if (attemptsLeft > 0) {
+          setTimeout(() => tryOpen(attemptsLeft - 1), 600);
+        }
+      };
+
+      setTimeout(() => tryOpen(8), 600);
+    } catch (e) {}
+  }
+
+  document.addEventListener('DOMContentLoaded', checkUrlForVirtualIdDeepLink);
+
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && _isOpen) closeVirtualIdCardModal();
+    if (e.key === 'Escape') {
+      const scannerModal = document.getElementById('smartQrScannerModal');
+      if (scannerModal && !scannerModal.classList.contains('hidden')) {
+        closeSmartQrScannerModal();
+        return;
+      }
+      if (_isOpen) closeVirtualIdCardModal();
+    }
   });
 
+  // Expose Globals
   window.openVirtualIdCardModal = openVirtualIdCardModal;
   window.closeVirtualIdCardModal = closeVirtualIdCardModal;
   window.flipVirtualIdCard = flipVirtualIdCard;
-  window.toggleVirtualIdGyro = toggleVirtualIdGyro;
+  window.openSmartQrScannerModal = openSmartQrScannerModal;
+  window.closeSmartQrScannerModal = closeSmartQrScannerModal;
+  window.flipSmartQrCamera = flipSmartQrCamera;
+  window.toggleSmartQrTorch = toggleSmartQrTorch;
+  window.handleSmartQrFileUpload = handleSmartQrFileUpload;
+  window.submitSmartQrManualInput = submitSmartQrManualInput;
+  window.copySmartQrDecodedText = copySmartQrDecodedText;
+  window.resumeSmartQrScan = resumeSmartQrScan;
+  window.adminCheckInScannedMember = adminCheckInScannedMember;
+  window.copyScannedMemberSummary = copyScannedMemberSummary;
 })();

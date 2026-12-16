@@ -602,13 +602,28 @@ function updateRoleSwitcherPill(role, immediate) {
     }
   }
 
-  if (btnUserMobile) {
-    btnUserMobile.classList.toggle('text-white', !isAdmin);
-    btnUserMobile.classList.toggle('text-muted-foreground', isAdmin);
+  // Settings Modal Role Switcher
+  const gliderSettings = document.getElementById('settingRoleGlider');
+  const btnUserSettings = document.getElementById('settingBtnRoleUser');
+  const btnAdminSettings = document.getElementById('settingBtnRoleAdmin');
+  if (gliderSettings) {
+    if (immediate) {
+      gliderSettings.style.transition = 'none';
+      gliderSettings.style.transform = isAdmin ? 'translate3d(100%, 0, 0)' : 'translate3d(0, 0, 0)';
+      void gliderSettings.offsetHeight;
+      gliderSettings.style.transition = '';
+    } else {
+      gliderSettings.style.transition = '';
+      gliderSettings.style.transform = isAdmin ? 'translate3d(100%, 0, 0)' : 'translate3d(0, 0, 0)';
+    }
   }
-  if (btnAdminMobile) {
-    btnAdminMobile.classList.toggle('text-white', isAdmin);
-    btnAdminMobile.classList.toggle('text-muted-foreground', !isAdmin);
+  if (btnUserSettings) {
+    btnUserSettings.classList.toggle('text-white', !isAdmin);
+    btnUserSettings.classList.toggle('text-muted-foreground', isAdmin);
+  }
+  if (btnAdminSettings) {
+    btnAdminSettings.classList.toggle('text-white', isAdmin);
+    btnAdminSettings.classList.toggle('text-muted-foreground', !isAdmin);
   }
 }
 window.updateRoleSwitcherPill = updateRoleSwitcherPill;
@@ -618,42 +633,43 @@ function updateHeaderRoleSwitcherVisibility() {
   const titleBox = document.getElementById('desktopMainHeaderTitleBox');
   const mobileSpacer = document.getElementById('desktopMainHeaderMobileLeftSpacer');
   const settingsBtn = document.getElementById('userHeaderSettingsBtn');
+  const settingRoleWrap = document.getElementById('settingRoleSwitcherWrap');
+  const settingOrgAndRoleCard = document.getElementById('settingOrgAndRoleCard');
+  const settingOrgSlot = document.getElementById('settingOrgSwitcherSlot');
   if (!switcher) return;
 
   const isAdminAuth = Boolean(window.isAdminAuthenticated);
-  document.body.classList.toggle('has-role-switcher-mobile', isAdminAuth);
+  document.body.classList.remove('has-role-switcher-mobile');
+
+  // Always keep page title visible and settings gear accessible on mobile
+  if (titleBox) {
+    titleBox.classList.remove('hidden', 'md:block');
+  }
+  if (mobileSpacer) {
+    mobileSpacer.classList.remove('block');
+    mobileSpacer.classList.add('hidden');
+  }
+  if (settingsBtn) {
+    settingsBtn.classList.remove('!hidden');
+  }
 
   if (isAdminAuth) {
     const wasHidden = switcher.classList.contains('hidden');
     switcher.classList.remove('hidden');
     switcher.classList.add('grid');
-    if (titleBox) {
-      titleBox.classList.add('hidden', 'md:block');
-    }
-    if (mobileSpacer) {
-      mobileSpacer.className = 'w-10 sm:w-11 shrink-0 pointer-events-none md:!hidden';
-      mobileSpacer.classList.remove('hidden');
-      mobileSpacer.classList.add('block');
-    }
-    if (settingsBtn) {
-      settingsBtn.classList.add('!hidden');
-    }
+    if (settingRoleWrap) settingRoleWrap.classList.remove('hidden');
     if (wasHidden) {
       updateRoleSwitcherPill(window.currentRole, true);
     }
   } else {
     switcher.classList.add('hidden');
     switcher.classList.remove('grid', 'flex');
-    if (titleBox) {
-      titleBox.classList.remove('hidden', 'md:block');
-    }
-    if (mobileSpacer) {
-      mobileSpacer.classList.remove('block');
-      mobileSpacer.classList.add('hidden');
-    }
-    if (settingsBtn) {
-      settingsBtn.classList.remove('!hidden');
-    }
+    if (settingRoleWrap) settingRoleWrap.classList.add('hidden');
+  }
+
+  if (settingOrgAndRoleCard) {
+    const hasOrgSwitcher = settingOrgSlot && !settingOrgSlot.classList.contains('hidden');
+    settingOrgAndRoleCard.classList.toggle('hidden', !(isAdminAuth || hasOrgSwitcher));
   }
 }
 
@@ -667,9 +683,9 @@ function updateSettingsAdminCardState() {
 
   const isAdminAuth = Boolean(window.isAdminAuthenticated);
 
-  // Only show the Admin switch card to accounts that actually have Admin privileges
+  // Legacy Admin switch card is replaced by the unified #settingOrgAndRoleCard at top of Settings
   if (adminCard) {
-    adminCard.classList.toggle('hidden', !isAdminAuth);
+    adminCard.classList.add('hidden');
   }
 
   if (errText) {

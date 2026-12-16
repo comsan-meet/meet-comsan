@@ -148,11 +148,11 @@
     const canSwitch = accessible.length > 1;
     const color = activeOrg.color || '#4f46e5';
 
-    // 1. Update page title & sidebar subtitle
+    // 1. Update page title & keep sidebar subtitle static as requested
     document.title = `Meeting · ${activeOrg.name}`;
     const sidebarSub = document.getElementById('sidebarOrgSubtitle');
     if (sidebarSub) {
-      sidebarSub.textContent = activeOrg.name;
+      sidebarSub.textContent = 'By Computing Entertainer';
     }
 
     // 2. Sidebar Organization Pill Switcher (Desktop single switcher)
@@ -174,21 +174,49 @@
       `;
     }
 
-    // 3. Mobile-ONLY Header Org Switcher Pill (md:hidden -> NEVER duplicates Sidebar switcher on Desktop!)
+    // 3. Keep mobile header Org Switcher pill permanently hidden (moved to Settings Modal on mobile)
     const mobilePill = document.getElementById('headerOrgSwitcherBtn');
     if (mobilePill) {
+      mobilePill.classList.add('hidden');
+      mobilePill.classList.remove('inline-flex');
+    }
+
+    // 4. Populate Organization Switcher inside Settings Modal (for mobile & convenient switching)
+    const settingsOrgSlot = document.getElementById('settingOrgSwitcherSlot');
+    if (settingsOrgSlot) {
       if (canSwitch) {
-        mobilePill.classList.remove('hidden');
-        mobilePill.classList.add('inline-flex', 'md:!hidden');
-        mobilePill.innerHTML = `
-          ${renderOrgLogoMark(activeOrg, 'w-5 h-5', 'text-[8px]')}
-          <span class="max-w-[92px] truncate">${esc(activeOrg.name)}</span>
-          <i data-lucide="chevron-down" class="w-3.5 h-3.5 opacity-70 shrink-0"></i>
+        settingsOrgSlot.classList.remove('hidden');
+        settingsOrgSlot.innerHTML = `
+          <div class="space-y-2">
+            <div class="text-xs font-semibold text-muted-foreground">องค์กรที่กำลังใช้งาน</div>
+            <button type="button" onclick="if(typeof closeSettingsModal==='function') closeSettingsModal(); openOrgSwitcherModal();"
+              class="w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-full border border-border bg-muted/35 hover:bg-muted/70 hover:border-primary/40 transition text-left cursor-pointer active:scale-[0.99]">
+              <div class="flex items-center gap-2.5 min-w-0">
+                ${renderOrgLogoMark(activeOrg, 'w-8 h-8', 'text-[10px]')}
+                <div class="min-w-0">
+                  <div class="text-sm font-bold text-foreground truncate leading-tight">${esc(activeOrg.name)}</div>
+                  <div class="text-[11px] text-muted-foreground truncate">แตะเพื่อสลับองค์กร (${accessible.length} องค์กร)</div>
+                </div>
+              </div>
+              <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0"
+                style="background-color: ${esc(color)}18; color: ${esc(color)};">
+                <span>เปลี่ยน</span>
+                <i data-lucide="chevrons-up-down" class="w-3.5 h-3.5"></i>
+              </span>
+            </button>
+          </div>
         `;
       } else {
-        mobilePill.classList.add('hidden');
-        mobilePill.classList.remove('inline-flex');
+        settingsOrgSlot.classList.add('hidden');
+        settingsOrgSlot.innerHTML = '';
       }
+    }
+
+    // Keep unified Settings card visible whenever org switcher OR admin role switcher is available
+    const settingsCard = document.getElementById('settingOrgAndRoleCard');
+    if (settingsCard) {
+      const showCard = canSwitch || Boolean(window.isAdminAuthenticated);
+      settingsCard.classList.toggle('hidden', !showCard);
     }
 
     if (window.lucide && typeof window.lucide.createIcons === 'function') {

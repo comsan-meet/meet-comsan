@@ -474,6 +474,10 @@ function openSettingsModal() {
     modal.classList.remove('hidden');
     modal.classList.add('flex');
     updateSettingsModalUI();
+    if (typeof window.renderActiveOrgBranding === 'function') window.renderActiveOrgBranding();
+    if (typeof window.updateHeaderRoleSwitcherVisibility === 'function') window.updateHeaderRoleSwitcherVisibility();
+    if (typeof window.updateRoleSwitcherPill === 'function') window.updateRoleSwitcherPill(window.currentRole, true);
+    if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
   }
 }
 

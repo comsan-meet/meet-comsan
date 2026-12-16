@@ -691,6 +691,23 @@
         break;
       }
 
+      case 'user:updateAvatar': {
+        const data = payload || {};
+        const userId = data.userId || data.id;
+        const avatarUrl = typeof data.avatarUrl === 'string' ? data.avatarUrl.trim() : '';
+        state.users = Array.isArray(state.users) ? state.users : [];
+        const user = state.users.find(u => u && u.id === userId);
+        if (!user) {
+          result = { ok: false, message: 'ไม่พบบัญชีผู้ใช้นี้' };
+          shouldPersist = false;
+          break;
+        }
+        user.avatarUrl = avatarUrl;
+        user.accountUpdatedAt = Date.now();
+        result = { ok: true, user };
+        break;
+      }
+
       case 'admin:toggleAdminRole': {
         const { userId, isAdmin } = payload || {};
         const user = (state.users || []).find(u => u && u.id === userId);

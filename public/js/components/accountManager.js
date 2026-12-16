@@ -855,7 +855,301 @@
     }
   }
 
+  // =========================================================================
+  // SELF-SERVICE PROFILE AVATAR UPLOAD & CIRCULAR CROPPER
+  // =========================================================================
+  let _avatarCropImg = null;
+  let _avatarCropZoom = 1;
+  let _avatarCropPanX = 0;
+  let _avatarCropPanY = 0;
+  let _avatarDragging = false;
+  let _avatarDragStartX = 0;
+  let _avatarDragStartY = 0;
+  let _avatarHasCustomUpload = false;
+
+  function ensureProfileAvatarModalDom() {
+    let modal = document.getElementById('profileAvatarEditorModal');
+    if (modal) return modal;
+
+    modal = document.createElement('div');
+    modal.id = 'profileAvatarEditorModal';
+    modal.className = 'fixed inset-0 z-[98] hidden items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4 select-none';
+    modal.onclick = (e) => { if (e.target === modal) closeProfileAvatarEditorModal(); };
+    modal.innerHTML = `
+      <div class="w-full max-w-sm bg-card text-card-foreground border border-border rounded-[28px] p-5 sm:p-6 shadow-2xl space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="font-bold text-base text-foreground flex items-center gap-2">
+              <i data-lucide="camera" class="w-4 h-4 text-primary"></i>
+              <span>เปลี่ยนรูปโปรไฟล์</span>
+            </h3>
+            <p class="text-[11px] text-muted-foreground mt-0.5">ลากและซูมเพื่อปรับตำแหน่งรูปของคุณให้พอดี</p>
+          </div>
+          <button type="button" onclick="closeProfileAvatarEditorModal()"
+            class="w-8 h-8 rounded-full hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center transition cursor-pointer shrink-0">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Circular Interactive Crop Preview -->
+        <div class="flex flex-col items-center gap-3">
+          <div id="profileAvatarCropStage"
+            class="relative w-52 h-52 rounded-full overflow-hidden border-2 border-primary/50 bg-muted/40 shadow-inner cursor-grab active:cursor-grabbing touch-none flex items-center justify-center">
+            <canvas id="profileAvatarCropCanvas" width="260" height="260" class="w-full h-full block"></canvas>
+          </div>
+
+          <!-- Zoom Slider (visible once an image is picked) -->
+          <div id="profileAvatarZoomWrap" class="hidden w-full flex items-center gap-2.5 px-1">
+            <i data-lucide="zoom-out" class="w-4 h-4 text-muted-foreground shrink-0"></i>
+            <input id="profileAvatarZoomRange" type="range" min="1" max="3" step="0.02" value="1"
+              class="w-full accent-indigo-600 cursor-pointer" />
+            <i data-lucide="zoom-in" class="w-4 h-4 text-muted-foreground shrink-0"></i>
+          </div>
+
+          <input id="profileAvatarFileInput" type="file" accept="image/*" class="hidden" />
+
+          <div class="w-full flex items-center gap-2">
+            <button type="button" onclick="document.getElementById('profileAvatarFileInput')?.click()"
+              class="flex-1 h-10 px-4 rounded-full border border-border bg-muted/50 hover:bg-muted text-foreground font-semibold text-xs inline-flex items-center justify-center gap-1.5 transition cursor-pointer">
+              <i data-lucide="image-plus" class="w-4 h-4 text-primary"></i>
+              <span>เลือกรูปภาพใหม่</span>
+            </button>
+            <button type="button" onclick="resetProfileAvatarToDefault()" title="รีเซ็ตกลับเป็นรูปเริ่มต้น"
+              class="h-10 px-3.5 rounded-full border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 font-semibold text-xs inline-flex items-center justify-center gap-1 transition cursor-pointer shrink-0">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+              <span>รีเซ็ต</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-border flex items-center justify-end gap-2">
+          <button type="button" onclick="closeProfileAvatarEditorModal()"
+            class="h-10 px-4 rounded-full border border-border bg-background hover:bg-muted text-xs font-semibold text-foreground transition cursor-pointer">
+            ยกเลิก
+          </button>
+          <button type="button" id="btnSaveProfileAvatar" onclick="saveProfileAvatarEdit()"
+            class="h-10 px-5 rounded-full gradient-primary text-white text-xs font-bold shadow-sm hover:opacity-95 transition active:scale-95 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50">
+            <i data-lucide="check" class="w-4 h-4"></i>
+            <span>บันทึกรูปโปรไฟล์</span>
+          </button>
+        </div>
+      </div>
+    `;
+
+    document.body.appendChild(modal);
+
+    const fileInput = modal.querySelector('#profileAvatarFileInput');
+    const zoomRange = modal.querySelector('#profileAvatarZoomRange');
+    const stage = modal.querySelector('#profileAvatarCropStage');
+
+    if (fileInput) {
+      fileInput.addEventListener('change', (ev) => {
+        const file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        if (!file.type.startsWith('image/')) {
+          if (typeof window.showToast === 'function') window.showToast('กรุณาเลือกไฟล์รูปภาพเท่านั้น', 'warning');
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            _avatarCropImg = img;
+            _avatarCropZoom = 1;
+            _avatarCropPanX = 0;
+            _avatarCropPanY = 0;
+            _avatarHasCustomUpload = true;
+            if (zoomRange) zoomRange.value = '1';
+            const zw = document.getElementById('profileAvatarZoomWrap');
+            if (zw) zw.classList.remove('hidden');
+            drawProfileAvatarCropCanvas();
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+        fileInput.value = '';
+      });
+    }
+
+    if (zoomRange) {
+      zoomRange.addEventListener('input', () => {
+        _avatarCropZoom = parseFloat(zoomRange.value) || 1;
+        clampAvatarPan();
+        drawProfileAvatarCropCanvas();
+      });
+    }
+
+    if (stage) {
+      stage.addEventListener('pointerdown', (e) => {
+        if (!_avatarCropImg || !_avatarHasCustomUpload) return;
+        _avatarDragging = true;
+        _avatarDragStartX = e.clientX - _avatarCropPanX;
+        _avatarDragStartY = e.clientY - _avatarCropPanY;
+        try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+      });
+      stage.addEventListener('pointermove', (e) => {
+        if (!_avatarDragging || !_avatarCropImg) return;
+        _avatarCropPanX = e.clientX - _avatarDragStartX;
+        _avatarCropPanY = e.clientY - _avatarDragStartY;
+        clampAvatarPan();
+        drawProfileAvatarCropCanvas();
+      });
+      const endDrag = (e) => {
+        _avatarDragging = false;
+        if (e && e.pointerId !== undefined) {
+          try { stage.releasePointerCapture(e.pointerId); } catch (err) {}
+        }
+      };
+      stage.addEventListener('pointerup', endDrag);
+      stage.addEventListener('pointercancel', endDrag);
+    }
+
+    return modal;
+  }
+
+  function clampAvatarPan() {
+    if (!_avatarCropImg) return;
+    const canvasSize = 260;
+    const iw = _avatarCropImg.naturalWidth || _avatarCropImg.width || 1;
+    const ih = _avatarCropImg.naturalHeight || _avatarCropImg.height || 1;
+    const baseScale = Math.max(canvasSize / iw, canvasSize / ih);
+    const drawW = iw * baseScale * _avatarCropZoom;
+    const drawH = ih * baseScale * _avatarCropZoom;
+    const maxPanX = Math.max(0, (drawW - canvasSize) / 2);
+    const maxPanY = Math.max(0, (drawH - canvasSize) / 2);
+    _avatarCropPanX = Math.max(-maxPanX, Math.min(maxPanX, _avatarCropPanX));
+    _avatarCropPanY = Math.max(-maxPanY, Math.min(maxPanY, _avatarCropPanY));
+  }
+
+  function drawProfileAvatarCropCanvas(targetCanvas = null, size = 260) {
+    const canvas = targetCanvas || document.getElementById('profileAvatarCropCanvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    ctx.clearRect(0, 0, size, size);
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(0, 0, size, size);
+
+    if (!_avatarCropImg) return;
+    const iw = _avatarCropImg.naturalWidth || _avatarCropImg.width || 1;
+    const ih = _avatarCropImg.naturalHeight || _avatarCropImg.height || 1;
+    const baseScale = Math.max(size / iw, size / ih);
+    const scaleRatio = size / 260;
+    const drawW = iw * baseScale * _avatarCropZoom;
+    const drawH = ih * baseScale * _avatarCropZoom;
+    const dx = (size - drawW) / 2 + _avatarCropPanX * scaleRatio;
+    const dy = (size - drawH) / 2 + _avatarCropPanY * scaleRatio;
+
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(_avatarCropImg, dx, dy, drawW, drawH);
+  }
+
+  function openProfileAvatarEditorModal() {
+    const uid = window.currentUserId || localStorage.getItem('comsan_user_id');
+    const me = (window.appState?.users || []).find(u => u && u.id === uid);
+    if (!me) {
+      if (typeof window.showToast === 'function') window.showToast('ไม่พบข้อมูลบัญชีผู้ใช้งาน', 'warning');
+      return;
+    }
+
+    const modal = ensureProfileAvatarModalDom();
+    _avatarCropImg = null;
+    _avatarCropZoom = 1;
+    _avatarCropPanX = 0;
+    _avatarCropPanY = 0;
+    _avatarHasCustomUpload = false;
+
+    const zoomWrap = document.getElementById('profileAvatarZoomWrap');
+    const zoomRange = document.getElementById('profileAvatarZoomRange');
+    if (zoomWrap) zoomWrap.classList.add('hidden');
+    if (zoomRange) zoomRange.value = '1';
+
+    // Load current avatar into canvas preview
+    const curUrl = (typeof window.getUserAvatarUrl === 'function') ? window.getUserAvatarUrl(me) : (me.avatarUrl || '');
+    const canvas = document.getElementById('profileAvatarCropCanvas');
+    if (canvas) {
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, 260, 260);
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(0, 0, 260, 260);
+    }
+    if (curUrl) {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        _avatarCropImg = img;
+        drawProfileAvatarCropCanvas();
+      };
+      img.src = curUrl;
+    }
+
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+  }
+
+  function closeProfileAvatarEditorModal() {
+    const modal = document.getElementById('profileAvatarEditorModal');
+    if (modal) {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+  }
+
+  async function persistUserAvatarUrl(newAvatarUrl) {
+    const uid = window.currentUserId || localStorage.getItem('comsan_user_id');
+    if (!uid) return;
+    const res = await emitAction('user:updateAvatar', { userId: uid, avatarUrl: newAvatarUrl });
+    if (res && res.ok) {
+      await saveAccountsRegistryDirect(res.user);
+      // Force update DOM avatar immediately
+      const avEl = document.getElementById('userAvatarText');
+      if (avEl && typeof window.updateAvatarElement === 'function') {
+        window.updateAvatarElement(avEl, res.user);
+      }
+      if (typeof window.renderAll === 'function') window.renderAll();
+      if (typeof window.showToast === 'function') {
+        window.showToast(newAvatarUrl ? 'อัปเดตรูปโปรไฟล์เรียบร้อยแล้ว' : 'รีเซ็ตรูปโปรไฟล์เป็นค่าเริ่มต้นแล้ว', 'success');
+      }
+      closeProfileAvatarEditorModal();
+    } else {
+      if (typeof window.showToast === 'function') window.showToast(res?.message || 'ไม่สามารถบันทึกรูปโปรไฟล์ได้', 'error');
+    }
+  }
+
+  async function saveProfileAvatarEdit() {
+    if (!_avatarHasCustomUpload || !_avatarCropImg) {
+      if (typeof window.showToast === 'function') window.showToast('กรุณาเลือกรูปภาพใหม่ก่อนบันทึก', 'info');
+      return;
+    }
+    const btn = document.getElementById('btnSaveProfileAvatar');
+    if (btn) btn.disabled = true;
+    try {
+      const outCanvas = document.createElement('canvas');
+      outCanvas.width = 320;
+      outCanvas.height = 320;
+      drawProfileAvatarCropCanvas(outCanvas, 320);
+      const dataUrl = outCanvas.toDataURL('image/jpeg', 0.84);
+      await persistUserAvatarUrl(dataUrl);
+    } catch (err) {
+      console.error('saveProfileAvatarEdit error:', err);
+      if (typeof window.showToast === 'function') window.showToast('เกิดข้อผิดพลาดในการประมวลผลรูปภาพ', 'error');
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  async function resetProfileAvatarToDefault() {
+    await persistUserAvatarUrl('');
+  }
+
   // --- Expose Globals ---
+  window.openProfileAvatarEditorModal = openProfileAvatarEditorModal;
+  window.closeProfileAvatarEditorModal = closeProfileAvatarEditorModal;
+  window.saveProfileAvatarEdit = saveProfileAvatarEdit;
+  window.resetProfileAvatarToDefault = resetProfileAvatarToDefault;
   window.renderAdminAccountsManager = renderAdminAccountsManager;
   window.syncAccountsRegistryDirect = syncAccountsRegistryDirect;
   window.setAdminAccountFilter = setAdminAccountFilter;

@@ -725,6 +725,35 @@
         </button>
       </div>
 
+      <!-- องค์กรและโหมดการใช้งาน (Organization & Role Switcher - Especially for Mobile) -->
+      <div id="settingOrgAndRoleCard" class="hidden rounded-2xl border border-border bg-card text-card-foreground shadow-sm shadow-card p-5 sm:p-6 space-y-4 select-none">
+        <div class="space-y-0.5">
+          <h3 class="font-bold tracking-tight text-base sm:text-lg text-foreground">องค์กรและโหมดการใช้งาน</h3>
+          <p class="text-xs text-muted-foreground">สลับองค์กรหรือเปลี่ยนมุมมองระหว่างสมาชิกและผู้ดูแลระบบ</p>
+        </div>
+
+        <!-- Organization Switcher Row (Populated dynamically by orgAdminUI.js) -->
+        <div id="settingOrgSwitcherSlot" class="hidden"></div>
+
+        <!-- Role Switcher Pill (Visible when user has Admin privileges) -->
+        <div id="settingRoleSwitcherWrap" class="hidden space-y-2">
+          <div class="text-xs font-semibold text-muted-foreground">มุมมองระบบ</div>
+          <div class="relative grid grid-cols-2 items-center bg-muted/70 p-1 rounded-full border border-border/60 select-none isolate w-full">
+            <div id="settingRoleGlider" class="absolute top-1 bottom-1 rounded-full gradient-primary shadow-xs transition-transform duration-200 ease-out pointer-events-none -z-10 will-change-transform" style="left: 4px; width: calc(50% - 4px); transform: translate3d(0, 0, 0);"></div>
+            <button type="button" onclick="switchRoleView('USER'); closeSettingsModal();" id="settingBtnRoleUser"
+              class="relative z-10 w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold transition-colors duration-150 text-white cursor-pointer select-none">
+              <i data-lucide="user" class="pointer-events-none inline h-3.5 w-3.5 shrink-0"></i>
+              <span class="pointer-events-none font-medium">สมาชิก</span>
+            </button>
+            <button type="button" onclick="handleRoleAdminClick(); closeSettingsModal();" id="settingBtnRoleAdmin"
+              class="relative z-10 w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold transition-colors duration-150 text-muted-foreground hover:text-foreground cursor-pointer select-none">
+              <i data-lucide="shield-check" class="pointer-events-none inline h-3.5 w-3.5 shrink-0"></i>
+              <span class="pointer-events-none font-medium">ADMIN</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
       <!-- รูปลักษณ์ (Appearance) -->
       <div class="rounded-lg border border-border bg-card text-card-foreground shadow-sm shadow-card">
         <div class="flex flex-col space-y-1.5 p-6 pb-3">
@@ -3786,11 +3815,11 @@
         <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NjAgOTYwIiB3aWR0aD0iOTYwIiBoZWlnaHQ9Ijk2MCI+CiAgPCEtLSBPdXRlciBSb3VuZGVkIFNxdWlyY2xlIEZyYW1lIC0tPgogIDxyZWN0IHdpZHRoPSI5NjAiIGhlaWdodD0iOTYwIiByeD0iMjIwIiByeT0iMjIwIiBmaWxsPSIjNjk2MWZiIi8+CiAgPCEtLSBJbm5lciBXaGl0ZSBTcXVpcmNsZSBDYXJkIC0tPgogIDxyZWN0IHg9Ijc4IiB5PSI3OCIgd2lkdGg9IjgwNCIgaGVpZ2h0PSI4MDQiIHJ4PSIxNTAiIHJ5PSIxNTAiIGZpbGw9IiNmZmZmZmYiLz4KICAKICA8IS0tIFRlYWwgRmlndXJlcyAoIzBmZDhiZSkgLS0+CiAgPGcgZmlsbD0iIzBmZDhiZSI+CiAgICA8IS0tIENlbnRlciBQZXJzb24gSGVhZCAtLT4KICAgIDxjaXJjbGUgY3g9IjQ4MCIgY3k9IjM2MiIgcj0iODciIC8+CiAgICA8IS0tIExlZnQgUGVyc29uIEhlYWQgLS0+CiAgICA8Y2lyY2xlIGN4PSIyNDYiIGN5PSI0MzUiIHI9Ijg3IiAvPgogICAgPCEtLSBSaWdodCBQZXJzb24gSGVhZCAtLT4KICAgIDxjaXJjbGUgY3g9IjcxNCIgY3k9IjQzNSIgcj0iODciIC8+CiAgICAKICAgIDwhLS0gQ2VudGVyIFBlcnNvbiBCb2R5IChDbG9zZWQgYXJjaCB3aXRoIGJvdHRvbSBiYXIpIC0tPgogICAgPHBhdGggZmlsbC1ydWxlPSJldmVub2RkIiBkPSJNIDM1MCA3MTAgViA1ODIgQyAzNTAgNTEwIDQwOCA0NjcgNDgwIDQ2NyBDIDU1MiA0NjcgNjEwIDUxMCA2MTAgNTgyIFYgNzEwIEggMzUwIFogTSAzODcgNjc0IEggNTczIFYgNTgyIEMgNTczIDUzMSA1MzEgNTAzIDQ4MCA1MDMgQyA0MjkgNTAzIDM4NyA1MzEgMzg3IDU4MiBWIDY3NCBaIiAvPgogIDwvZz4KICAKICA8IS0tIExlZnQgYW5kIFJpZ2h0IFNob3VsZGVycyAtLT4KICA8ZyBmaWxsPSJub25lIiBzdHJva2U9IiMwZmQ4YmUiIHN0cm9rZS13aWR0aD0iMzciIHN0cm9rZS1saW5lY2FwPSJyb3VuZCI+CiAgICA8cGF0aCBkPSJNIDE1NiA3MTAgViA2NTAgQyAxNTYgNjEyIDE5NSA1ODIgMzI4IDU4MiIgLz4KICAgIDxwYXRoIGQ9Ik0gODA0IDcxMCBWIDY1MCBDIDgwNCA2MTIgNzY1IDU4MiA2MzIgNTgyIiAvPgogIDwvZz4KPC9zdmc+" alt="Meeting Logo" class="h-8 w-8 object-contain shrink-0" />
         <div>
           <h1 class="text-base font-bold text-foreground leading-tight">Meeting</h1>
-          <p class="text-[9px] text-muted-foreground">ระบบจัดการประชุม • คมสัน</p>
+          <p class="text-[9px] text-muted-foreground">By Computing Entertainer</p>
         </div>
       </div>
       <div class="flex items-center gap-1.5">
-        <div id="userMobileRoleSwitcher" class="relative grid grid-cols-2 items-center bg-muted/70 p-0.5 rounded-full border border-border/60 select-none isolate w-[68px]">
+        <div id="userMobileRoleSwitcher" class="hidden relative grid-cols-2 items-center bg-muted/70 p-0.5 rounded-full border border-border/60 select-none isolate w-[68px]">
           <div id="roleSwitcherGliderMobile" class="absolute top-0.5 bottom-0.5 rounded-full gradient-primary shadow-xs transition-transform duration-200 ease-out pointer-events-none -z-10 will-change-transform" style="left: 2px; width: calc(50% - 2px); transform: translate3d(0, 0, 0);"></div>
           <button type="button" onclick="switchRoleView('USER')" id="btnRoleUserMobile" class="relative z-10 w-full inline-flex items-center justify-center px-2 py-1 rounded-full text-xs font-semibold transition-colors duration-150 text-white cursor-pointer" title="มุมมองสมาชิก">
             <i data-lucide="user" class="pointer-events-none h-3.5 w-3.5"></i>
@@ -3817,7 +3846,7 @@
             <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NjAgOTYwIiB3aWR0aD0iOTYwIiBoZWlnaHQ9Ijk2MCI+CiAgPCEtLSBPdXRlciBSb3VuZGVkIFNxdWlyY2xlIEZyYW1lIC0tPgogIDxyZWN0IHdpZHRoPSI5NjAiIGhlaWdodD0iOTYwIiByeD0iMjIwIiByeT0iMjIwIiBmaWxsPSIjNjk2MWZiIi8+CiAgPCEtLSBJbm5lciBXaGl0ZSBTcXVpcmNsZSBDYXJkIC0tPgogIDxyZWN0IHg9Ijc4IiB5PSI3OCIgd2lkdGg9IjgwNCIgaGVpZ2h0PSI4MDQiIHJ4PSIxNTAiIHJ5PSIxNTAiIGZpbGw9IiNmZmZmZmYiLz4KICAKICA8IS0tIFRlYWwgRmlndXJlcyAoIzBmZDhiZSkgLS0+CiAgPGcgZmlsbD0iIzBmZDhiZSI+CiAgICA8IS0tIENlbnRlciBQZXJzb24gSGVhZCAtLT4KICAgIDxjaXJjbGUgY3g9IjQ4MCIgY3k9IjM2MiIgcj0iODciIC8+CiAgICA8IS0tIExlZnQgUGVyc29uIEhlYWQgLS0+CiAgICA8Y2lyY2xlIGN4PSIyNDYiIGN5PSI0MzUiIHI9Ijg3IiAvPgogICAgPCEtLSBSaWdodCBQZXJzb24gSGVhZCAtLT4KICAgIDxjaXJjbGUgY3g9IjcxNCIgY3k9IjQzNSIgcj0iODciIC8+CiAgICAKICAgIDwhLS0gQ2VudGVyIFBlcnNvbiBCb2R5IChDbG9zZWQgYXJjaCB3aXRoIGJvdHRvbSBiYXIpIC0tPgogICAgPHBhdGggZmlsbC1ydWxlPSJldmVub2RkIiBkPSJNIDM1MCA3MTAgViA1ODIgQyAzNTAgNTEwIDQwOCA0NjcgNDgwIDQ2NyBDIDU1MiA0NjcgNjEwIDUxMCA2MTAgNTgyIFYgNzEwIEggMzUwIFogTSAzODcgNjc0IEggNTczIFYgNTgyIEMgNTczIDUzMSA1MzEgNTAzIDQ4MCA1MDMgQyA0MjkgNTAzIDM4NyA1MzEgMzg3IDU4MiBWIDY3NCBaIiAvPgogIDwvZz4KICAKICA8IS0tIExlZnQgYW5kIFJpZ2h0IFNob3VsZGVycyAtLT4KICA8ZyBmaWxsPSJub25lIiBzdHJva2U9IiMwZmQ4YmUiIHN0cm9rZS13aWR0aD0iMzciIHN0cm9rZS1saW5lY2FwPSJyb3VuZCI+CiAgICA8cGF0aCBkPSJNIDE1NiA3MTAgViA2NTAgQyAxNTYgNjEyIDE5NSA1ODIgMzI4IDU4MiIgLz4KICAgIDxwYXRoIGQ9Ik0gODA0IDcxMCBWIDY1MCBDIDgwNCA2MTIgNzY1IDU4MiA2MzIgNTgyIiAvPgogIDwvZz4KPC9zdmc+" alt="Meeting Logo" class="h-8 w-8 object-contain shrink-0" />
             <div class="min-w-0">
               <h1 class="font-['Poppins'] font-medium text-2xl leading-none text-foreground">Meeting</h1>
-              <p id="sidebarOrgSubtitle" class="text-xs text-muted-foreground mt-0.5 truncate">ชมรมคมสัน</p>
+              <p id="sidebarOrgSubtitle" class="text-xs text-muted-foreground mt-0.5 truncate">By Computing Entertainer</p>
               <span id="sidebarPulseDot" class="hidden"></span>
             </div>
           </div>
@@ -4008,11 +4037,11 @@
             <p class="text-muted-foreground mt-0.5 text-xs sm:text-sm md:text-base truncate font-prompt" id="desktopHeadingSubtitle">ระบบจัดการการประชุม</p>
           </div>
 
-          <!-- Left spacer for mobile only, to balance right buttons and keep role switcher dead-center on mobile -->
-          <div id="desktopMainHeaderMobileLeftSpacer" class="hidden md:!hidden w-10 sm:w-11 shrink-0 pointer-events-none"></div>
+          <!-- Left spacer (legacy compatibility, kept hidden) -->
+          <div id="desktopMainHeaderMobileLeftSpacer" class="hidden w-10 sm:w-11 shrink-0 pointer-events-none"></div>
 
-          <!-- Role Switcher Pill (User <-> Admin): Centered on mobile (flex-1), at original right position on desktop (md:flex-none) -->
-          <div id="desktopMainHeaderCenterBox" class="flex-1 md:flex-none flex items-center justify-center md:justify-end shrink-0">
+          <!-- Role Switcher Pill (User <-> Admin): Desktop only (moved to Settings on mobile) -->
+          <div id="desktopMainHeaderCenterBox" class="hidden md:flex md:flex-none items-center justify-end shrink-0">
             <div id="userHeaderRoleSwitcher" class="hidden relative grid grid-cols-2 items-center bg-muted/70 p-1 rounded-full border border-border/60 select-none isolate w-[168px] sm:w-[196px]">
               <div id="roleSwitcherGlider" class="absolute top-1 bottom-1 rounded-full gradient-primary shadow-xs transition-transform duration-200 ease-out pointer-events-none -z-10 will-change-transform" style="left: 4px; width: calc(50% - 4px); transform: translate3d(0, 0, 0);"></div>
               <button type="button" onclick="switchRoleView('USER')" id="btnRoleUser" class="relative z-10 w-full inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-semibold transition-colors duration-150 text-white cursor-pointer select-none" title="สลับไปมุมมองสมาชิก">
@@ -4027,7 +4056,7 @@
           <!-- Right: Action Buttons in Aura Circular Pill style -->
           <div class="flex items-center gap-2 shrink-0">
             <button type="button" id="headerOrgSwitcherBtn" onclick="openOrgSwitcherModal()" title="สลับองค์กร"
-              class="hidden md:!hidden h-9 px-2.5 rounded-full border border-border/80 bg-card/90 hover:bg-muted text-foreground text-xs font-bold items-center gap-1.5 shadow-2xs backdrop-blur-md transition cursor-pointer active:scale-95">
+              class="hidden h-9 px-2.5 rounded-full border border-border/80 bg-card/90 hover:bg-muted text-foreground text-xs font-bold items-center gap-1.5 shadow-2xs backdrop-blur-md transition cursor-pointer active:scale-95">
             </button>
             <button type="button" onclick="toggleTheme()" class="h-10 w-10 sm:h-11 sm:w-11 inline-flex items-center justify-center rounded-[16px] border border-border/70 bg-card hover:bg-muted text-foreground transition shadow-2xs cursor-pointer" title="เปลี่ยนธีม (สว่าง/มืด)" id="userHeaderThemeBtn">
               <i data-lucide="sun" id="userHeaderThemeIcon" class="theme-toggle-icon h-5 w-5 text-amber-500"></i>
@@ -4099,11 +4128,17 @@
                             ยังไม่เช็คชื่อ
                           </span>
                         </div>
-                        <button type="button" id="btnHeroVirtualIdCard" onclick="openVirtualIdCardModal()" title="เปิดบัตรสมาชิกดิจิทัล (Virtual ID Card)"
-                          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-white/15 hover:bg-white/25 text-white border border-white/25 backdrop-blur-md transition-all active:scale-95 cursor-pointer shrink-0 shadow-2xs">
-                          <i data-lucide="id-card" class="w-3.5 h-3.5 text-white"></i>
-                          <span>ID Card</span>
-                        </button>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                          <button type="button" id="btnHeroVirtualIdCard" onclick="openVirtualIdCardModal()" title="เปิดบัตรสมาชิกดิจิทัล (Virtual ID Card)"
+                            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-white/15 hover:bg-white/25 text-white border border-white/25 backdrop-blur-md transition-all active:scale-95 cursor-pointer shrink-0 shadow-2xs">
+                            <i data-lucide="id-card" class="w-3.5 h-3.5 text-white"></i>
+                            <span>ID Card</span>
+                          </button>
+                          <button type="button" id="btnHeroSmartQrScan" onclick="openSmartQrScannerModal()" title="สแกน QR Code (บัตรสมาชิก / เช็คชื่อ / ลิงก์)"
+                            class="inline-flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/15 hover:bg-white/25 text-white border border-white/25 backdrop-blur-md transition-all active:scale-95 cursor-pointer shrink-0 shadow-2xs">
+                            <i data-lucide="scan-line" class="w-3.5 h-3.5 text-white"></i>
+                          </button>
+                        </div>
                       </div>
 
                       <h2 id="userBannerTitle" class="text-xl sm:text-2xl md:text-3xl font-extrabold leading-tight text-white break-words tracking-tight font-prompt py-0.5">
@@ -4920,8 +4955,19 @@
             <div class="rounded-lg border border-border bg-card text-card-foreground shadow-sm shadow-card">
               <div class="flex flex-col space-y-1.5 p-6 text-center">
                 <div class="flex justify-center mb-2">
-                  <div id="userAvatarText" class="relative flex shrink-0 overflow-hidden rounded-full h-24 w-24 ring-2 ring-primary bg-primary/10 text-primary items-center justify-center font-bold text-3xl">
-                    U
+                  <div onclick="openProfileAvatarEditorModal()" role="button" tabindex="0" title="คลิกเพื่อเปลี่ยนรูปโปรไฟล์"
+                    onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openProfileAvatarEditorModal();}"
+                    class="relative group cursor-pointer select-none">
+                    <div id="userAvatarText" class="relative flex shrink-0 overflow-hidden rounded-full h-24 w-24 ring-2 ring-primary bg-primary/10 text-primary items-center justify-center font-bold text-3xl transition-transform duration-200 group-hover:scale-[1.03]">
+                      U
+                    </div>
+                    <div class="absolute inset-0 rounded-full bg-slate-950/45 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center text-white text-[10px] font-bold pointer-events-none">
+                      <i data-lucide="camera" class="w-5 h-5 mb-0.5"></i>
+                      <span>เปลี่ยนรูป</span>
+                    </div>
+                    <span class="absolute bottom-0 right-0 w-7 h-7 rounded-full bg-primary text-primary-foreground ring-2 ring-card shadow-md flex items-center justify-center transition-transform group-hover:scale-110">
+                      <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+                    </span>
                   </div>
                 </div>
                 <h3 class="font-semibold tracking-tight text-2xl flex items-center justify-center gap-2">
@@ -4974,39 +5020,6 @@
                   </div>
                 </div>
               </div>
-            </div>
-
-            <!-- การเชื่อมต่อบัญชี KKU Account (@kkumail.com) -->
-            <div id="profileKkuLinkCard" class="rounded-lg border border-border bg-card text-card-foreground shadow-sm shadow-card p-5 sm:p-6 space-y-3.5">
-              <div class="flex items-center justify-between gap-3">
-                <div class="flex items-center gap-3 min-w-0">
-                  <div class="w-10 h-10 rounded-xl bg-white border border-slate-200/80 flex items-center justify-center shrink-0 p-1 shadow-xs">
-                    <img src="/kku_logo.png" alt="KKU Logo" class="w-full h-full object-contain" />
-                  </div>
-                  <div class="min-w-0">
-                    <h3 class="font-bold text-sm sm:text-base text-foreground leading-tight">เชื่อมต่อบัญชี KKU Account</h3>
-                    <p id="profileKkuLinkSub" class="text-xs text-muted-foreground truncate mt-0.5">ผูกบัญชี @kkumail.com เพื่อล็อกอินครั้งถัดไปได้ในคลิกเดียว</p>
-                  </div>
-                </div>
-                <span id="profileKkuStatusPill" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-muted text-muted-foreground shrink-0">ยังไม่เชื่อมต่อ</span>
-              </div>
-
-              <div id="profileKkuLinkedInfo" class="hidden p-3 rounded-xl bg-[#A63A22]/[0.06] border border-[#A63A22]/25 flex flex-wrap items-center justify-between gap-2.5">
-                <div class="flex items-center gap-2 min-w-0">
-                  <i data-lucide="badge-check" class="w-4 h-4 text-emerald-500 shrink-0"></i>
-                  <span id="profileKkuEmailDisplay" class="text-xs sm:text-sm font-mono font-semibold text-foreground truncate">-</span>
-                </div>
-                <button type="button" onclick="unlinkKkuFromProfile()"
-                  class="px-3 py-1.5 rounded-lg border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 text-[11px] font-bold transition cursor-pointer">
-                  ยกเลิกการเชื่อมต่อ
-                </button>
-              </div>
-
-              <button type="button" id="btnProfileLinkKku" onclick="startLinkKkuFromProfile()"
-                class="w-full py-2.5 px-4 rounded-xl border border-[#A63A22]/40 bg-[#A63A22] hover:bg-[#8c2f1b] text-white font-bold text-xs sm:text-sm shadow-xs transition active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2">
-                <i data-lucide="link-2" class="w-4 h-4"></i>
-                <span>เชื่อมต่อบัญชี KKU Account (@kkumail.com)</span>
-              </button>
             </div>
 
             <!-- ศูนย์ควบคุมและสถิติภาพรวม (Matching choice_profile.html 4-Grid Cards) -->
@@ -6998,7 +7011,7 @@
 <!-- ======================================================== -->
   <!-- MODULAR JAVASCRIPT ARCHITECTURE                          -->
   <!-- ======================================================== -->
-  <script src="js/services/actionReducer.js?v=20261215_01"></script>
+  <script src="js/services/actionReducer.js?v=20261216_02"></script>
   <script src="js/supabaseConfig.js?v=20261210_05"></script>
   <script src="js/orgManager.js?v=20261215_02"></script>
   <script src="js/services/supabaseAdapter.js?v=20261215_01"></script>
@@ -7006,13 +7019,13 @@
   <script src="js/defaultProjects.js?v=20261209_01"></script>
   <script src="js/state.js?v=20261215_01"></script>
   <script src="js/utils/format.js?v=20261209_01"></script>
-  <script src="js/utils/ui.js?v=20261209_01"></script>
+  <script src="js/utils/ui.js?v=20261216_02"></script>
   <script src="js/utils/logoAsset.js?v=20261209_01"></script>
   <script src="js/utils/export.js?v=20261209_01"></script>
-  <script src="js/components/accountManager.js?v=20261215_01"></script>
+  <script src="js/components/accountManager.js?v=20261216_02"></script>
   <script src="js/components/onboardingSettings.js?v=20261215_01"></script>
-  <script src="js/components/orgAdminUI.js?v=20261215_02"></script>
-  <script src="js/components/virtualIdCard.js?v=20261215_03"></script>
+  <script src="js/components/orgAdminUI.js?v=20261216_02"></script>
+  <script src="js/components/virtualIdCard.js?v=20261216_02"></script>
   <script src="js/components/seatingChart.js?v=20261104_08"></script>
   <script src="js/components/voting.js?v=20261104_08"></script>
   <script src="js/components/chat.js?v=20261104_08"></script>
@@ -7022,7 +7035,7 @@
   <script src="js/components/analyticsChart.js?v=20261215_01"></script>
   <script src="js/components/calendar.js?v=20261104_08"></script>
   <script src="js/components/projects.js?v=20261104_08"></script>
-  <script src="js/views/navigation.js?v=20261215_03"></script>
+  <script src="js/views/navigation.js?v=20261216_02"></script>
   <script src="js/views/userView.js?v=20261215_01"></script>
   <script src="js/views/adminView.js?v=20261215_01"></script>
   <script src="js/app.js?v=20261215_02"></script>
