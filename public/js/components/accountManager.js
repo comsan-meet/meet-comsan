@@ -1205,7 +1205,7 @@
     modal.className = 'fixed inset-0 z-[97] hidden items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4 select-none';
     modal.onclick = (e) => { if (e.target === modal) closeSelfProfileEditorModal(); };
     modal.innerHTML = `
-      <div class="w-full max-w-md max-h-[90dvh] overflow-y-auto bg-card text-card-foreground border border-border rounded-[28px] p-5 sm:p-6 shadow-2xl space-y-4">
+      <div class="w-full max-w-[480px] max-h-[90dvh] overflow-y-auto bg-card text-card-foreground border border-border rounded-[28px] p-5 sm:p-6 shadow-2xl space-y-5">
         <div class="flex items-center justify-between gap-2">
           <div>
             <h3 class="font-bold text-base sm:text-lg text-foreground flex items-center gap-2">
@@ -1220,58 +1220,64 @@
           </button>
         </div>
 
-        <!-- Avatar Preview Row + Quick Change Avatar Trigger -->
-        <div class="flex items-center gap-3.5 p-3 rounded-2xl bg-muted/40 border border-border/70">
-          <div id="selfEditAvatarPreview"
-            class="w-14 h-14 rounded-full overflow-hidden ring-2 ring-primary/40 bg-primary/10 text-primary font-bold text-lg flex items-center justify-center shrink-0">
-            U
-          </div>
-          <div class="min-w-0 flex-1 space-y-0.5">
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <span id="selfEditMemberIdBadge" class="px-2 py-0.5 rounded-full bg-primary/12 text-primary font-mono text-[10px] font-bold">-</span>
+        <!-- Centered Interactive Profile Avatar with Camera Badge -->
+        <div class="flex items-center gap-4 p-3.5 rounded-2xl bg-muted/35 border border-border/70">
+          <div onclick="openProfileAvatarEditorModal()" role="button" tabindex="0" title="แตะเพื่อเปลี่ยนรูปโปรไฟล์"
+            onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openProfileAvatarEditorModal();}"
+            class="relative group cursor-pointer shrink-0 select-none">
+            <div id="selfEditAvatarPreview"
+              class="w-16 h-16 rounded-full overflow-hidden ring-2 ring-primary/60 bg-primary/10 text-primary font-bold text-xl flex items-center justify-center transition-transform duration-200 group-hover:scale-[1.03]">
+              U
             </div>
-            <p id="selfEditEmailDisplay" class="text-xs font-mono text-muted-foreground truncate">-</p>
+            <div class="absolute inset-0 rounded-full bg-slate-950/45 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white pointer-events-none">
+              <i data-lucide="camera" class="w-4 h-4"></i>
+            </div>
+            <span class="absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full bg-primary text-primary-foreground ring-2 ring-card shadow-md flex items-center justify-center transition-transform group-hover:scale-110">
+              <i data-lucide="camera" class="w-3 h-3"></i>
+            </span>
           </div>
-          <button type="button" onclick="openProfileAvatarEditorModal()"
-            class="h-8.5 px-3 rounded-full border border-border bg-card hover:bg-muted text-foreground text-[11px] font-semibold inline-flex items-center gap-1.5 transition cursor-pointer shrink-0">
-            <i data-lucide="camera" class="w-3.5 h-3.5 text-primary"></i>
-            <span>เปลี่ยนรูป</span>
-          </button>
+          <div class="min-w-0 flex-1 space-y-1">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span id="selfEditMemberIdBadge" class="px-2.5 py-0.5 rounded-full bg-primary/15 text-primary font-mono text-[10.5px] font-bold">-</span>
+            </div>
+            <p id="selfEditEmailDisplay" class="text-xs font-mono text-foreground/85 truncate">-</p>
+            <p class="text-[11px] text-muted-foreground">แตะที่รูปโปรไฟล์เพื่อเปลี่ยนรูปภาพ</p>
+          </div>
         </div>
 
         <!-- Editable Form Fields -->
-        <form id="selfProfileEditorForm" onsubmit="saveSelfProfileEdit(event)" class="space-y-3">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div class="space-y-1">
+        <form id="selfProfileEditorForm" onsubmit="saveSelfProfileEdit(event)" class="space-y-3.5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div class="space-y-1 min-w-0">
               <label for="selfEditFirstName" class="block text-xs font-semibold text-muted-foreground pl-1">ชื่อจริง *</label>
               <input id="selfEditFirstName" type="text" required placeholder="ชื่อจริง"
                 class="w-full h-10 px-3.5 rounded-full border border-border bg-background text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/35" />
             </div>
-            <div class="space-y-1">
+            <div class="space-y-1 min-w-0">
               <label for="selfEditLastName" class="block text-xs font-semibold text-muted-foreground pl-1">นามสกุล</label>
               <input id="selfEditLastName" type="text" placeholder="นามสกุล"
                 class="w-full h-10 px-3.5 rounded-full border border-border bg-background text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/35" />
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div class="space-y-1">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div class="space-y-1 min-w-0">
               <label for="selfEditNickname" class="block text-xs font-semibold text-muted-foreground pl-1">ชื่อเล่น *</label>
               <input id="selfEditNickname" type="text" required placeholder="ชื่อเล่น"
                 class="w-full h-10 px-3.5 rounded-full border border-border bg-background text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/35" />
             </div>
-            <div class="space-y-1">
+            <div class="space-y-1 min-w-0">
               <label for="selfEditStudentId" class="block text-xs font-semibold text-muted-foreground pl-1">รหัสนักศึกษา</label>
               <input id="selfEditStudentId" type="text" placeholder="เช่น 683380137-8"
                 class="w-full h-10 px-3.5 rounded-full border border-border bg-background text-sm font-mono text-foreground focus:outline-none focus:ring-2 focus:ring-primary/35" />
             </div>
           </div>
 
-          <div class="grid grid-cols-3 gap-2.5">
-            <div class="col-span-1 space-y-1">
+          <div class="grid grid-cols-12 gap-3.5">
+            <div class="col-span-5 sm:col-span-4 space-y-1 min-w-0">
               <label for="selfEditYear" class="block text-xs font-semibold text-muted-foreground pl-1">ชั้นปี</label>
               <select id="selfEditYear"
-                class="w-full h-10 px-3 rounded-full border border-border bg-background text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/35 cursor-pointer">
+                class="w-full h-10 px-3.5 rounded-full border border-border bg-background text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/35 cursor-pointer">
                 <option value="1">ปี 1</option>
                 <option value="2">ปี 2</option>
                 <option value="3">ปี 3</option>
@@ -1279,7 +1285,7 @@
                 <option value="อื่นๆ">อื่นๆ</option>
               </select>
             </div>
-            <div class="col-span-2 space-y-1">
+            <div class="col-span-7 sm:col-span-8 space-y-1 min-w-0">
               <label for="selfEditMajor" class="block text-xs font-semibold text-muted-foreground pl-1">สาขาวิชา</label>
               <input id="selfEditMajor" type="text" placeholder="เช่น CS, IT, AI, GIS, CySec"
                 class="w-full h-10 px-3.5 rounded-full border border-border bg-background text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/35" />

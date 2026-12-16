@@ -1154,6 +1154,10 @@ label svg, label i {
 .custom-select-wrapper.w-full {
   display: block;
   width: 100%;
+  min-width: 0;
+}
+.custom-select-wrapper.w-full .custom-select-trigger {
+  min-width: 0 !important;
 }
 .custom-select-trigger {
   display: inline-flex;
