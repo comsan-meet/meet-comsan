@@ -155,25 +155,31 @@
       sidebarSub.textContent = 'By Computing Entertainer';
     }
 
-    // 2. Sidebar Organization Pill Switcher (Desktop single switcher)
+    // 2. Sidebar Organization Pill Switcher (Desktop single switcher — hidden when user only has 1 organization)
     const sidebarSlot = document.getElementById('sidebarOrgSwitcherSlot');
     if (sidebarSlot) {
-      sidebarSlot.innerHTML = `
-        <button type="button" ${canSwitch ? 'onclick="openOrgSwitcherModal()"' : ''}
-          class="w-full flex items-center gap-2 pl-2.5 pr-2 py-1.5 rounded-full border border-border/80 bg-background/85 ${canSwitch ? 'hover:bg-muted/70 hover:border-primary/40 cursor-pointer active:scale-[0.99]' : 'cursor-default'} transition text-left shadow-2xs">
-          ${renderOrgLogoMark(activeOrg, 'w-6 h-6', 'text-[9px]')}
-          <div class="min-w-0 flex-1">
-            <div class="text-xs font-bold text-foreground truncate leading-tight">${esc(activeOrg.name)}</div>
-          </div>
-          <div class="flex items-center gap-1 shrink-0">
-            <span class="px-2 py-0.5 rounded-full text-[9.5px] font-bold leading-none whitespace-nowrap"
-              style="background-color: ${esc(color)}18; color: ${esc(color)};">
-              ${esc(activeOrg.badge || 'องค์กร')}
-            </span>
-            ${canSwitch ? '<i data-lucide="chevrons-up-down" class="w-3 h-3 text-muted-foreground shrink-0"></i>' : ''}
-          </div>
-        </button>
-      `;
+      if (canSwitch) {
+        sidebarSlot.classList.remove('hidden');
+        sidebarSlot.innerHTML = `
+          <button type="button" onclick="openOrgSwitcherModal()"
+            class="w-full flex items-center gap-2 pl-2.5 pr-2 py-1.5 rounded-full border border-border/80 bg-background/85 hover:bg-muted/70 hover:border-primary/40 cursor-pointer active:scale-[0.99] transition text-left shadow-2xs">
+            ${renderOrgLogoMark(activeOrg, 'w-6 h-6', 'text-[9px]')}
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-bold text-foreground truncate leading-tight">${esc(activeOrg.name)}</div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <span class="px-2 py-0.5 rounded-full text-[9.5px] font-bold leading-none whitespace-nowrap"
+                style="background-color: ${esc(color)}18; color: ${esc(color)};">
+                ${esc(activeOrg.badge || 'องค์กร')}
+              </span>
+              <i data-lucide="chevrons-up-down" class="w-3 h-3 text-muted-foreground shrink-0"></i>
+            </div>
+          </button>
+        `;
+      } else {
+        sidebarSlot.classList.add('hidden');
+        sidebarSlot.innerHTML = '';
+      }
     }
 
     // 3. Keep mobile header Org Switcher pill permanently hidden (moved to Settings Modal on mobile)
