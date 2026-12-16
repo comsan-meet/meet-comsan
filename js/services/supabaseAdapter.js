@@ -8,6 +8,7 @@
     constructor() {
       this.listeners = new Map();
       this.connected = false;
+      this.realtimeSubscribed = false;
       this.supabase = null;
       this.channel = null;
       this.tableName = 'comsan_meeting_state';
@@ -23,10 +24,25 @@
       this.saveDebounceTimer = null;
       this.pendingStateToSave = null;
       this.attendanceTimer = null;
+      this.pollInterval = null;
       this.lastSyncTimestamp = 0;
+      this.lastSyncedUpdatedAt = null;
+      this.lastSyncedMs = 0;
+      this.lastLocalSaveAt = 0;
+      this.lastAccountsRegistryUpdatedAt = null;
+      this.lastAccountsRegistryMs = 0;
+      this.lastPollAt = 0;
       this.isSaving = false;
+      this.isPolling = false;
       this.lastKnownProjects = [];
       window.supabaseSocketAdapter = this;
+    }
+
+    parseTimestampMs(ts) {
+      if (!ts) return 0;
+      if (typeof ts === 'number') return ts;
+      const ms = Date.parse(String(ts));
+      return Number.isFinite(ms) ? ms : 0;
     }
 
     on(event, callback) {
@@ -208,7 +224,7 @@
       this.pendingStateToSave = state;
       if (this.saveDebounceTimer) clearTimeout(this.saveDebounceTimer);
 
-      const delay = immediate ? 0 : 350;
+      const delay = immediate ? 0 : 600;
       this.saveDebounceTimer = setTimeout(async () => {
         if (!this.pendingStateToSave || !this.supabase) return;
         const stateToSave = this.prepareStateForBroadcast(this.pendingStateToSave);
@@ -223,20 +239,26 @@
 
         try {
           this.isSaving = true;
+          this.lastLocalSaveAt = Date.now();
           const newUpdatedAt = new Date().toISOString();
-          const { error } = await this.supabase
+          const { data: savedRow, error } = await this.supabase
             .from(this.tableName)
             .upsert({
               id: this.stateRowId || 'current',
               state: stateToSave,
               updated_at: newUpdatedAt
-            });
+            })
+            .select('updated_at')
+            .maybeSingle();
 
           if (error) {
             console.error('Supabase state upsert error:', error);
           } else {
-            this.lastSyncedUpdatedAt = newUpdatedAt;
-            this.lastSyncTimestamp = Date.now();
+            const actualUpdatedAt = (savedRow && savedRow.updated_at) ? savedRow.updated_at : newUpdatedAt;
+            this.lastSyncedUpdatedAt = actualUpdatedAt;
+            this.lastSyncedMs = this.parseTimestampMs(actualUpdatedAt) || Date.now();
+            this.lastSyncTimestamp = this.lastSyncedMs;
+            this.lastLocalSaveAt = Date.now();
             this.updateCloudStatusBadge(true, 'ซิงค์ข้อมูลกับ Supabase แล้ว');
           }
         } catch (err) {
@@ -293,14 +315,14 @@
         // 3. Start client-side attendance timer
         this.startAttendanceTimer();
 
-        // 4. Start active background state sync polling (every 1.5s - guarantees auto-updates without refresh)
+        // 4. Start gentle adaptive background fallback sync (20s when Realtime is live, 6s if disconnected)
         this.startPolling();
 
-        // 5. Visibility listener: immediately refresh state when user switches back to this tab
+        // 5. Visibility listener: refresh state when user switches back to this tab (throttled)
         if (typeof document !== 'undefined' && !this._hasVisibilityListener) {
           this._hasVisibilityListener = true;
           document.addEventListener('visibilitychange', () => {
-            if (!document.hidden && this.supabase) {
+            if (!document.hidden && this.supabase && Date.now() - (this.lastPollAt || 0) > 4000) {
               this.pollRemoteState();
             }
           });
@@ -317,8 +339,14 @@
     }
 
     startPolling() {
-      if (this.pollInterval) return;
-      this.pollInterval = setInterval(() => this.pollRemoteState(), 1500);
+      if (this.pollInterval) clearInterval(this.pollInterval);
+      // Lightweight safety-net poll: checks every 6s, skips unless due (20s when Realtime is subscribed) & paused in background tabs
+      this.pollInterval = setInterval(() => {
+        if (typeof document !== 'undefined' && document.hidden) return;
+        const minGap = this.realtimeSubscribed ? 20000 : 6000;
+        if (Date.now() - (this.lastPollAt || 0) < minGap) return;
+        this.pollRemoteState();
+      }, 6000);
     }
 
     stopPolling() {
@@ -330,7 +358,10 @@
 
     async pollRemoteState() {
       if (this.isPolling || this.isSaving || !this.supabase) return;
+      if (typeof document !== 'undefined' && document.hidden) return;
+      if (Date.now() - (this.lastLocalSaveAt || 0) < 2000) return;
       this.isPolling = true;
+      this.lastPollAt = Date.now();
       try {
         await this.syncAccountsRegistry(false);
 
@@ -342,8 +373,9 @@
           .maybeSingle();
 
         if (!error && data && data.updated_at) {
-          // If updated_at is different from our last synced record
-          if (data.updated_at !== this.lastSyncedUpdatedAt) {
+          const remoteMs = this.parseTimestampMs(data.updated_at);
+          // Only download full state if remote timestamp is genuinely newer than our last synced timestamp
+          if (remoteMs > (this.lastSyncedMs || 0) + 50) {
             const { data: full, error: fullErr } = await this.supabase
               .from(this.tableName)
               .select('state, updated_at')
@@ -352,7 +384,8 @@
 
             if (!fullErr && full && full.state) {
               this.lastSyncedUpdatedAt = full.updated_at;
-              this.lastSyncTimestamp = new Date(full.updated_at).getTime();
+              this.lastSyncedMs = this.parseTimestampMs(full.updated_at) || Date.now();
+              this.lastSyncTimestamp = this.lastSyncedMs;
 
               // Preserve projects with safe merger
               const merger = typeof window.mergeProjectsSafely === 'function' ? window.mergeProjectsSafely : null;
@@ -416,7 +449,9 @@
         }
 
         if (data && data.state) {
-          this.lastSyncTimestamp = data.updated_at ? new Date(data.updated_at).getTime() : Date.now();
+          this.lastSyncedUpdatedAt = data.updated_at || null;
+          this.lastSyncedMs = this.parseTimestampMs(data.updated_at) || Date.now();
+          this.lastSyncTimestamp = this.lastSyncedMs;
 
           // Preserve projects with safe merger
           const merger = typeof window.mergeProjectsSafely === 'function' ? window.mergeProjectsSafely : null;
@@ -454,11 +489,14 @@
             stateToSeed = window.OrgManager.buildFreshOrgState(window.OrgManager.getActiveOrg(), []);
             window.appState = typeof window.normalizeState === 'function' ? window.normalizeState(stateToSeed) : stateToSeed;
           }
-          this.lastSyncTimestamp = Date.now();
+          const seedUpdatedAt = new Date().toISOString();
+          this.lastSyncedUpdatedAt = seedUpdatedAt;
+          this.lastSyncedMs = this.parseTimestampMs(seedUpdatedAt);
+          this.lastSyncTimestamp = this.lastSyncedMs;
           await this.supabase.from(this.tableName).upsert({
             id: targetRowId,
             state: window.appState || stateToSeed,
-            updated_at: new Date().toISOString()
+            updated_at: seedUpdatedAt
           });
           await this.syncAccountsRegistry(true);
           if (typeof window.saveLocalState === 'function') window.saveLocalState();
@@ -572,16 +610,30 @@
     async syncAccountsRegistry(force = false) {
       if (!this.supabase) return;
       try {
+        if (!force) {
+          // Lightweight timestamp-only probe (~30 bytes) — never download full JSON unless actually updated!
+          const { data: meta, error: metaErr } = await this.supabase
+            .from(this.tableName)
+            .select('updated_at')
+            .eq('id', 'accounts_registry')
+            .maybeSingle();
+          if (metaErr || !meta || !meta.updated_at) return;
+          const remoteMs = this.parseTimestampMs(meta.updated_at);
+          if (remoteMs <= (this.lastAccountsRegistryMs || 0) + 50) return;
+        }
+
         const { data, error } = await this.supabase
           .from(this.tableName)
           .select('state, updated_at')
           .eq('id', 'accounts_registry')
           .maybeSingle();
         if (!error && data && data.state) {
-          if (force || data.updated_at !== this.lastAccountsRegistryUpdatedAt) {
+          const remoteMs = this.parseTimestampMs(data.updated_at);
+          if (force || remoteMs > (this.lastAccountsRegistryMs || 0) + 50) {
             this.lastAccountsRegistryUpdatedAt = data.updated_at;
+            this.lastAccountsRegistryMs = remoteMs || Date.now();
             this.applyAccountsRegistryToState(data.state);
-            if (typeof window.renderAdminAccountsManager === 'function') window.renderAdminAccountsManager();
+            if (typeof window.renderAdminAccountsManager === 'function') window.renderAdminAccountsManager(true);
           }
         }
       } catch (e) {}
@@ -684,8 +736,9 @@
       broadcastEvents.forEach(evt => {
         this.channel.on('broadcast', { event: evt }, ({ payload }) => {
           if (evt === 'accounts:update' && payload) {
+            this.lastAccountsRegistryMs = Date.now();
             this.applyAccountsRegistryToState(payload);
-            if (typeof window.renderAdminAccountsManager === 'function') window.renderAdminAccountsManager();
+            if (typeof window.renderAdminAccountsManager === 'function') window.renderAdminAccountsManager(true);
             if (typeof window.renderAll === 'function') window.renderAll();
           } else if (evt === 'state:update' && payload) {
             // Merge files to preserve local full dataUrl if broadcast omitted it
@@ -853,14 +906,25 @@
         this.triggerLocal('clients:count', activeCount);
       });
 
-      // Postgres table changes as reliable fallback
+      // Postgres table changes as reliable fallback (scoped to active organization's row!)
+      const watchedRowId = this.stateRowId || 'current';
       this.channel.on('postgres_changes', {
         event: 'UPDATE',
         schema: 'public',
         table: this.tableName,
-        filter: 'id=eq.current'
+        filter: `id=eq.${watchedRowId}`
       }, (payload) => {
-        if (payload.new && payload.new.state && !this.isSaving) {
+        if (!payload.new || !payload.new.state || this.isSaving) return;
+        // Ignore echo from our own recent upsert so UI never flickers on self-saves
+        const incomingMs = this.parseTimestampMs(payload.new.updated_at);
+        if (Date.now() - (this.lastLocalSaveAt || 0) < 2500) return;
+        if (incomingMs && incomingMs <= (this.lastSyncedMs || 0) + 50) return;
+        if (incomingMs) {
+          this.lastSyncedUpdatedAt = payload.new.updated_at;
+          this.lastSyncedMs = incomingMs;
+          this.lastSyncTimestamp = incomingMs;
+        }
+        {
           const remoteState = payload.new.state;
           const merger = typeof window.mergeProjectsSafely === 'function' ? window.mergeProjectsSafely : null;
           const localProjects = (window.appState && Array.isArray(window.appState.projects)) ? window.appState.projects : (this.lastKnownProjects || []);
@@ -894,6 +958,7 @@
 
       // Subscribe to channel
       this.channel.subscribe(async (status) => {
+        this.realtimeSubscribed = (status === 'SUBSCRIBED');
         if (status === 'SUBSCRIBED') {
           await this.channel.track({
             userId: myId,
@@ -948,7 +1013,7 @@
           this.broadcastEvent('state:update', state);
           if (typeof window.renderAll === 'function') window.renderAll();
         }
-      }, 10000);
+      }, 30000);
     }
 
     updateCloudStatusBadge(isConnected, message) {

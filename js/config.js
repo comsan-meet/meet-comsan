@@ -157,8 +157,20 @@ class HttpSocketBridge {
 
   startPolling() {
     if (this.pollInterval) return;
-    this.pollInterval = setInterval(() => this.poll(), 1500);
+    // Skip dead PHP state.php polling when Supabase cloud sync is configured
+    if (window.COMSAN_SUPABASE_CONFIG && window.COMSAN_SUPABASE_CONFIG.url) return;
+    this.pollInterval = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      this.poll();
+    }, 5000);
     this.poll(); // immediate initial poll
+  }
+
+  stopPolling() {
+    if (this.pollInterval) {
+      clearInterval(this.pollInterval);
+      this.pollInterval = null;
+    }
   }
 
   async poll() {

@@ -191,21 +191,46 @@
   }
 
   let _lastDirectFetchAt = 0;
+  let _lastDirectRegistryMs = 0;
+  let _lastOrgFilterHtml = '';
+  let _lastPendingHtml = '';
+  let _lastRosterHtml = '';
+
   async function syncAccountsRegistryDirect(force = false) {
     const now = Date.now();
-    if (!force && now - _lastDirectFetchAt < 4000) return;
+    if (!force && now - _lastDirectFetchAt < 15000) return;
     _lastDirectFetchAt = now;
     const cfg = window.COMSAN_SUPABASE_CONFIG;
     if (!cfg || !cfg.url || !cfg.anonKey || !window.appState) return;
     try {
+      const table = cfg.tableName || 'comsan_meeting_state';
+      const headers = { apikey: cfg.anonKey, Authorization: `Bearer ${cfg.anonKey}` };
+
+      if (!force) {
+        const metaResp = await fetch(`${cfg.url}/rest/v1/${table}?id=eq.accounts_registry&select=updated_at`, { headers });
+        if (!metaResp.ok) return;
+        const metaRows = await metaResp.json();
+        const remoteMs = metaRows?.[0]?.updated_at ? Date.parse(metaRows[0].updated_at) : 0;
+        if (remoteMs && remoteMs <= (_lastDirectRegistryMs || 0) + 50) return;
+      }
+
       const resp = await fetch(
-        `${cfg.url}/rest/v1/${cfg.tableName || 'comsan_meeting_state'}?id=eq.accounts_registry&select=state,updated_at`,
-        { headers: { apikey: cfg.anonKey, Authorization: `Bearer ${cfg.anonKey}` } }
+        `${cfg.url}/rest/v1/${table}?id=eq.accounts_registry&select=state,updated_at`,
+        { headers }
       );
       if (!resp.ok) return;
       const rows = await resp.json();
       const reg = rows && rows[0] && rows[0].state;
       if (!reg || typeof reg !== 'object') return;
+      const fetchedMs = rows?.[0]?.updated_at ? Date.parse(rows[0].updated_at) : Date.now();
+      if (!force && fetchedMs && fetchedMs <= (_lastDirectRegistryMs || 0) + 50) return;
+      _lastDirectRegistryMs = fetchedMs || Date.now();
+      if (window.supabaseSocketAdapter) {
+        window.supabaseSocketAdapter.lastAccountsRegistryMs = Math.max(
+          window.supabaseSocketAdapter.lastAccountsRegistryMs || 0,
+          _lastDirectRegistryMs
+        );
+      }
       window._globalAccountsRegistry = reg;
 
       // If currently viewing a non-default org, also load org_comsan's legacy users once for Admin /members global access management
@@ -318,9 +343,7 @@
   function renderAdminAccountsManager(skipDirectSync = false) {
     const state = window.appState;
     if (!state) return;
-    if (!skipDirectSync) {
-      syncAccountsRegistryDirect(false);
-    }
+    const changedIconContainers = [];
 
     const users = getGlobalAccountUsersList();
     const allPending = Array.isArray(state.pendingAccounts) ? state.pendingAccounts : [];
@@ -346,23 +369,24 @@
       pendingPillBadge.classList.toggle('hidden', pendingWaiting.length === 0);
     }
 
-    // 2. Update Filter Tab Button Styling
+    // 2. Update Filter Tab Button Styling (only mutate className if actually changed)
     const mode = window.adminAccountFilterMode || 'ALL';
     ['ALL', 'PENDING', 'APPROVED', 'KKU', 'ADMIN', 'SUSPENDED'].forEach(m => {
       const btn = document.getElementById(`accFilterBtn_${m}`);
       if (!btn) return;
       const isActive = m === mode;
-      btn.className = isActive
+      const nextCls = isActive
         ? 'px-3 py-1.5 rounded-xl text-xs font-bold bg-primary text-primary-foreground shadow-xs transition cursor-pointer flex items-center gap-1.5'
         : 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-muted/60 hover:bg-muted text-muted-foreground hover:text-foreground transition cursor-pointer flex items-center gap-1.5';
+      if (btn.className !== nextCls) btn.className = nextCls;
     });
 
-    // 2b. Render Organization Filter Bar inside /members
+    // 2b. Render Organization Filter Bar inside /members (HTML-diffed so buttons never flicker!)
     const orgFilterBar = document.getElementById('adminAccountsOrgFilterBar');
     const orgFilter = window.adminAccountOrgFilter || 'ALL';
     if (orgFilterBar && window.OrgManager) {
       const orgs = window.OrgManager.getOrganizations();
-      orgFilterBar.innerHTML = [
+      const nextOrgFilterHtml = [
         `<button type="button" onclick="setAdminAccountOrgFilter('ALL')" class="px-3 py-1 rounded-full text-[11px] font-bold transition cursor-pointer ${orgFilter === 'ALL' ? 'bg-foreground text-background shadow-xs' : 'bg-muted/60 hover:bg-muted text-muted-foreground hover:text-foreground'}">ทุกองค์กร</button>`,
         ...orgs.map(org => {
           const active = orgFilter === org.id;
@@ -370,6 +394,10 @@
           return `<button type="button" onclick="setAdminAccountOrgFilter('${esc(org.id)}')" class="px-3 py-1 rounded-full text-[11px] font-bold transition cursor-pointer inline-flex items-center gap-1.5 border ${active ? 'text-white shadow-xs border-transparent' : 'bg-card hover:bg-muted text-foreground border-border'}" style="${active ? `background-color:${esc(color)};` : ''}"><span class="w-2 h-2 rounded-full ${active ? 'bg-white' : ''}" style="${active ? '' : `background-color:${esc(color)};`}"></span><span>${esc(org.name)}</span></button>`;
         })
       ].join('');
+      if (nextOrgFilterHtml !== _lastOrgFilterHtml || !orgFilterBar.innerHTML) {
+        _lastOrgFilterHtml = nextOrgFilterHtml;
+        orgFilterBar.innerHTML = nextOrgFilterHtml;
+      }
     }
 
     const q = (window.adminAccountSearchQuery || '').trim().toLowerCase();
@@ -385,8 +413,9 @@
       pendingWrap.classList.toggle('hidden', !showPendingBlock);
 
       if (showPendingBlock) {
+        let nextPendingHtml = '';
         if (filteredPending.length === 0 && (mode !== 'PENDING' || filteredRejected.length === 0)) {
-          pendingListEl.innerHTML = `
+          nextPendingHtml = `
             <div class="text-center py-8 px-4 rounded-2xl bg-muted/20 border border-dashed border-border">
               <p class="text-xs font-semibold text-muted-foreground">ไม่มีคำขอสร้างบัญชีที่รออนุมัติในขณะนี้</p>
             </div>`;
@@ -441,7 +470,12 @@
             </div>
           ` : '';
 
-          pendingListEl.innerHTML = pendingHtml + rejectedHtml;
+          nextPendingHtml = pendingHtml + rejectedHtml;
+        }
+        if (nextPendingHtml !== _lastPendingHtml || !pendingListEl.innerHTML) {
+          _lastPendingHtml = nextPendingHtml;
+          pendingListEl.innerHTML = nextPendingHtml;
+          changedIconContainers.push(pendingListEl);
         }
       }
     }
@@ -467,13 +501,14 @@
       const countEl = document.getElementById('adminAccountsFilteredCount');
       if (countEl) countEl.textContent = `${filteredUsers.length} บัญชี`;
 
+      let nextRosterHtml = '';
       if (filteredUsers.length === 0) {
-        rosterEl.innerHTML = `
+        nextRosterHtml = `
           <div class="text-center py-10 px-4 rounded-2xl bg-muted/20 border border-dashed border-border">
             <p class="text-xs font-semibold text-muted-foreground">ไม่พบบัญชีผู้ใช้ที่ตรงกับเงื่อนไข</p>
           </div>`;
       } else {
-        rosterEl.innerHTML = filteredUsers.map(u => {
+        nextRosterHtml = filteredUsers.map(u => {
           const isSuspended = u.accountStatus === 'SUSPENDED';
           return `
             <div class="p-3 sm:p-3.5 rounded-2xl ${isSuspended ? 'bg-rose-500/[0.04] border-rose-500/25 opacity-85' : 'bg-muted/25 border-border hover:border-primary/30'} border flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition">
@@ -517,10 +552,19 @@
           `;
         }).join('');
       }
+      if (nextRosterHtml !== _lastRosterHtml || !rosterEl.innerHTML) {
+        _lastRosterHtml = nextRosterHtml;
+        rosterEl.innerHTML = nextRosterHtml;
+        changedIconContainers.push(rosterEl);
+      }
     }
 
-    if (window.lucide && typeof window.lucide.createIcons === 'function') {
-      window.lucide.createIcons();
+    if (changedIconContainers.length > 0 && window.lucide && typeof window.lucide.createIcons === 'function') {
+      try {
+        window.lucide.createIcons({ nodes: changedIconContainers });
+      } catch (e) {
+        window.lucide.createIcons();
+      }
     }
   }
 

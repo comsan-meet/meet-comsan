@@ -46,8 +46,18 @@ function isMeetingBeforeScheduledTime(m) {
 }
 
 function updateMeetingTimersAndBanners() {
+  if (typeof document !== 'undefined' && document.hidden) return;
   const state = window.appState;
   if (!state || !state.meeting) return;
+  const setHtmlIfChanged = (el, nextHtml, renderIcons = false) => {
+    if (!el || el.dataset.lastHtml === nextHtml) return false;
+    el.dataset.lastHtml = nextHtml;
+    el.innerHTML = nextHtml;
+    if (renderIcons && window.lucide && typeof window.lucide.createIcons === 'function') {
+      try { window.lucide.createIcons({ nodes: [el] }); } catch (e) { window.lucide.createIcons(); }
+    }
+    return true;
+  };
   const m = state.meeting;
   const nowMs = Date.now();
   const todayISO = (typeof window.getLocalDateString === 'function')
@@ -166,8 +176,9 @@ function updateMeetingTimersAndBanners() {
       if (userBannerStatusPill) userBannerStatusPill.textContent = isActivity ? `ยังไม่ถึงเวลากิจกรรม (เริ่ม ${startDisplayTime} น.)` : `ยังไม่ถึงเวลาประชุม (เริ่ม ${startDisplayTime} น.)`;
       if (heroDot) heroDot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-ping';
       if (heroStatusWrapper) {
-        heroStatusWrapper.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-400/30';
-        heroStatusWrapper.innerHTML = `<span id="heroStatusDot" class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span> <span>${isActivity ? 'เปิดเช็คชื่อล่วงหน้า' : 'เปิดห้องล่วงหน้า'} (เริ่ม ${startDisplayTime} น.)</span>`;
+        const nextCls = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-400/30';
+        if (heroStatusWrapper.className !== nextCls) heroStatusWrapper.className = nextCls;
+        setHtmlIfChanged(heroStatusWrapper, `<span id="heroStatusDot" class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span> <span>${isActivity ? 'เปิดเช็คชื่อล่วงหน้า' : 'เปิดห้องล่วงหน้า'} (เริ่ม ${startDisplayTime} น.)</span>`);
       }
     } else {
       if (stateBadge) stateBadge.textContent = isActivity ? 'กำลังดำเนินกิจกรรม' : 'กำลังดำเนินการประชุม';
@@ -179,12 +190,13 @@ function updateMeetingTimersAndBanners() {
       if (userBannerStatusPill) userBannerStatusPill.textContent = isActivity ? 'กำลังจัดกิจกรรม' : 'กำลังประชุม';
       if (heroDot) heroDot.className = isActivity ? 'w-2 h-2 rounded-full bg-amber-400 animate-ping' : 'w-2 h-2 rounded-full bg-emerald-400 animate-ping';
       if (heroStatusWrapper) {
-        heroStatusWrapper.className = isActivity
+        const nextCls = isActivity
           ? 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-400/30'
           : 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30';
-        heroStatusWrapper.innerHTML = isActivity
+        if (heroStatusWrapper.className !== nextCls) heroStatusWrapper.className = nextCls;
+        setHtmlIfChanged(heroStatusWrapper, isActivity
           ? '<span id="heroStatusDot" class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span> <span>กำลังจัดกิจกรรม</span>'
-          : '<span id="heroStatusDot" class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span> <span>กำลังประชุม</span>';
+          : '<span id="heroStatusDot" class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span> <span>กำลังประชุม</span>');
       }
     }
 
@@ -332,7 +344,7 @@ function updateMeetingTimersAndBanners() {
         onlineBtn.classList.remove('hidden');
         onlineBtn.classList.add('inline-flex');
         const pInfo = getOnlinePlatformInfo(m.onlinePlatform);
-        if (onlineIcon) onlineIcon.innerHTML = pInfo.icon;
+        if (onlineIcon) setHtmlIfChanged(onlineIcon, pInfo.icon, true);
         if (onlineLabel) onlineLabel.textContent = `เข้าสู่การประชุม (${pInfo.name})`;
         onlineBtn.href = m.onlineUrl || '#';
         onlineBtn.setAttribute('title', `เปิดลิงก์การประชุม: ${m.onlineUrl}`);
@@ -407,22 +419,21 @@ function updateMeetingTimersAndBanners() {
         heroOnlineCheckedInBox.classList.remove('hidden');
         heroOnlineCheckedInBox.classList.add('inline-flex');
         if (meUser.isLate) {
-          heroOnlineCheckedInBox.className = 'w-full sm:w-auto inline-flex items-center justify-center gap-2 px-3.5 py-1.5 rounded-xl bg-amber-500/25 border border-amber-400/50 text-amber-200 text-xs font-semibold backdrop-blur-xs';
-          heroOnlineCheckedInBox.innerHTML = `
+          const nextCls = 'w-full sm:w-auto inline-flex items-center justify-center gap-2 px-3.5 py-1.5 rounded-xl bg-amber-500/25 border border-amber-400/50 text-amber-200 text-xs font-semibold backdrop-blur-xs';
+          if (heroOnlineCheckedInBox.className !== nextCls) heroOnlineCheckedInBox.className = nextCls;
+          setHtmlIfChanged(heroOnlineCheckedInBox, `
             <i data-lucide="clock" class="h-4 w-4 text-amber-300"></i>
             <span>เช็คชื่อแล้ว (มาสาย)</span>
             <span id="heroOnlineCheckinTime" class="font-mono text-[11px] opacity-90">${meUser.checkInTimeStr ? `(${meUser.checkInTimeStr} น.)` : ''}</span>
-          `;
+          `, true);
         } else {
-          heroOnlineCheckedInBox.className = 'w-full sm:w-auto inline-flex items-center justify-center gap-2 px-3.5 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-xs font-semibold backdrop-blur-xs';
-          heroOnlineCheckedInBox.innerHTML = `
+          const nextCls = 'w-full sm:w-auto inline-flex items-center justify-center gap-2 px-3.5 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-xs font-semibold backdrop-blur-xs';
+          if (heroOnlineCheckedInBox.className !== nextCls) heroOnlineCheckedInBox.className = nextCls;
+          setHtmlIfChanged(heroOnlineCheckedInBox, `
             <i data-lucide="check-circle-2" class="h-4 w-4 text-emerald-400"></i>
             <span>เช็คชื่อเรียบร้อย</span>
             <span id="heroOnlineCheckinTime" class="font-mono text-[11px] opacity-80">${meUser.checkInTimeStr ? `(${meUser.checkInTimeStr} น.)` : ''}</span>
-          `;
-        }
-        if (window.lucide && typeof window.lucide.createIcons === 'function') {
-          window.lucide.createIcons();
+          `, true);
         }
       }
       if (heroUserCheckinPill) {
