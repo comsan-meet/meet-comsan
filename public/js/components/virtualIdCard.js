@@ -356,36 +356,36 @@
         transform: rotateY(180deg) translateZ(0);
       }
 
-      /* Clean GPU Fade-In & Fade-Out Modal Transitions */
+      /* Apple Pay-style Card Reveal: spring slide-up -> hold -> slide back down */
       #virtualIdCardModal {
         opacity: 0;
-        transition: opacity 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+        transition: opacity 0.34s cubic-bezier(0.55, 0, 0.85, 0.35);
         will-change: opacity;
       }
       #virtualIdCardModal.vid-modal-visible {
         opacity: 1;
+        transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1);
       }
+      /* Exit timing (applies when sliding back down) */
       #vidModalPanel {
-        opacity: 0;
-        transform: scale(0.96) translate3d(0, 6px, 0);
-        transition:
-          opacity 0.26s cubic-bezier(0.22, 1, 0.36, 1),
-          transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
-        will-change: transform, opacity;
+        transform: translate3d(0, 72vh, 0) scale(0.94);
+        transition: transform 0.38s cubic-bezier(0.55, 0, 0.85, 0.35);
+        will-change: transform;
       }
+      /* Enter timing (springy overshoot like Apple Pay) */
       #virtualIdCardModal.vid-modal-visible #vidModalPanel {
-        opacity: 1;
-        transform: scale(1) translate3d(0, 0, 0);
+        transform: translate3d(0, 0, 0) scale(1);
+        transition: transform 0.62s cubic-bezier(0.32, 1.42, 0.52, 1);
       }
 
-      /* Clean Subtle Fade-In for Card Stage (used on re-tap card swap) */
+      /* Apple Wallet-style quick card swap when another NFC card is tapped while already open */
       @keyframes vidSoftPopIn {
-        0% { opacity: 0; transform: scale(0.96); }
-        100% { opacity: 1; transform: scale(1); }
+        0% { opacity: 0; transform: translate3d(0, 36px, 0) scale(0.94); }
+        100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
       }
       .vid-spin-pop-animate,
       .vid-soft-pop-animate {
-        animation: vidSoftPopIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+        animation: vidSoftPopIn 0.36s cubic-bezier(0.32, 1.32, 0.52, 1) both;
       }
 
       /* Upper Half: Dynamic Organization Color + Animated Floating Bubbles */
@@ -1481,7 +1481,7 @@
     _vidCloseTimer = setTimeout(() => {
       _vidCloseTimer = null;
       finishHide();
-    }, 270);
+    }, 400);
   }
 
   function flipVirtualIdCard() {
@@ -2356,7 +2356,7 @@
             spinReveal: true,
             isScanned: true,
             pureCardOnly: true,
-            continuousReturnMs: 2200
+            continuousReturnMs: 2400
           });
         } else {
           setTimeout(async () => {
