@@ -643,10 +643,10 @@
         const checked = userOrgIds.has(org.id) ? 'checked' : '';
         const color = org.color || '#4f46e5';
         return `
-          <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-border bg-background hover:border-primary/50 text-xs font-semibold text-foreground cursor-pointer select-none transition">
-            <input type="checkbox" name="editAccOrgAccessItem" value="${esc(org.id)}" ${checked} class="w-3.5 h-3.5 rounded accent-indigo-600 cursor-pointer" />
+          <label class="w-full h-10 px-3.5 rounded-full border border-border bg-background hover:border-primary/50 text-xs font-semibold text-foreground cursor-pointer select-none transition flex items-center gap-2 min-w-0 overflow-hidden">
+            <input type="checkbox" name="editAccOrgAccessItem" value="${esc(org.id)}" ${checked} class="w-3.5 h-3.5 rounded accent-indigo-600 cursor-pointer shrink-0" />
             <span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${esc(color)}"></span>
-            <span>${esc(org.name)}</span>
+            <span class="truncate">${esc(org.name)}</span>
           </label>
         `;
       }).join('');

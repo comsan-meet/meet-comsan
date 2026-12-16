@@ -207,11 +207,40 @@
 
   function emitSocketAction(eventName, payload) {
     return new Promise((resolve) => {
-      if (!window.socket || typeof window.socket.emit !== 'function') {
-        resolve({ ok: false, message: 'ยังไม่ได้เชื่อมต่อระบบฐานข้อมูล' });
-        return;
+      let settled = false;
+      const done = (res) => {
+        if (settled) return;
+        settled = true;
+        resolve(res || { ok: false });
+      };
+      if (window.socket && typeof window.socket.emit === 'function') {
+        const timer = setTimeout(() => {
+          // Failsafe fallback if socket callback never arrives
+          if (window.ActionReducer && typeof window.ActionReducer.applyAction === 'function') {
+            const { state: nextState, result } = window.ActionReducer.applyAction(window.appState || {}, eventName, payload);
+            if (nextState) {
+              window.appState = nextState;
+              if (typeof window.saveLocalState === 'function') window.saveLocalState();
+            }
+            done(result || { ok: true });
+          } else {
+            done({ ok: false, message: 'หมดเวลาเชื่อมต่อ กรุณาลองใหม่อีกครั้ง' });
+          }
+        }, 4000);
+        window.socket.emit(eventName, payload, (res) => {
+          clearTimeout(timer);
+          done(res || { ok: false });
+        });
+      } else if (window.ActionReducer && typeof window.ActionReducer.applyAction === 'function') {
+        const { state: nextState, result } = window.ActionReducer.applyAction(window.appState || {}, eventName, payload);
+        if (nextState) {
+          window.appState = nextState;
+          if (typeof window.saveLocalState === 'function') window.saveLocalState();
+        }
+        done(result || { ok: true });
+      } else {
+        done({ ok: false, message: 'ยังไม่ได้เชื่อมต่อระบบฐานข้อมูล' });
       }
-      window.socket.emit(eventName, payload, (res) => resolve(res || { ok: false }));
     });
   }
 
@@ -1331,6 +1360,15 @@
             </p>
           </div>
 
+          <!-- Instant Live Read Banner (Flashes immediately on tap, before network save finishes!) -->
+          <div id="nfcLinkDetectedBanner" class="hidden w-full rounded-2xl border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-2.5 text-center space-y-0.5">
+            <div class="inline-flex items-center justify-center gap-1.5 text-xs font-extrabold text-emerald-700 dark:text-emerald-300">
+              <svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+              <span id="nfcLinkDetectedTitle">อ่านบัตร NFC ได้แล้ว!</span>
+            </div>
+            <div id="nfcLinkDetectedUid" class="font-mono text-xs font-bold text-foreground tracking-wider">-</div>
+          </div>
+
           <button type="button" id="btnStartWebNfcLink" onclick="startWebNfcLinkScan()"
             class="w-full h-10 px-4 rounded-full gradient-primary text-white text-xs font-bold shadow-sm hover:opacity-95 transition active:scale-[0.98] inline-flex items-center justify-center gap-2 cursor-pointer">
             <i data-lucide="radio" class="w-4 h-4"></i>
@@ -1359,6 +1397,40 @@
     return modal;
   }
 
+  const NFC_WAVE_SVG = `<svg viewBox="0 0 24 24" class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8.5 9.2a4.2 4.2 0 0 1 0 5.6" /><path d="M11.6 6.8a7.4 7.4 0 0 1 0 10.4" /><path d="M14.7 4.4a10.6 10.6 0 0 1 0 15.2" /></svg>`;
+  const NFC_CHECK_SVG = `<svg viewBox="0 0 24 24" class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>`;
+
+  function showNfcRadarSuccess(coreId, bannerId, bannerTitleId, bannerUidId, titleId, descId, cardUid, statusText, subText) {
+    const core = document.getElementById(coreId);
+    const banner = document.getElementById(bannerId);
+    const bTitle = document.getElementById(bannerTitleId);
+    const bUid = document.getElementById(bannerUidId);
+    const titleEl = document.getElementById(titleId);
+    const descEl = document.getElementById(descId);
+
+    if (core) {
+      core.classList.remove('bg-primary/12', 'border-primary/30', 'text-primary', 'bg-emerald-500/20');
+      core.classList.add('bg-emerald-500', 'border-emerald-400', 'text-white', 'shadow-lg', 'scale-105');
+      core.innerHTML = NFC_CHECK_SVG;
+    }
+    if (banner) banner.classList.remove('hidden');
+    if (bTitle) bTitle.textContent = statusText || 'อ่านบัตร NFC ได้แล้ว!';
+    if (bUid) bUid.textContent = `UID: ${cardUid}`;
+    if (titleEl) titleEl.textContent = statusText || 'อ่านบัตร NFC ได้แล้ว!';
+    if (descEl && subText) descEl.textContent = subText;
+  }
+
+  function resetNfcRadarVisual(coreId, bannerId) {
+    const core = document.getElementById(coreId);
+    const banner = document.getElementById(bannerId);
+    if (core) {
+      core.classList.remove('bg-emerald-500', 'border-emerald-400', 'text-white', 'shadow-lg', 'scale-105', 'bg-emerald-500/20', 'border-emerald-500/50', 'text-emerald-500');
+      core.classList.add('bg-primary/12', 'border-primary/30', 'text-primary');
+      core.innerHTML = NFC_WAVE_SVG;
+    }
+    if (banner) banner.classList.add('hidden');
+  }
+
   function stopWebNfcLinkScan() {
     if (_nfcLinkAbort) {
       try { _nfcLinkAbort.abort(); } catch (e) {}
@@ -1367,11 +1439,9 @@
     _nfcLinkScanning = false;
     const p1 = document.getElementById('nfcLinkPulse1');
     const p2 = document.getElementById('nfcLinkPulse2');
-    const core = document.getElementById('nfcLinkRadarCore');
     const btnLbl = document.getElementById('btnStartWebNfcLinkLabel');
     if (p1) p1.classList.add('hidden');
     if (p2) p2.classList.add('hidden');
-    if (core) core.classList.remove('bg-emerald-500/20', 'border-emerald-500/50', 'text-emerald-500');
     if (btnLbl) btnLbl.textContent = 'แตะบัตรนักศึกษาด้วย NFC มือถือ';
   }
 
@@ -1405,6 +1475,7 @@
     stopWebNfcScanReader();
     const modal = ensureNfcLinkModalDom();
     stopWebNfcLinkScan();
+    resetNfcRadarVisual('nfcLinkRadarCore', 'nfcLinkDetectedBanner');
     refreshNfcLinkModalState();
 
     const usbInput = document.getElementById('nfcUsbLinkInput');
@@ -1436,28 +1507,58 @@
       return false;
     }
 
+    // Immediate 0ms visual feedback BEFORE awaiting network save (never requires pressing Stop!)
+    stopWebNfcLinkScan();
+    if (navigator.vibrate) {
+      try { navigator.vibrate([50, 35, 80]); } catch (e) {}
+    }
+    if (typeof playNotificationSound === 'function') playNotificationSound('success');
+    showNfcRadarSuccess(
+      'nfcLinkRadarCore',
+      'nfcLinkDetectedBanner',
+      'nfcLinkDetectedTitle',
+      'nfcLinkDetectedUid',
+      'nfcLinkStatusTitle',
+      'nfcLinkStatusDesc',
+      cleanUid,
+      'อ่านบัตร NFC ได้แล้ว!',
+      'กำลังบันทึกและเชื่อมต่อเข้ากับ Virtual ID Card ของคุณ...'
+    );
+
     const res = await emitSocketAction('user:linkNfcCard', { userId: uid, nfcUid: cleanUid });
     if (res && res.ok) {
       if (typeof window.saveAccountsRegistryDirect === 'function') {
-        await window.saveAccountsRegistryDirect(res.user);
+        try { await window.saveAccountsRegistryDirect(res.user); } catch (e) {}
       }
-      if (navigator.vibrate) {
-        try { navigator.vibrate([45, 35, 80]); } catch (e) {}
-      }
-      if (typeof playNotificationSound === 'function') playNotificationSound('success');
+      showNfcRadarSuccess(
+        'nfcLinkRadarCore',
+        'nfcLinkDetectedBanner',
+        'nfcLinkDetectedTitle',
+        'nfcLinkDetectedUid',
+        'nfcLinkStatusTitle',
+        'nfcLinkStatusDesc',
+        cleanUid,
+        'เชื่อมบัตรนักศึกษาสำเร็จแล้ว!',
+        'สัญลักษณ์ NFC แสดงบน Virtual ID Card ของคุณเรียบร้อยแล้ว'
+      );
       if (typeof showToast === 'function') showToast(`เชื่อมบัตรนักศึกษา NFC (${cleanUid}) สำเร็จ!`, 'success');
 
-      stopWebNfcLinkScan();
-      refreshNfcLinkModalState();
+      // Update current linked box & Virtual ID Card immediately
+      const curBox = document.getElementById('nfcLinkCurrentCardBox');
+      const curUid = document.getElementById('nfcLinkCurrentUidText');
+      if (curBox) curBox.classList.remove('hidden');
+      if (curUid) curUid.textContent = cleanUid;
       if (_isOpen) {
         populateVirtualIdCard(res.user, _viewingOrg, false);
       }
       if (typeof window.renderAll === 'function') window.renderAll();
-      setTimeout(() => closeNfcLinkModal(), 650);
+      setTimeout(() => closeNfcLinkModal(), 1200);
       return true;
     } else {
+      resetNfcRadarVisual('nfcLinkRadarCore', 'nfcLinkDetectedBanner');
       if (typeof playNotificationSound === 'function') playNotificationSound('alert');
       if (typeof showToast === 'function') showToast(res?.message || 'ไม่สามารถเชื่อมบัตร NFC ได้', 'error');
+      refreshNfcLinkModalState();
       return false;
     }
   }
@@ -1474,11 +1575,13 @@
 
     if (_nfcLinkScanning) {
       stopWebNfcLinkScan();
+      resetNfcRadarVisual('nfcLinkRadarCore', 'nfcLinkDetectedBanner');
       refreshNfcLinkModalState();
       return;
     }
 
     stopWebNfcScanReader();
+    resetNfcRadarVisual('nfcLinkRadarCore', 'nfcLinkDetectedBanner');
     const p1 = document.getElementById('nfcLinkPulse1');
     const p2 = document.getElementById('nfcLinkPulse2');
     const core = document.getElementById('nfcLinkRadarCore');
@@ -1486,9 +1589,31 @@
     const descEl = document.getElementById('nfcLinkStatusDesc');
     const btnLbl = document.getElementById('btnStartWebNfcLinkLabel');
 
+    let handled = false;
+    const onCardDetected = async (event) => {
+      if (handled) return;
+      const cardUid = extractNfcUidFromEvent(event);
+      if (!cardUid) {
+        if (typeof showToast === 'function') showToast('อ่านบัตรแล้วแต่ไม่พบค่า UID กรุณาลองขยับบัตรแตะใหม่', 'warning');
+        return;
+      }
+      handled = true;
+      await saveLinkedNfcUidForCurrentUser(cardUid);
+    };
+
     try {
       _nfcLinkAbort = new AbortController();
       const reader = new window.NDEFReader();
+      // Attach listeners BEFORE scan() so an instant tap is never missed!
+      reader.addEventListener('reading', onCardDetected);
+      reader.addEventListener('readingerror', (ev) => {
+        if (ev && ev.serialNumber) {
+          onCardDetected(ev);
+          return;
+        }
+        if (typeof showToast === 'function') showToast('อ่านบัตรไม่สำเร็จ กรุณาลองขยับบัตรแตะด้านหลังเครื่องใหม่', 'warning');
+      });
+
       await reader.scan({ signal: _nfcLinkAbort.signal });
       _nfcLinkScanning = true;
 
@@ -1498,21 +1623,9 @@
       if (titleEl) titleEl.textContent = 'กำลังรอแตะบัตรนักศึกษา...';
       if (descEl) descEl.textContent = 'นำบัตรนักศึกษาแตะค้างไว้ที่ด้านหลังโทรศัพท์ประมาณ 1 วินาที';
       if (btnLbl) btnLbl.textContent = 'หยุดการรอแตะบัตร';
-
-      reader.onreadingerror = () => {
-        if (typeof showToast === 'function') showToast('อ่านบัตรไม่สำเร็จ กรุณาลองขยับบัตรแตะด้านหลังเครื่องใหม่', 'warning');
-      };
-
-      reader.onreading = async (event) => {
-        const cardUid = extractNfcUidFromEvent(event);
-        if (!cardUid) {
-          if (typeof showToast === 'function') showToast('ไม่สามารถอ่านค่า UID จากบัตรใบนี้ได้', 'error');
-          return;
-        }
-        await saveLinkedNfcUidForCurrentUser(cardUid);
-      };
     } catch (err) {
       stopWebNfcLinkScan();
+      resetNfcRadarVisual('nfcLinkRadarCore', 'nfcLinkDetectedBanner');
       if (err && err.name === 'AbortError') return;
       const msg = err && err.name === 'NotAllowedError'
         ? 'กรุณาอนุญาตสิทธิ์ NFC และเปิดฟังก์ชัน NFC ในการตั้งค่ามือถือ'
@@ -1679,6 +1792,15 @@
               </p>
             </div>
 
+            <!-- Instant Live NFC Read Banner inside Scanner -->
+            <div id="smartNfcDetectedBanner" class="hidden w-full rounded-2xl border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-2.5 text-center space-y-0.5">
+              <div class="inline-flex items-center justify-center gap-1.5 text-xs font-extrabold text-emerald-700 dark:text-emerald-300">
+                <svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                <span id="smartNfcDetectedTitle">อ่านบัตร NFC ได้แล้ว!</span>
+              </div>
+              <div id="smartNfcDetectedUid" class="font-mono text-xs font-bold text-foreground tracking-wider">-</div>
+            </div>
+
             <button type="button" id="btnStartSmartNfcReader" onclick="startWebNfcScanReader()"
               class="w-full h-10 px-4 rounded-full gradient-primary text-white text-xs font-bold shadow-sm hover:opacity-95 transition active:scale-[0.98] inline-flex items-center justify-center gap-2 cursor-pointer">
               <i data-lucide="radio" class="w-4 h-4"></i>
@@ -1724,11 +1846,9 @@
     _nfcScanListening = false;
     const p1 = document.getElementById('smartNfcPulse1');
     const p2 = document.getElementById('smartNfcPulse2');
-    const core = document.getElementById('smartNfcRadarCore');
     const lbl = document.getElementById('btnStartSmartNfcReaderLabel');
     if (p1) p1.classList.add('hidden');
     if (p2) p2.classList.add('hidden');
-    if (core) core.classList.remove('bg-emerald-500/20', 'border-emerald-500/50', 'text-emerald-500');
     if (lbl) lbl.textContent = 'เปิดโหมดรอแตะบัตร NFC (มือถือ)';
   }
 
@@ -1748,12 +1868,16 @@
 
     if (_nfcScanListening) {
       stopWebNfcScanReader();
+      resetNfcRadarVisual('smartNfcRadarCore', 'smartNfcDetectedBanner');
       const t = document.getElementById('smartNfcStatusTitle');
       if (t) t.textContent = 'หยุดรอแตะบัตรแล้ว';
       return;
     }
 
     stopWebNfcLinkScan();
+    resetNfcRadarVisual('smartNfcRadarCore', 'smartNfcDetectedBanner');
+    const resBox = document.getElementById('smartQrGenericResult');
+    if (resBox) { resBox.classList.add('hidden'); resBox.innerHTML = ''; }
     const p1 = document.getElementById('smartNfcPulse1');
     const p2 = document.getElementById('smartNfcPulse2');
     const core = document.getElementById('smartNfcRadarCore');
@@ -1761,9 +1885,28 @@
     const descEl = document.getElementById('smartNfcStatusDesc');
     const lbl = document.getElementById('btnStartSmartNfcReaderLabel');
 
+    let handled = false;
+    const onCardRead = async (event) => {
+      if (handled) return;
+      const cardUid = extractNfcUidFromEvent(event);
+      if (!cardUid) return;
+      handled = true;
+      await handleNfcCardTapped(cardUid);
+    };
+
     try {
       _nfcScanAbort = new AbortController();
       const reader = new window.NDEFReader();
+      // Attach listeners BEFORE scan() so immediate tap fires instantaneously!
+      reader.addEventListener('reading', onCardRead);
+      reader.addEventListener('readingerror', (ev) => {
+        if (ev && ev.serialNumber) {
+          onCardRead(ev);
+          return;
+        }
+        if (typeof showToast === 'function') showToast('อ่านบัตรไม่สำเร็จ กรุณาลองแตะบัตรใหม่อีกครั้ง', 'warning');
+      });
+
       await reader.scan({ signal: _nfcScanAbort.signal });
       _nfcScanListening = true;
 
@@ -1775,18 +1918,9 @@
         ? 'แตะบัตรนักศึกษาที่ด้านหลังเครื่องเพื่อเช็คชื่อเข้าประชุมทันที'
         : 'แตะบัตรนักศึกษาที่ด้านหลังเครื่องเพื่อเปิด Virtual ID Card ของสมาชิก';
       if (lbl) lbl.textContent = 'หยุดรอแตะบัตร NFC';
-
-      reader.onreadingerror = () => {
-        if (typeof showToast === 'function') showToast('อ่านบัตรไม่สำเร็จ กรุณาลองแตะบัตรใหม่อีกครั้ง', 'warning');
-      };
-
-      reader.onreading = async (event) => {
-        const cardUid = extractNfcUidFromEvent(event);
-        if (!cardUid) return;
-        await handleNfcCardTapped(cardUid);
-      };
     } catch (err) {
       stopWebNfcScanReader();
+      resetNfcRadarVisual('smartNfcRadarCore', 'smartNfcDetectedBanner');
       if (err && err.name === 'AbortError') return;
       if (typeof showToast === 'function') {
         showToast('ไม่สามารถเปิด NFC ได้ กรุณาเปิด NFC ในการตั้งค่ามือถือและอนุญาตสิทธิ์', 'error');
@@ -1807,13 +1941,27 @@
     const formattedUid = formatNfcUidDisplay(rawUid);
     if (!formattedUid) return;
 
+    // Immediate 0ms visual confirmation + auto-stop (user never has to tap Stop!)
+    stopWebNfcScanReader();
     if (navigator.vibrate) {
-      try { navigator.vibrate(45); } catch (e) {}
+      try { navigator.vibrate([45, 30, 70]); } catch (e) {}
     }
+    if (typeof playNotificationSound === 'function') playNotificationSound('success');
+    showNfcRadarSuccess(
+      'smartNfcRadarCore',
+      'smartNfcDetectedBanner',
+      'smartNfcDetectedTitle',
+      'smartNfcDetectedUid',
+      'smartNfcStatusTitle',
+      'smartNfcStatusDesc',
+      formattedUid,
+      'อ่านบัตร NFC ได้แล้ว!',
+      'กำลังค้นหาข้อมูลเจ้าของบัตร...'
+    );
 
     let member = findMemberByNfcUid(formattedUid);
     if (!member && typeof window.syncAccountsRegistryDirect === 'function') {
-      await window.syncAccountsRegistryDirect(true);
+      try { await window.syncAccountsRegistryDirect(true); } catch (e) {}
       member = findMemberByNfcUid(formattedUid);
     }
 
@@ -1823,32 +1971,53 @@
       const isAdmin = Boolean(window.isAdminAuthenticated);
       const isMeetingActive = Boolean(state.meeting && state.meeting.isActive);
 
+      showNfcRadarSuccess(
+        'smartNfcRadarCore',
+        'smartNfcDetectedBanner',
+        'smartNfcDetectedTitle',
+        'smartNfcDetectedUid',
+        'smartNfcStatusTitle',
+        'smartNfcStatusDesc',
+        formattedUid,
+        `พบข้อมูล: ${member.nickname || member.firstName}`,
+        'กำลังเปิด Virtual ID Card...'
+      );
+
       if (isAdmin && isMeetingActive && _scannerAutoCheckin && !stateUser.checkedIn) {
         const res = await emitSocketAction('admin:checkInByQr', { userId: member.id });
         if (res && res.ok) {
-          if (typeof playNotificationSound === 'function') playNotificationSound('success');
           if (typeof showToast === 'function') {
             showToast(`เช็คชื่อ ${member.nickname || member.firstName} ด้วยบัตร NFC สำเร็จ!`, 'success');
           }
           if (typeof window.renderAll === 'function') window.renderAll();
         }
-      } else {
-        if (typeof playNotificationSound === 'function') playNotificationSound('success');
       }
 
-      await closeSmartQrScannerModal();
-      const freshMember = findMemberByIdentifier(member.id) || member;
-      openVirtualIdCardModal({
-        user: freshMember,
-        org: getActiveOrganization(),
-        spinReveal: true,
-        isScanned: true
-      });
+      setTimeout(async () => {
+        await closeSmartQrScannerModal();
+        const freshMember = findMemberByIdentifier(member.id) || member;
+        openVirtualIdCardModal({
+          user: freshMember,
+          org: getActiveOrganization(),
+          spinReveal: true,
+          isScanned: true
+        });
+      }, 420);
       return;
     }
 
-    // Card UID not linked to any account yet -> show helpful action to link right away!
-    if (typeof playNotificationSound === 'function') playNotificationSound('alert');
+    // Card UID read successfully, but not yet linked to any account -> show immediately!
+    showNfcRadarSuccess(
+      'smartNfcRadarCore',
+      'smartNfcDetectedBanner',
+      'smartNfcDetectedTitle',
+      'smartNfcDetectedUid',
+      'smartNfcStatusTitle',
+      'smartNfcStatusDesc',
+      formattedUid,
+      'อ่านบัตร NFC ได้แล้ว (ยังไม่ผูกบัญชี)',
+      'สามารถผูกบัตรนี้เข้ากับบัญชีของคุณได้ทันทีจากปุ่มด้านล่าง'
+    );
     const resBox = document.getElementById('smartQrGenericResult');
     if (resBox) {
       const me = getCurrentMemberData();
@@ -1921,6 +2090,7 @@
 
     if (isNfc) {
       await stopSmartQrScanner();
+      resetNfcRadarVisual('smartNfcRadarCore', 'smartNfcDetectedBanner');
 
       // Show Admin Auto-Checkin toggle if Admin & active meeting
       const autoRow = document.getElementById('smartNfcAdminAutoRow');

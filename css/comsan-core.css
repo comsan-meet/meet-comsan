@@ -1159,6 +1159,12 @@ label svg, label i {
 .custom-select-wrapper.w-full .custom-select-trigger {
   min-width: 0 !important;
 }
+[id$="Modal"] .custom-select-wrapper.w-full .custom-select-trigger {
+  height: 2.5rem !important;
+  min-height: 2.5rem !important;
+  padding: 0 0.9rem !important;
+  font-size: 0.875rem !important;
+}
 .custom-select-trigger {
   display: inline-flex;
   align-items: center;
