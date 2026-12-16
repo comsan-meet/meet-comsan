@@ -369,22 +369,25 @@
         z-index: 12;
       }
 
-      /* Crisp Square QR Code Frame (Never clipped, plenty of clean white quiet zone) */
+      /* Crisp Square QR Code Frame (Single centered razor-sharp QR image) */
       .vid-qr-frame {
-        padding: 8px;
+        padding: 7px;
         border-radius: 10px !important;
         background: #ffffff;
         box-shadow: 0 6px 18px -4px rgba(0, 0, 0, 0.45);
         border: 1px solid rgba(255, 255, 255, 0.35);
       }
-      .vid-qr-frame img,
-      .vid-qr-frame canvas {
-        display: block !important;
+      .vid-qr-frame img {
+        display: block;
         border-radius: 0 !important;
-        width: 100% !important;
-        height: 100% !important;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
         image-rendering: pixelated;
         image-rendering: crisp-edges;
+      }
+      .vid-qr-frame canvas {
+        display: none !important;
       }
 
       /* Guaranteed High-Contrast Modal Action Buttons (Light & Dark Mode) */
@@ -915,14 +918,15 @@
       photoFallback.textContent = ch;
     }
 
-    // Compact Personal Identity QR Code (Keeps QR low-density, bold & razor-sharp!)
+    // Compact Personal Identity QR Code (Rendered into a single crisp <img> so canvas + img never duplicate)
     const qrPayload = `VID:${memberId}:${org.id || 'org_comsan'}`;
     const qrBox = document.getElementById('vidBackQrBox');
     if (qrBox && typeof QRCode !== 'undefined') {
       if (qrBox.dataset.renderedPayload !== qrPayload || qrBox.children.length === 0) {
         qrBox.innerHTML = '';
         try {
-          new QRCode(qrBox, {
+          const tmp = document.createElement('div');
+          new QRCode(tmp, {
             text: qrPayload,
             width: 220,
             height: 220,
@@ -930,6 +934,11 @@
             colorLight: '#ffffff',
             correctLevel: QRCode.CorrectLevel.M
           });
+          const canvas = tmp.querySelector('canvas');
+          const qrImg = document.createElement('img');
+          qrImg.alt = 'Personal ID QR Code';
+          qrImg.src = canvas ? canvas.toDataURL('image/png') : (tmp.querySelector('img')?.src || '');
+          qrBox.appendChild(qrImg);
           qrBox.dataset.renderedPayload = qrPayload;
         } catch (err) {
           console.warn('Virtual ID QR render warning:', err);
