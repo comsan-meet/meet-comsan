@@ -3805,8 +3805,8 @@
     <!-- MOBILE BACKDROP -->
     <div id="sidebarBackdrop" onclick="closeMobileSidebar()" class="fixed inset-0 bg-black/60 z-30 hidden md:hidden"></div>
 
-    <!-- MOBILE HEADER (Sticky Top Bar on mobile in Comsan Choice style) -->
-    <header id="mobileHeader" class="md:hidden sticky top-0 z-30 px-3.5 py-2.5 border-b border-border bg-card/90 backdrop-blur-md flex items-center justify-between">
+    <!-- MOBILE HEADER (Legacy hidden; unified with #desktopMainHeader for both User & Admin) -->
+    <header id="mobileHeader" class="hidden sticky top-0 z-30 px-3.5 py-2.5 border-b border-border bg-card/90 backdrop-blur-md items-center justify-between">
       <div class="flex items-center gap-2">
         <button type="button" id="btnMobileSidebarToggle" onclick="handleSidebarToggle()"
           class="w-9 h-9 rounded-full border border-border bg-card hover:bg-muted text-foreground flex items-center justify-center shadow-xs transition shrink-0 cursor-pointer" title="เมนูทั้งหมด">
@@ -4025,9 +4025,15 @@
         <div class="aura-workspace-grid" aria-hidden="true"></div>
         <div class="aura-workspace-glow" aria-hidden="true"></div>
 
-        <!-- Unified Page Title & Top Actions Header -->
+        <!-- Unified Page Title & Top Actions Header (Identical clean Aura header for both User & Admin on Mobile & Desktop) -->
         <div id="desktopMainHeader" class="relative z-10 flex pt-6 pb-2 px-3 sm:px-4 md:px-5 lg:px-8 max-w-md md:max-w-4xl lg:max-w-5xl mx-auto w-full items-center justify-between gap-3">
-          <!-- Left: Title & Subtitle (hidden on mobile when role switcher is active, visible on desktop) -->
+          <!-- Mobile Admin Sidebar Drawer Button (Visible on mobile only when in ADMIN mode) -->
+          <button type="button" id="btnHeaderMobileAdminMenu" onclick="handleSidebarToggle()" title="เมนูผู้ดูแลระบบ"
+            class="hidden md:!hidden h-10 w-10 rounded-full border border-border/70 bg-card hover:bg-muted text-foreground items-center justify-center transition shadow-2xs shrink-0 cursor-pointer">
+            <i data-lucide="menu" class="h-5 w-5"></i>
+          </button>
+
+          <!-- Left: Title & Subtitle -->
           <div id="desktopMainHeaderTitleBox" class="min-w-0 flex-1">
             <button type="button" id="mobilePageBackBtn" onclick="switchUserTab('HOME')" class="hidden inline-flex items-center justify-center gap-1.5 whitespace-nowrap text-sm font-medium hover:bg-accent hover:!text-white h-9 rounded-md px-3 md:hidden mb-3 -ml-2 text-muted-foreground transition-colors cursor-pointer">
               <i data-lucide="arrow-left" class="h-4 w-4"></i>
@@ -7035,7 +7041,7 @@
   <script src="js/components/analyticsChart.js?v=20261215_01"></script>
   <script src="js/components/calendar.js?v=20261104_08"></script>
   <script src="js/components/projects.js?v=20261104_08"></script>
-  <script src="js/views/navigation.js?v=20261216_02"></script>
+  <script src="js/views/navigation.js?v=20261216_04"></script>
   <script src="js/views/userView.js?v=20261215_01"></script>
   <script src="js/views/adminView.js?v=20261215_01"></script>
   <script src="js/app.js?v=20261215_02"></script>

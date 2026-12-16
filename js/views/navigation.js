@@ -192,36 +192,28 @@ function updateSidebarVisibility() {
     }
     if (backdrop) backdrop.classList.add('hidden');
   } else {
-    // Mobile layout
-    if (window.currentRole === 'ADMIN') {
-      if (desktopHeader) {
+    // Mobile layout: Unified clean Aura header (#desktopMainHeader) for BOTH User and Admin modes!
+    if (desktopHeader) {
+      if (isChatActive) {
         desktopHeader.classList.add('hidden');
         desktopHeader.classList.remove('flex');
+      } else {
+        desktopHeader.classList.remove('hidden');
+        desktopHeader.classList.add('flex');
       }
-      if (mobileHeader) {
-        if (isChatActive) {
-          mobileHeader.classList.add('hidden');
-          mobileHeader.classList.remove('flex');
-        } else {
-          mobileHeader.classList.remove('hidden');
-          mobileHeader.classList.add('flex');
-        }
-      }
-    } else {
-      // USER MODE ON MOBILE: Match Comsan Choice Image 2!
-      // Show desktopMainHeader (the Choice greeting header) and hide the sticky mini mobileHeader!
-      if (desktopHeader) {
-        if (isChatActive) {
-          desktopHeader.classList.add('hidden');
-          desktopHeader.classList.remove('flex');
-        } else {
-          desktopHeader.classList.remove('hidden');
-          desktopHeader.classList.add('flex');
-        }
-      }
-      if (mobileHeader) {
-        mobileHeader.classList.add('hidden');
-        mobileHeader.classList.remove('flex');
+    }
+    if (mobileHeader) {
+      mobileHeader.classList.add('hidden');
+      mobileHeader.classList.remove('flex');
+    }
+    const headerAdminMenuBtn = document.getElementById('btnHeaderMobileAdminMenu');
+    if (headerAdminMenuBtn) {
+      if (window.currentRole === 'ADMIN' && !isChatActive) {
+        headerAdminMenuBtn.classList.remove('hidden');
+        headerAdminMenuBtn.classList.add('inline-flex');
+      } else {
+        headerAdminMenuBtn.classList.add('hidden');
+        headerAdminMenuBtn.classList.remove('inline-flex');
       }
     }
     if (mobileBottomNav) {
@@ -1212,13 +1204,8 @@ function actuallySwitchUserTab(tab, skipRenderAll, updateUrl = true) {
         mobileBottomNav.classList.add('flex');
       }
       if (mobileHeader) {
-        if (window.currentRole === 'ADMIN') {
-          mobileHeader.classList.remove('hidden');
-          mobileHeader.classList.add('flex');
-        } else {
-          mobileHeader.classList.add('hidden');
-          mobileHeader.classList.remove('flex');
-        }
+        mobileHeader.classList.add('hidden');
+        mobileHeader.classList.remove('flex');
       }
     }
   }
