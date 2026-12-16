@@ -200,23 +200,34 @@ h1, h2, h3, h4, h5, h6, .font-heading {
 }
 
 /* Horizontal scroll without scrollbar (Choice single-row mobile pills) */
-.no-scrollbar::-webkit-scrollbar {
+.no-scrollbar::-webkit-scrollbar,
+.scrollbar-none::-webkit-scrollbar,
+.scrollbar-hide::-webkit-scrollbar {
   display: none !important;
 }
-.no-scrollbar {
+.no-scrollbar,
+.scrollbar-none,
+.scrollbar-hide {
   -ms-overflow-style: none !important;
   scrollbar-width: none !important;
 }
 
-/* Custom scrollbars from Comsan Choice */
-* {
-  scrollbar-width: thin;
-  scrollbar-color: hsl(var(--muted-foreground) / 0.25) transparent;
+/* Custom sleek arrowless scrollbars (no up/down scrollbar arrows anywhere) */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--muted-foreground) / 0.25) transparent;
+  }
 }
 
 ::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-button {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
 }
 ::-webkit-scrollbar-track {
   background: transparent;

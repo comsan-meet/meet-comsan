@@ -162,18 +162,15 @@
         sidebarSlot.classList.remove('hidden');
         sidebarSlot.innerHTML = `
           <button type="button" onclick="openOrgSwitcherModal()"
-            class="w-full flex items-center gap-2 pl-2.5 pr-2 py-1.5 rounded-full border border-border/80 bg-background/85 hover:bg-muted/70 hover:border-primary/40 cursor-pointer active:scale-[0.99] transition text-left shadow-2xs">
+            class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-full border border-border/80 bg-background/85 hover:bg-muted/70 hover:border-primary/40 cursor-pointer active:scale-[0.99] transition text-left shadow-2xs">
             ${renderOrgLogoMark(activeOrg, 'w-6 h-6', 'text-[9px]')}
             <div class="min-w-0 flex-1">
               <div class="text-xs font-bold text-foreground truncate leading-tight">${esc(activeOrg.name)}</div>
             </div>
-            <div class="flex items-center gap-1 shrink-0">
-              <span class="px-2 py-0.5 rounded-full text-[9.5px] font-bold leading-none whitespace-nowrap"
-                style="background-color: ${esc(color)}18; color: ${esc(color)};">
-                ${esc(activeOrg.badge || 'องค์กร')}
-              </span>
-              <i data-lucide="chevrons-up-down" class="w-3 h-3 text-muted-foreground shrink-0"></i>
-            </div>
+            <span class="px-2 py-0.5 rounded-full text-[9.5px] font-bold leading-none whitespace-nowrap shrink-0"
+              style="background-color: ${esc(color)}18; color: ${esc(color)};">
+              ${esc(activeOrg.badge || 'องค์กร')}
+            </span>
           </button>
         `;
       } else {
@@ -206,7 +203,6 @@
                   <div class="text-[11px] text-muted-foreground truncate">แตะเพื่อสลับองค์กร (${accessible.length} องค์กร)</div>
                 </div>
               </div>
-              <i data-lucide="chevrons-up-down" class="w-4 h-4 text-muted-foreground shrink-0"></i>
             </button>
           </div>
         `;
