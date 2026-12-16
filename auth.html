@@ -186,6 +186,31 @@
       box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.25);
     }
 
+    /* Post-Login Organization Picker: Overlapping Circular Avatar Sheet (Matches User Wireframe) */
+    body.is-org-select-mode #mobileHeroGreetingBlock {
+      display: none !important;
+    }
+    body.is-org-select-mode header.mobile-hero-grid {
+      padding-bottom: 4.5rem !important;
+    }
+    body.is-org-select-mode #desktopBrandHeaderBlock {
+      display: none !important;
+    }
+    body.is-org-select-mode .aura-card-shell {
+      overflow: visible !important;
+    }
+    body.is-org-select-mode .aura-card-top,
+    body.is-org-select-mode .aura-card-glow {
+      border-top-left-radius: 28px;
+      border-top-right-radius: 28px;
+      overflow: hidden;
+    }
+    @media (min-width: 640px) {
+      body.is-org-select-mode main {
+        padding-top: 4rem !important;
+      }
+    }
+
     /* Mobile Architectural Grid Hero (Adapts cleanly to Light & Dark themes) */
     .mobile-hero-grid {
       background-color: #f3f5fc;
@@ -371,7 +396,7 @@
     </div>
 
     <!-- Left-Aligned Bold Greeting (Exact Mobile App Mockup Style) -->
-    <div class="relative z-10 space-y-1.5">
+    <div id="mobileHeroGreetingBlock" class="relative z-10 space-y-1.5">
       <h1 id="mobileHeroTitle" class="text-[32px] font-extrabold tracking-tight text-slate-900 dark:text-white leading-[1.15]">
         ยินดีต้อนรับ<br />กลับมา
       </h1>
@@ -390,7 +415,7 @@
 
       <div class="relative z-10">
         <!-- Desktop Centered Brand Header (Hidden on mobile since mobile hero shows it) -->
-        <div class="hidden sm:flex flex-col items-center text-center mb-6">
+        <div id="desktopBrandHeaderBlock" class="hidden sm:flex flex-col items-center text-center mb-6">
           <div class="inline-flex items-center gap-2 mb-3">
             <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NjAgOTYwIiB3aWR0aD0iOTYwIiBoZWlnaHQ9Ijk2MCI+CiAgPHJlY3Qgd2lkdGg9Ijk2MCIgaGVpZ2h0PSI5NjAiIHJ4PSIyMjAiIHJ5PSIyMjAiIGZpbGw9IiM2OTYxZmIiLz4KICA8cmVjdCB4PSI3OCIgeT0iNzgiIHdpZHRoPSI4MDQiIGhlaWdodD0iODA0IiByeD0iMTUwIiByeT0iMTUwIiBmaWxsPSIjZmZmZmZmIi8+CiAgPGcgZmlsbD0iIzBmZDhiZSI+CiAgICA8Y2lyY2xlIGN4PSI0ODAiIGN5PSIzNjIiIHI9Ijg3IiAvPgogICAgPGNpcmNsZSBjeD0iMjQ2IiBjeT0iNDM1IiByPSI4NyIgLz4KICAgIDxjaXJjbGUgY3g9IjcxNCIgY3k9IjQzNSIgcj0iODciIC8+CiAgICA8cGF0aCBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGQ9Ik0gMzUwIDcxMCBWIDU4MiBDIDM1MCA1MTAgNDA4IDQ2NyA0ODAgNDY3IEMgNTUyIDQ2NyA2MTAgNTEwIDYxMCA1ODIgViA3MTAgSCAzNTAgWiBNIDM4NyA2NzQgSCA1NzMgViA1ODIgQyA1NzMgNTMxIDUzMSA1MDMgNDgwIDUwMyBDIDQyOSA1MDMgMzg3IDUzMSAzODcgNTgyIFYgNjc0IFoiIC8+CiAgPC9nPgogIDxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzBmZDhiZSIgc3Ryb2tlLXdpZHRoPSIzNyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj4KICAgIDxwYXRoIGQ9Ik0gMTU2IDcxMCBWIDY1MCBDIDE1NiA2MTIgMTk1IDU4MiAzMjggNTgyIiAvPgogICAgPHBhdGggZD0iTSA4MDQgNzEwIFYgNjUwIEMgODA0IDYxMiA3NjUgNTgyIDYzMiA1ODIiIC8+CiAgPC9nPgo8L3N2Zz4=" alt="Meeting by Comsan" class="w-6 h-6 object-contain rounded-md shadow-2xs" />
             <span class="font-poppins font-bold text-base tracking-tight text-slate-900 dark:text-white">Meeting by Comsan</span>
@@ -882,21 +907,37 @@
         <!-- PANEL 7: POST-LOGIN ORGANIZATION SELECTOR                -->
         <!-- ======================================================== -->
         <div id="authPanelOrgSelect" class="hidden space-y-5">
-          <div class="hidden sm:block text-center space-y-1">
-            <h2 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">เลือกองค์กรที่ต้องการเข้าใช้งาน</h2>
-            <p id="orgSelectGreetingSub" class="text-xs text-slate-500 dark:text-slate-400">บัญชีของคุณสังกัดมากกว่า 1 องค์กร เลือกพื้นที่การประชุมด้านล่าง</p>
-          </div>
-
-          <div class="flex items-center gap-3 p-3 rounded-full bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800">
-            <div id="orgSelectUserAvatar" class="w-9 h-9 rounded-full bg-indigo-600 text-white font-bold text-xs flex items-center justify-center shrink-0 overflow-hidden">U</div>
-            <div class="min-w-0 flex-1">
-              <div id="orgSelectUserName" class="text-xs font-bold text-slate-900 dark:text-white truncate">-</div>
-              <div id="orgSelectUserMeta" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">-</div>
+          <!-- Overlapping Circular Profile Avatar Straddling Curved Top Edge -->
+          <div class="flex flex-col items-center text-center -mt-[76px] sm:-mt-[88px] space-y-3">
+            <div class="relative">
+              <div id="orgSelectUserAvatar"
+                class="w-24 h-24 sm:w-[108px] sm:h-[108px] rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 text-white font-bold text-3xl flex items-center justify-center overflow-hidden ring-[5px] ring-white dark:ring-[#0f1422] shadow-[0_14px_34px_-8px_rgba(15,23,42,0.35)]">
+                U
+              </div>
+              <span title="ยืนยันตัวตนแล้ว"
+                class="absolute bottom-1 right-1 w-6 h-6 rounded-full bg-emerald-500 text-white ring-[3px] ring-white dark:ring-[#0f1422] flex items-center justify-center shadow-sm">
+                <i data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i>
+              </span>
             </div>
-            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 shrink-0">ยืนยันตัวตนแล้ว</span>
+
+            <!-- Centered Full Name & Email -->
+            <div class="space-y-0.5 max-w-full px-2">
+              <h2 id="orgSelectUserName" class="text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white leading-snug break-words">
+                -
+              </h2>
+              <p id="orgSelectUserMeta" class="text-xs sm:text-[13px] font-medium text-slate-500 dark:text-slate-400 truncate">
+                -
+              </p>
+            </div>
           </div>
 
-          <div id="orgSelectCardsList" class="space-y-2.5"></div>
+          <!-- Organization Selection List -->
+          <div class="space-y-2.5 pt-1">
+            <p id="orgSelectGreetingSub" class="text-[11px] font-semibold text-center text-slate-400 dark:text-slate-500">
+              เลือกองค์กรที่ต้องการเข้าใช้งาน
+            </p>
+            <div id="orgSelectCardsList" class="space-y-2.5"></div>
+          </div>
 
           <button type="button" onclick="signOutPendingOrOAuth()"
             class="w-full py-2.5 px-4 rounded-full border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-300 transition cursor-pointer">
@@ -956,6 +997,6 @@
   <script src="js/defaultProjects.js?v=20261214_01"></script>
   <script src="js/state.js?v=20261215_01"></script>
   <script src="js/utils/format.js?v=20261214_01"></script>
-  <script src="js/auth.js?v=20261216_04"></script>
+  <script src="js/auth.js?v=20261216_05"></script>
 </body>
 </html>

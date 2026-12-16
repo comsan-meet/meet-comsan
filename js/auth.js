@@ -533,6 +533,7 @@
   function switchAuthPanel(panel, data) {
     _currentPanel = panel;
     hideAllErrors();
+    document.body.classList.toggle('is-org-select-mode', panel === 'ORG_SELECT');
 
     const panels = {
       LOGIN: document.getElementById('authPanelLogin'),
@@ -705,7 +706,7 @@
           : `<div class="w-10 h-10 rounded-full text-white font-poppins font-bold text-[11px] flex items-center justify-center shrink-0 shadow-sm" style="background: linear-gradient(135deg, ${escapeOnboardingHtml(color)}, ${escapeOnboardingHtml(color)}cc);">${escapeOnboardingHtml(initials)}</div>`;
         return `
           <button type="button" onclick="selectOrganizationAndEnter('${escapeOnboardingHtml(org.id)}')"
-            class="group w-full h-[66px] px-3.5 py-2.5 rounded-2xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-900/90 hover:border-indigo-400 dark:hover:border-indigo-500/70 hover:bg-slate-50/80 dark:hover:bg-slate-800/80 transition-all duration-200 flex items-center gap-3 text-left cursor-pointer shadow-[0_2px_10px_rgba(15,23,42,0.04)] active:scale-[0.99] overflow-hidden">
+            class="group w-full h-[62px] px-3.5 py-2 rounded-full border border-slate-200/90 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-900/90 hover:border-indigo-400 dark:hover:border-indigo-500/70 hover:bg-white dark:hover:bg-slate-800/80 transition-all duration-200 flex items-center gap-3 text-left cursor-pointer shadow-[0_2px_10px_rgba(15,23,42,0.04)] active:scale-[0.99] overflow-hidden">
             ${logoHtml}
             <div class="min-w-0 flex-1 overflow-hidden">
               <div class="flex items-center gap-1.5 flex-nowrap min-w-0">
