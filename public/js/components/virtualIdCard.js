@@ -2236,7 +2236,12 @@
 
       let member = findMemberByNfcUid(formattedUid);
       if (!member && typeof window.syncAccountsRegistryDirect === 'function') {
-        try { await window.syncAccountsRegistryDirect(true); } catch (e) {}
+        try {
+          await Promise.race([
+            window.syncAccountsRegistryDirect(true),
+            new Promise(resolve => setTimeout(resolve, 2200))
+          ]);
+        } catch (e) {}
         member = findMemberByNfcUid(formattedUid);
       }
 
@@ -2670,9 +2675,14 @@
     // Also try matching plain member ID / studentId directly
     let matchedMember = vidId ? findMemberByIdentifier(vidId) : findMemberByIdentifier(text);
 
-    // If vidId was present but member not in local cache yet, try quick cloud sync
+    // If vidId was present but member not in local cache yet, try quick cloud sync (2.2s max timeout)
     if (!matchedMember && vidId && typeof window.syncAccountsRegistryDirect === 'function') {
-      await window.syncAccountsRegistryDirect(true);
+      try {
+        await Promise.race([
+          window.syncAccountsRegistryDirect(true),
+          new Promise(resolve => setTimeout(resolve, 2200))
+        ]);
+      } catch (e) {}
       matchedMember = findMemberByIdentifier(vidId);
     }
 
