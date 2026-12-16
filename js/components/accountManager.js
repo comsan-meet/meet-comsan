@@ -182,8 +182,15 @@
         },
         body: JSON.stringify(payload)
       });
-      if (window.supabaseSocketAdapter && typeof window.supabaseSocketAdapter.applyAccountsRegistryToState === 'function') {
-        window.supabaseSocketAdapter.applyAccountsRegistryToState(regState);
+      if (window.supabaseSocketAdapter) {
+        window.supabaseSocketAdapter.lastAccountsRegistryMs = Date.now();
+        if (typeof window.supabaseSocketAdapter.applyAccountsRegistryToState === 'function') {
+          window.supabaseSocketAdapter.applyAccountsRegistryToState(regState);
+        }
+        // Push event-driven update to other connected devices via Realtime Broadcast (zero polling needed!)
+        if (typeof window.supabaseSocketAdapter.broadcastEvent === 'function') {
+          window.supabaseSocketAdapter.broadcastEvent('accounts:update', regState);
+        }
       }
     } catch (e) {
       console.warn('saveAccountsRegistryDirect warning:', e);
@@ -1456,7 +1463,12 @@
   window.unlinkKkuFromProfile = unlinkKkuFromProfile;
 
   document.addEventListener('DOMContentLoaded', () => {
-    setTimeout(() => syncAccountsRegistryDirect(true), 400);
+    // Only fetch directly if SupabaseSocketAdapter hasn't already synced initial state
+    setTimeout(() => {
+      if (!window.supabaseSocketAdapter || !window.supabaseSocketAdapter.lastAccountsRegistryMs) {
+        syncAccountsRegistryDirect(true);
+      }
+    }, 1500);
     try {
       const params = new URLSearchParams(window.location.search);
       if (params.get('kku_linked') === '1') {

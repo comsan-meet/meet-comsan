@@ -312,18 +312,30 @@
         // 2. Setup Realtime Channel
         this.setupRealtimeChannel();
 
-        // 3. Start client-side attendance timer
+        // 3. Start local-only client-side attendance minute calculator (zero periodic server uploads!)
         this.startAttendanceTimer();
 
-        // 4. Start gentle adaptive background fallback sync (20s when Realtime is live, 6s if disconnected)
-        this.startPolling();
+        // 4. Event-Driven Realtime ONLY: zero periodic polling while WebSocket is subscribed!
+        //    Fallback polling only activates if Realtime disconnects or fails to subscribe within 8s.
+        setTimeout(() => {
+          if (!this.realtimeSubscribed && this.supabase) {
+            this.startPolling();
+          }
+        }, 8000);
 
-        // 5. Visibility listener: refresh state when user switches back to this tab (throttled)
+        // 5. Visibility listener: only catch up if Realtime dropped or tab slept > 60s
         if (typeof document !== 'undefined' && !this._hasVisibilityListener) {
           this._hasVisibilityListener = true;
+          this._hiddenSince = 0;
           document.addEventListener('visibilitychange', () => {
-            if (!document.hidden && this.supabase && Date.now() - (this.lastPollAt || 0) > 4000) {
-              this.pollRemoteState();
+            if (document.hidden) {
+              this._hiddenSince = Date.now();
+            } else if (this.supabase) {
+              const sleptMs = this._hiddenSince ? (Date.now() - this._hiddenSince) : 0;
+              this._hiddenSince = 0;
+              if (!this.realtimeSubscribed || sleptMs > 60000) {
+                this.pollRemoteState();
+              }
             }
           });
         }
@@ -339,14 +351,21 @@
     }
 
     startPolling() {
+      // Never poll while Realtime WebSocket is live — pure event-driven updates only!
+      if (this.realtimeSubscribed) {
+        this.stopPolling();
+        return;
+      }
       if (this.pollInterval) clearInterval(this.pollInterval);
-      // Lightweight safety-net poll: checks every 6s, skips unless due (20s when Realtime is subscribed) & paused in background tabs
+      // Emergency offline-WebSocket fallback only (every 15s, paused in background tabs)
       this.pollInterval = setInterval(() => {
+        if (this.realtimeSubscribed) {
+          this.stopPolling();
+          return;
+        }
         if (typeof document !== 'undefined' && document.hidden) return;
-        const minGap = this.realtimeSubscribed ? 20000 : 6000;
-        if (Date.now() - (this.lastPollAt || 0) < minGap) return;
         this.pollRemoteState();
-      }, 6000);
+      }, 15000);
     }
 
     stopPolling() {
@@ -956,15 +975,51 @@
         }
       });
 
-      // Subscribe to channel
+      // Push listener for global accounts_registry updates (approvals, profile edits, avatars, NFC links)
+      this.channel.on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: this.tableName,
+        filter: 'id=eq.accounts_registry'
+      }, (payload) => {
+        if (!payload.new || !payload.new.state) return;
+        const incomingMs = this.parseTimestampMs(payload.new.updated_at);
+        if (incomingMs && incomingMs <= (this.lastAccountsRegistryMs || 0) + 50) return;
+        this.lastAccountsRegistryUpdatedAt = payload.new.updated_at || null;
+        this.lastAccountsRegistryMs = incomingMs || Date.now();
+        this.applyAccountsRegistryToState(payload.new.state);
+        if (typeof window.renderAdminAccountsManager === 'function') window.renderAdminAccountsManager(true);
+        if (typeof window.renderAll === 'function') window.renderAll();
+      });
+
+      // Push listener for global organizations_registry updates (add/edit/delete orgs & logos)
+      this.channel.on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: this.tableName,
+        filter: 'id=eq.organizations_registry'
+      }, (payload) => {
+        const list = payload?.new?.state?.organizations;
+        if (Array.isArray(list) && window.OrgManager && typeof window.OrgManager.saveOrganizations === 'function') {
+          window.OrgManager.saveOrganizations(list);
+          if (typeof window.renderActiveOrgBranding === 'function') window.renderActiveOrgBranding();
+          if (typeof window.renderAdminOrganizationsCard === 'function') window.renderAdminOrganizationsCard();
+          if (typeof window.renderAdminAccountsManager === 'function') window.renderAdminAccountsManager(true);
+        }
+      });
+
+      // Subscribe to channel (Pure Event-Driven: stops polling immediately once WebSocket is live!)
       this.channel.subscribe(async (status) => {
         this.realtimeSubscribed = (status === 'SUBSCRIBED');
         if (status === 'SUBSCRIBED') {
+          this.stopPolling();
           await this.channel.track({
             userId: myId,
             role: window.currentRole || 'USER',
             onlineAt: new Date().toISOString()
           });
+        } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+          this.startPolling();
         }
       });
     }
@@ -972,21 +1027,14 @@
     startAttendanceTimer() {
       if (this.attendanceTimer) clearInterval(this.attendanceTimer);
 
+      // Pure local calculation every 60s (NO periodic server writes or broadcasts!)
       this.attendanceTimer = setInterval(() => {
         const state = window.appState;
         if (!state || !state.meeting || !state.meeting.isStarted || state.meeting.isEnded) return;
-
-        // CRITICAL GUARD: Do not run timer or push state if tab is hidden in background
         if (typeof document !== 'undefined' && document.hidden) return;
-
-        // If meeting is before scheduled start time (early check-in), do not increment minutes yet!
         if (typeof isMeetingBeforeScheduledTime === 'function' && isMeetingBeforeScheduledTime(state.meeting)) {
           return;
         }
-
-        // Only host/admin or active tab increments minutes
-        const isAdmin = window.currentRole === 'ADMIN' && window.isAdminAuthenticated;
-        if (!isAdmin) return;
 
         const nowMs = Date.now();
         let changed = false;
@@ -1004,16 +1052,13 @@
         });
 
         if (changed) {
-          const merger = typeof window.mergeProjectsSafely === 'function' ? window.mergeProjectsSafely : null;
-          const localProjects = (window.appState && Array.isArray(window.appState.projects)) ? window.appState.projects : (this.lastKnownProjects || []);
-          state.projects = merger ? merger(localProjects, state.projects || []) : localProjects;
-          this.lastKnownProjects = state.projects;
           if (typeof window.saveLocalState === 'function') window.saveLocalState();
-          this.scheduleSaveToSupabase(state);
-          this.broadcastEvent('state:update', state);
-          if (typeof window.renderAll === 'function') window.renderAll();
+          // Update local elapsed display without pushing or broadcasting full state to server
+          const me = (state.users || []).find(u => u && u.id === window.currentUserId);
+          const statMinEl = document.getElementById('profileStatAttendedMinutes');
+          if (me && statMinEl) statMinEl.textContent = `${me.attendedMinutes || 0} นาที`;
         }
-      }, 30000);
+      }, 60000);
     }
 
     updateCloudStatusBadge(isConnected, message) {
