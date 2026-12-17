@@ -335,6 +335,7 @@
     if (!q) return true;
     const haystack = [
       acc.id,
+      (typeof window.getMemberDisplayId === 'function' ? window.getMemberDisplayId(acc) : ''),
       acc.firstName,
       acc.lastName,
       acc.nickname,
@@ -517,6 +518,10 @@
       } else {
         nextRosterHtml = filteredUsers.map(u => {
           const isSuspended = u.accountStatus === 'SUSPENDED';
+          const targetOrgForId = (orgFilter && orgFilter !== 'ALL') ? orgFilter : undefined;
+          const displayMemberId = (typeof window.getMemberDisplayId === 'function')
+            ? window.getMemberDisplayId(u, targetOrgForId, users)
+            : u.id;
           return `
             <div class="p-3 sm:p-3.5 rounded-2xl ${isSuspended ? 'bg-rose-500/[0.04] border-rose-500/25 opacity-85' : 'bg-muted/25 border-border hover:border-primary/30'} border flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition">
               <div class="flex items-center gap-3 min-w-0 flex-1 cursor-pointer" onclick="openMemberProfilePopup('${esc(u.id)}')" title="คลิกดูรายละเอียด ${esc(u.nickname)}">
@@ -524,7 +529,7 @@
                 <div class="min-w-0 flex-1 space-y-0.5">
                   <div class="flex flex-wrap items-center gap-1.5">
                     <span class="text-xs sm:text-sm font-bold text-foreground truncate hover:underline">${esc(u.nickname)} <span class="font-normal text-muted-foreground">(${esc(u.firstName)} ${esc(u.lastName)})</span></span>
-                    <span class="text-[10px] font-mono px-1.5 py-0.5 rounded-md bg-muted text-muted-foreground font-semibold">${esc(u.id)}</span>
+                    <span class="text-[10px] font-mono px-1.5 py-0.5 rounded-md bg-muted text-muted-foreground font-semibold">${esc(displayMemberId)}</span>
                     ${renderProviderBadge(u.authProvider)}
                     ${u.isAdmin ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border border-indigo-500/30"><i data-lucide="shield" class="w-2.5 h-2.5"></i> ADMIN</span>` : ''}
                     ${isSuspended ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-600 dark:text-rose-400">ถูกระงับ</span>` : ''}
@@ -667,7 +672,7 @@
     }
 
     const codeLabel = document.getElementById('editAccCodeBadge');
-    if (codeLabel) codeLabel.textContent = user.id;
+    if (codeLabel) codeLabel.textContent = (typeof window.getMemberDisplayId === 'function') ? window.getMemberDisplayId(user) : user.id;
 
     modal.classList.remove('hidden');
     modal.classList.add('flex');
@@ -1481,7 +1486,7 @@
     const idBadge = document.getElementById('selfEditMemberIdBadge');
     const emailDisp = document.getElementById('selfEditEmailDisplay');
     const avPreview = document.getElementById('selfEditAvatarPreview');
-    if (idBadge) idBadge.textContent = me.id || '-';
+    if (idBadge) idBadge.textContent = (typeof window.getMemberDisplayId === 'function') ? window.getMemberDisplayId(me) : (me.id || '-');
     if (emailDisp) emailDisp.textContent = me.email || 'ยังไม่ได้ผูกอีเมล';
     if (avPreview && typeof window.updateAvatarElement === 'function') {
       window.updateAvatarElement(avPreview, me);

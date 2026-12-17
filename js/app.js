@@ -1077,7 +1077,10 @@ function renderAll() {
       const manualInput = document.getElementById('manualQrInput');
       if (manualInput) {
         manualInput.disabled = false;
-        manualInput.placeholder = 'เช่น COMSAN-01 หรือ พลอย...';
+        const orgPrefix = (window.OrgManager && typeof window.OrgManager.getOrgIdPrefix === 'function')
+          ? window.OrgManager.getOrgIdPrefix()
+          : 'COMSAN';
+        manualInput.placeholder = `เช่น ${orgPrefix}-01 หรือ พลอย...`;
       }
     }
 
@@ -1159,10 +1162,16 @@ function renderAll() {
             avText.textContent = me.firstName ? me.firstName.charAt(0) : me.nickname.charAt(0);
           }
         }
+        const displayMemberId = (typeof window.getMemberDisplayId === 'function')
+          ? window.getMemberDisplayId(me)
+          : me.id;
+        const orgShort = (window.OrgManager && typeof window.OrgManager.getOrgIdPrefix === 'function')
+          ? window.OrgManager.getOrgIdPrefix()
+          : 'CM';
         if (pTitle) pTitle.textContent = `${me.firstName} ${me.lastName} (${me.nickname})`;
         if (pSub) pSub.textContent = `${me.position} • ชั้นปีที่ ${me.year} สาขา ${me.major}`;
-        if (pMemId) pMemId.textContent = me.id;
-        if (heroMemCode) heroMemCode.textContent = `CM • ${me.id}`;
+        if (pMemId) pMemId.textContent = displayMemberId;
+        if (heroMemCode) heroMemCode.textContent = `${orgShort} • ${displayMemberId}`;
         if (pMajorYear) pMajorYear.textContent = `สาขา ${me.major} (ชั้นปีที่ ${me.year})`;
         if (pPos) pPos.textContent = me.position;
         if (uRaiseCount) uRaiseCount.textContent = me.raiseHandCount || 0;

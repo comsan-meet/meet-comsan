@@ -1029,7 +1029,10 @@
     const fullName = `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.nickname || 'สมาชิก';
     const nickPart = user.nickname ? ` (${user.nickname})` : '';
     const displayName = `${fullName}${nickPart}`;
-    const memberId = user.id || 'MEMBER-01';
+    const rawMemberId = user.id || 'MEMBER-01';
+    const memberId = (typeof window.getMemberDisplayId === 'function')
+      ? window.getMemberDisplayId(user, org)
+      : rawMemberId;
     const studentId = user.studentId || '-';
     const position = user.position || (user.isAdmin ? 'ผู้ดูแลระบบ' : 'สมาชิก');
 
@@ -1080,8 +1083,8 @@
       photoFallback.textContent = ch;
     }
 
-    // Compact Personal Identity QR Code (Rendered into a single crisp <img> so canvas + img never duplicate)
-    const qrPayload = `VID:${memberId}:${org.id || 'org_comsan'}`;
+    // Compact Personal Identity QR Code (Use stable internal user.id so lookup works across all orgs)
+    const qrPayload = `VID:${rawMemberId}:${org.id || 'org_comsan'}`;
     const qrBox = document.getElementById('vidBackQrBox');
     if (qrBox && typeof QRCode !== 'undefined') {
       if (qrBox.dataset.renderedPayload !== qrPayload || qrBox.children.length === 0) {

@@ -32,10 +32,19 @@
     const fullName = (fName + ' ' + lName).trim();
     const fullNameNoSpace = (fName + lName);
     const pass = String(u.password || '').trim().toLowerCase();
+    const orgIdVals = (u.orgMemberIds && typeof u.orgMemberIds === 'object')
+      ? Object.values(u.orgMemberIds).map(v => String(v || '').trim().toLowerCase()).filter(Boolean)
+      : [];
+    const activeDispId = (typeof window !== 'undefined' && typeof window.getMemberDisplayId === 'function')
+      ? String(window.getMemberDisplayId(u, undefined, users) || '').trim().toLowerCase()
+      : '';
+    if (activeDispId && !orgIdVals.includes(activeDispId)) orgIdVals.push(activeDispId);
+    const orgIdMatched = orgIdVals.some(v => v === raw || v.replace(/[\s_-]/g, '') === rawNoPunct);
 
     return (
       (uId && uId === raw) ||
       (uIdNoPunct && uIdNoPunct === rawNoPunct) ||
+      orgIdMatched ||
       (nick && nick === raw) ||
       (fName && fName === raw) ||
       (lName && lName === raw) ||
@@ -479,18 +488,38 @@
         const req = state.pendingAccounts[idx];
         state.pendingAccounts.splice(idx, 1);
 
-        let maxNum = 0;
-        state.users.forEach(u => {
-          if (u && u.id) {
-            const m = String(u.id).match(/^COMSAN-(\d+)$/i);
-            if (m) maxNum = Math.max(maxNum, parseInt(m[1], 10));
-          }
+        const assignedOrgs = (Array.isArray(orgAccess) && orgAccess.length > 0)
+          ? Array.from(new Set(orgAccess.map(String)))
+          : ((Array.isArray(req.orgAccess) && req.orgAccess.length > 0) ? Array.from(new Set(req.orgAccess.map(String))) : ['org_comsan']);
+
+        // Compute per-organization sequential member IDs (e.g. COMSAN-54, SMO-03, etc.)
+        const nextNumForOrg = (oid, prefix) => {
+          let maxN = 0;
+          const re = new RegExp(`^${prefix}-(\\d+)$`, 'i');
+          (state.users || []).forEach(u => {
+            if (!u) return;
+            const candidate = (u.orgMemberIds && u.orgMemberIds[oid]) || (oid === 'org_comsan' ? u.id : '');
+            const m = String(candidate || '').match(re);
+            if (m) maxN = Math.max(maxN, parseInt(m[1], 10));
+          });
+          return `${prefix}-${String(maxN + 1).padStart(2, '0')}`;
+        };
+
+        const orgMemberIds = {};
+        assignedOrgs.forEach(oid => {
+          const prefix = (typeof window !== 'undefined' && window.OrgManager && typeof window.OrgManager.getOrgIdPrefix === 'function')
+            ? window.OrgManager.getOrgIdPrefix(oid)
+            : (oid === 'org_smo' ? 'SMO' : (oid === 'org_comsan' ? 'COMSAN' : 'ORG'));
+          orgMemberIds[oid] = nextNumForOrg(oid, prefix);
         });
-        const newId = `COMSAN-${String(maxNum + 1).padStart(2, '0')}`;
+
+        const primaryOrgId = assignedOrgs[0] || 'org_comsan';
+        const newId = orgMemberIds[primaryOrgId] || nextNumForOrg('org_comsan', 'COMSAN');
         const nowISO = new Date().toISOString();
 
         const newUser = {
           id: newId,
+          orgMemberIds,
           email: req.email || '',
           authProvider: req.authProvider || 'email',
           authUid: req.authUid || '',
@@ -505,9 +534,7 @@
           password: req.password || req.studentId || '',
           accountStatus: 'APPROVED',
           isAdmin: Boolean(isAdmin),
-          orgAccess: (Array.isArray(orgAccess) && orgAccess.length > 0)
-            ? Array.from(new Set(orgAccess.map(String)))
-            : ((Array.isArray(req.orgAccess) && req.orgAccess.length > 0) ? Array.from(new Set(req.orgAccess.map(String))) : ['org_comsan']),
+          orgAccess: assignedOrgs,
           createdAt: req.requestedAt || nowISO,
           approvedAt: nowISO,
           accountUpdatedAt: Date.now(),

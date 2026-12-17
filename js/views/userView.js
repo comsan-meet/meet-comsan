@@ -774,8 +774,15 @@ function renderUserProfile() {
   const statRaiseEl = document.getElementById('profileStatRaiseCount');
   const statAttendedEl = document.getElementById('profileStatAttendedMinutes');
 
+  const activeOrg = (window.OrgManager && typeof window.OrgManager.getActiveOrg === 'function')
+    ? window.OrgManager.getActiveOrg()
+    : { name: 'ชมรมคมสัน' };
+  const displayMemberId = (typeof window.getMemberDisplayId === 'function')
+    ? window.getMemberDisplayId(me)
+    : me.id;
+
   if (titleEl) titleEl.textContent = `${me.nickname} (${me.firstName} ${me.lastName || ''})`;
-  if (subEl) subEl.textContent = `${me.position || 'ผู้เข้าร่วมประชุม'} • ชมรมคมสัน`;
+  if (subEl) subEl.textContent = `${me.position || 'ผู้เข้าร่วมประชุม'} • ${activeOrg.name || 'ชมรมคมสัน'}`;
   if (avatarEl) {
     if (typeof window.updateAvatarElement === 'function') {
       window.updateAvatarElement(avatarEl, me);
@@ -783,8 +790,8 @@ function renderUserProfile() {
       avatarEl.textContent = (me.nickname || me.firstName || 'U').charAt(0);
     }
   }
-  if (memberIdEl) memberIdEl.textContent = me.id;
-  if (majorEl) majorEl.textContent = me.major ? `${me.major} (${me.faculty || 'วิทยาลัยการคอมพิวเตอร์'})` : 'ชมรมคมสัน วิทยาลัยการคอมพิวเตอร์';
+  if (memberIdEl) memberIdEl.textContent = displayMemberId;
+  if (majorEl) majorEl.textContent = me.major ? `${me.major} (${me.faculty || 'วิทยาลัยการคอมพิวเตอร์'})` : `${activeOrg.name || 'ชมรมคมสัน'} วิทยาลัยการคอมพิวเตอร์`;
 
   const checkinIconBox = document.getElementById('profileCheckinIconBox');
   const checkinIconEl = document.getElementById('profileCheckinStatusIcon');

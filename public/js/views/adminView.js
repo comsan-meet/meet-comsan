@@ -1273,7 +1273,7 @@ function renderSummarySection() {
                   </div>
                   <div class="min-w-0">
                     <div class="flex items-center gap-1.5 flex-wrap">
-                      <span class="font-bold text-xs text-foreground truncate">${u.id} • ${u.nickname}</span>
+                      <span class="font-bold text-xs text-foreground truncate">${(typeof window.getMemberDisplayId === 'function' ? window.getMemberDisplayId(u) : u.id)} • ${u.nickname}</span>
                       <span class="text-[11px] text-muted-foreground shrink-0">(${u.position || 'สมาชิก'})</span>
                     </div>
                     <p class="text-xs text-muted-foreground mt-0.5 truncate">${u.firstName} ${u.lastName}</p>
@@ -1330,7 +1330,7 @@ function renderSummarySection() {
               <span class="w-7 h-7 rounded-full overflow-hidden shrink-0 inline-flex items-center justify-center bg-primary/10 border border-primary/20 shadow-2xs">
                 ${typeof window.getAvatarImageHtml === 'function' ? window.getAvatarImageHtml(u) : ''}
               </span>
-              <span>${u.id} • ${u.nickname}</span>
+              <span>${(typeof window.getMemberDisplayId === 'function' ? window.getMemberDisplayId(u) : u.id)} • ${u.nickname}</span>
             </div>
           </td>
           <td class="py-3 px-4 text-muted-foreground">${u.firstName} ${u.lastName} <span class="text-xs">(${u.position})</span></td>

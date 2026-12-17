@@ -352,6 +352,71 @@
     };
   }
 
+  function getOrgIdPrefix(orgOrId) {
+    const org = (orgOrId && typeof orgOrId === 'object')
+      ? orgOrId
+      : (typeof orgOrId === 'string' && orgOrId ? getOrgById(orgOrId) : getActiveOrg());
+    const id = org && org.id ? String(org.id) : 'org_comsan';
+    if (id === 'org_comsan') return 'COMSAN';
+    if (id === 'org_smo') return 'SMO';
+    const raw = String((org && (org.memberIdPrefix || org.shortName)) || '').trim().toUpperCase();
+    const firstToken = raw.split(/\s+/)[0] || '';
+    const clean = firstToken.replace(/[^A-Z0-9]/g, '').slice(0, 8);
+    if (clean) return clean;
+    const fromId = id.replace(/^org_/i, '').replace(/[^a-z0-9]/gi, '').toUpperCase().slice(0, 6);
+    return fromId || 'ORG';
+  }
+
+  function getMemberDisplayId(user, orgOrId, usersList) {
+    if (!user) return '-';
+    const org = (orgOrId && typeof orgOrId === 'object')
+      ? orgOrId
+      : (typeof orgOrId === 'string' && orgOrId ? getOrgById(orgOrId) : getActiveOrg());
+    const orgId = (org && org.id) ? String(org.id) : 'org_comsan';
+    const prefix = getOrgIdPrefix(org);
+
+    // 1. Explicit per-org member ID stored on user
+    if (user.orgMemberIds && typeof user.orgMemberIds === 'object' && user.orgMemberIds[orgId]) {
+      return String(user.orgMemberIds[orgId]);
+    }
+
+    // 2. Preserve legacy COMSAN-XX IDs for org_comsan
+    if (orgId === 'org_comsan') {
+      return String(user.id || 'COMSAN-01');
+    }
+
+    // 3. Deterministic sequential ID per organization (e.g. SMO-01, SMO-02, ...)
+    const list = Array.isArray(usersList)
+      ? usersList
+      : ((window.appState && Array.isArray(window.appState.users)) ? window.appState.users : []);
+    const orgMembers = list.filter(u => u && (userHasOrgAccess(u, orgId) || u.id === user.id));
+    const usedNums = new Set();
+    const re = new RegExp(`^${prefix}-(\\d+)$`, 'i');
+    orgMembers.forEach(u => {
+      const assigned = u.orgMemberIds && u.orgMemberIds[orgId];
+      if (assigned) {
+        const m = String(assigned).match(re);
+        if (m) usedNums.add(parseInt(m[1], 10));
+      }
+    });
+
+    let nextNum = 1;
+    for (let i = 0; i < orgMembers.length; i++) {
+      const u = orgMembers[i];
+      if (u.orgMemberIds && u.orgMemberIds[orgId]) {
+        if (u.id === user.id) return String(u.orgMemberIds[orgId]);
+        continue;
+      }
+      while (usedNums.has(nextNum)) nextNum++;
+      const assignedCode = `${prefix}-${String(nextNum).padStart(2, '0')}`;
+      usedNums.add(nextNum);
+      nextNum++;
+      if (u.id === user.id) return assignedCode;
+    }
+
+    return `${prefix}-01`;
+  }
+
   function switchActiveOrganization(orgId) {
     const org = setActiveOrgId(orgId);
     if (!org) return;
@@ -363,6 +428,7 @@
     }, 120);
   }
 
+  window.getMemberDisplayId = getMemberDisplayId;
   window.OrgManager = {
     ORG_REGISTRY_ROW_ID,
     ORG_CACHE_KEY,
@@ -383,6 +449,8 @@
     getUserOrgIds,
     userHasOrgAccess,
     getUserAccessibleOrgs,
+    getOrgIdPrefix,
+    getMemberDisplayId,
     fetchOrganizationsFromCloud,
     saveOrganizationsToCloud,
     setCachedOrganizations,
