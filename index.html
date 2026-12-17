@@ -6290,25 +6290,28 @@
         <!-- ADMIN TAB 8: POST-MEETING SUMMARY -->
         <section id="aTab_SUMMARY" class="hidden space-y-6">
           <div class="bg-card text-card-foreground border border-border rounded-2xl p-4 sm:p-6 shadow-sm space-y-5">
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-              <div class="min-w-0 flex-1">
-                <h2 class="text-lg sm:text-xl font-bold text-foreground flex items-center gap-2">
-                  <i data-lucide="clipboard-check" class="text-emerald-500"></i> สรุปผลการประชุม
-                </h2>
-                <p id="summaryMeetingHeaderInfo" class="text-xs text-muted-foreground mt-0.5">สามารถเปลี่ยนสถานะสมาชิก (ลา / ขาด / มาสาย / มาทัน) ได้โดยตรงก่อนส่งออกไฟล์ Excel</p>
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-border/70">
+              <div class="flex items-start gap-3.5 min-w-0 flex-1">
+                <span class="w-11 h-11 rounded-2xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 flex items-center justify-center shrink-0 mt-0.5">
+                  <i data-lucide="clipboard-check" class="h-5 w-5"></i>
+                </span>
+                <div class="min-w-0 space-y-1">
+                  <h2 class="text-lg sm:text-xl font-extrabold text-foreground leading-snug">สรุปผลการประชุม</h2>
+                  <p id="summaryMeetingHeaderInfo" class="text-xs text-muted-foreground leading-relaxed">สามารถเปลี่ยนสถานะสมาชิก (ลา / ขาด / มาสาย / มาทัน) ได้โดยตรงก่อนส่งออกไฟล์ Excel</p>
+                </div>
               </div>
-              <div class="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto shrink-0 pt-1 sm:pt-0">
-                <button type="button" onclick="toggleAdminHistoryDrawer()" id="btnToggleHistoryDrawer"
-                  class="h-10 px-2 sm:px-3.5 bg-card hover:bg-muted text-foreground border border-border rounded-xl text-xs sm:text-sm font-semibold shadow-2xs transition flex items-center justify-center gap-1 sm:gap-2 cursor-pointer hover:border-primary/40 active:scale-95">
-                  <i data-lucide="history" class="text-primary text-xs shrink-0"></i> 
-                  <span class="whitespace-nowrap">ประวัติย้อนหลัง</span>
-                  <span id="adminHistoryBadgeCount" class="px-1.5 py-0.5 rounded-full text-[10px] sm:text-xs font-bold bg-primary/10 text-primary shrink-0">0</span>
-                  <i data-lucide="chevron-down" id="adminHistoryChevron" class="text-[10px] transition-transform duration-200 shrink-0"></i>
-                </button>
+              <div class="flex flex-col gap-2 w-full sm:w-[200px] shrink-0">
                 <button type="button" onclick="exportSummaryExcel()"
-                  class="h-10 px-2 sm:px-4 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs sm:text-sm font-bold shadow-xs transition flex items-center justify-center gap-1 sm:gap-2 cursor-pointer active:scale-95">
-                  <i data-lucide="file-spreadsheet" class="text-xs shrink-0"></i>
-                  <span id="summaryDownloadBtnText" class="whitespace-nowrap">ดาวน์โหลด (.xlsx)</span>
+                  class="w-full h-9 px-4 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-xs transition active:scale-95 inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
+                  <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 shrink-0"></i>
+                  <span id="summaryDownloadBtnText">ดาวน์โหลด (.xlsx)</span>
+                </button>
+                <button type="button" onclick="toggleAdminHistoryDrawer()" id="btnToggleHistoryDrawer"
+                  class="w-full h-9 px-4 rounded-full bg-muted/70 hover:bg-muted text-foreground border border-border text-xs font-semibold transition active:scale-95 inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer hover:border-primary/40">
+                  <i data-lucide="history" class="w-3.5 h-3.5 text-primary shrink-0"></i>
+                  <span>ประวัติย้อนหลัง</span>
+                  <span id="adminHistoryBadgeCount" class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-primary/15 text-primary shrink-0">0</span>
+                  <i data-lucide="chevron-down" id="adminHistoryChevron" class="w-3.5 h-3.5 transition-transform duration-200 shrink-0"></i>
                 </button>
               </div>
             </div>
@@ -6345,8 +6348,8 @@
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <h3 class="font-bold text-sm text-foreground">รายชื่อสมาชิกชมรม</h3>
                 <div class="flex gap-1.5 text-xs">
-                  <button type="button" onclick="setSummaryFilter('ALL')" id="sumBtn_ALL" class="px-3 py-1.5 rounded-xl font-bold bg-primary text-primary-foreground shadow-xs transition">แสดงทั้งหมด</button>
-                  <button type="button" onclick="setSummaryFilter('ABSENT_LEAVE')" id="sumBtn_ABSENT_LEAVE" class="px-3 py-1.5 rounded-xl font-semibold bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 transition">แสดงเฉพาะคนขาด / ลา</button>
+                  <button type="button" onclick="setSummaryFilter('ALL')" id="sumBtn_ALL" class="h-8 px-3.5 rounded-full font-bold bg-primary text-primary-foreground shadow-xs transition whitespace-nowrap cursor-pointer">แสดงทั้งหมด</button>
+                  <button type="button" onclick="setSummaryFilter('ABSENT_LEAVE')" id="sumBtn_ABSENT_LEAVE" class="h-8 px-3.5 rounded-full font-semibold bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 transition whitespace-nowrap cursor-pointer">แสดงเฉพาะคนขาด / ลา</button>
                 </div>
               </div>
 
