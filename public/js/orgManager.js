@@ -185,14 +185,16 @@
     const allOrgs = getOrganizations();
     const validIds = new Set(allOrgs.map(o => o.id));
     if (!user) return ['org_comsan'];
+    // Legacy founder account migration: before per-org adminOrgs is explicitly configured,
+    // COMSAN-01 keeps access to existing orgs so the founder is never locked out.
+    // Once saved with explicit adminOrgs, strict user.orgAccess applies to COMSAN-01 too.
+    if (user.id === 'COMSAN-01' && user.isAdmin && !Array.isArray(user.adminOrgs)) {
+      return allOrgs.map(o => o.id);
+    }
     // Strictly obey user.orgAccess — being an Admin in one org NEVER auto-grants access to all orgs!
     if (Array.isArray(user.orgAccess)) {
       const filtered = user.orgAccess.map(String).filter(id => validIds.has(id));
       return Array.from(new Set(filtered));
-    }
-    // Backward compatibility for legacy accounts that do not have orgAccess yet
-    if (user.id === 'COMSAN-01' && user.isAdmin) {
-      return allOrgs.map(o => o.id);
     }
     return ['org_comsan'];
   }

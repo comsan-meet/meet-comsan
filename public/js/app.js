@@ -781,13 +781,23 @@ function renderAll() {
     const uTab = window.activeUserTab || 'HOME';
     const uSub = window.activeUserToolSubTab || 'FILES';
 
-    // Sync Admin role dynamically from the logged-in user's per-organization Admin rights
+    // Sync Admin role & verify org membership dynamically for the logged-in user
     if (window.currentUserId && Array.isArray(state.users) && state.users.length > 0) {
       const meAcc = state.users.find(u => u && u.id === window.currentUserId);
       if (meAcc) {
         const activeOrgId = (window.OrgManager && typeof window.OrgManager.getActiveOrgId === 'function')
           ? window.OrgManager.getActiveOrgId()
           : 'org_comsan';
+        // Guard: never trap a user inside an org they no longer have access to
+        if (window.OrgManager && typeof window.OrgManager.userHasOrgAccess === 'function' && !window.OrgManager.userHasOrgAccess(meAcc, activeOrgId)) {
+          const accessible = window.OrgManager.getUserAccessibleOrgs(meAcc);
+          const fallbackOrg = accessible && accessible[0] ? accessible[0].id : 'org_comsan';
+          if (fallbackOrg && fallbackOrg !== activeOrgId && typeof window.OrgManager.setActiveOrgId === 'function') {
+            window.OrgManager.setActiveOrgId(fallbackOrg);
+            window.location.reload();
+            return;
+          }
+        }
         const shouldBeAdmin = (window.OrgManager && typeof window.OrgManager.isUserAdminInOrg === 'function')
           ? window.OrgManager.isUserAdminInOrg(meAcc, activeOrgId)
           : Boolean(meAcc.isAdmin);
