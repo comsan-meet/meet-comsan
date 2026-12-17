@@ -775,9 +775,14 @@
       try { localStorage.setItem('comsan_active_org_id', orgId || 'org_comsan'); } catch (e) {}
     }
 
+    const targetOrgId = orgId || 'org_comsan';
+    const isOrgAdmin = (window.OrgManager && typeof window.OrgManager.isUserAdminInOrg === 'function')
+      ? window.OrgManager.isUserAdminInOrg(user, targetOrgId)
+      : Boolean(user.isAdmin);
+
     localStorage.setItem('comsan_user_id', user.id);
     localStorage.setItem('comsan_user_auth', 'true');
-    if (user.isAdmin) {
+    if (isOrgAdmin) {
       localStorage.setItem('comsan_admin_auth', 'true');
     } else {
       localStorage.removeItem('comsan_admin_auth');
@@ -786,7 +791,7 @@
     const dest = getRedirectTarget('/home');
     const adminPaths = ['/dashboard', '/setconference', '/checkin', '/voting', '/queue', '/summary', '/members', '/customize', '/database'];
     const wantsAdminRoute = adminPaths.some(p => dest === p || dest.startsWith(p + '?'));
-    const role = (user.isAdmin && (options.preferAdmin || wantsAdminRoute)) ? 'ADMIN' : 'USER';
+    const role = (isOrgAdmin && (options.preferAdmin || wantsAdminRoute)) ? 'ADMIN' : 'USER';
     localStorage.setItem('comsan_role', role);
 
     window.location.replace(dest);

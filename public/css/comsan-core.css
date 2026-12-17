@@ -243,6 +243,54 @@ h1, h2, h3, h4, h5, h6, .font-heading {
 }
 
 /* =========================================================================
+   GLOBAL AURA CIRCULAR CHECKBOX (Consistent with /auth Login Checkbox)
+   Applies automatically to all visible checkboxes site-wide (excludes sr-only toggle switches)
+   ========================================================================= */
+input[type="checkbox"]:not(.sr-only):not(.native-checkbox) {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  width: 18px !important;
+  height: 18px !important;
+  min-width: 18px !important;
+  min-height: 18px !important;
+  border-radius: 9999px !important;
+  border: 1.5px solid hsl(var(--border)) !important;
+  background-color: hsl(var(--background)) !important;
+  display: inline-grid !important;
+  place-content: center !important;
+  cursor: pointer;
+  flex-shrink: 0 !important;
+  transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, transform 0.12s ease !important;
+}
+.dark input[type="checkbox"]:not(.sr-only):not(.native-checkbox) {
+  border-color: rgba(148, 163, 184, 0.45) !important;
+  background-color: rgba(15, 23, 42, 0.9) !important;
+}
+input[type="checkbox"]:not(.sr-only):not(.native-checkbox):hover {
+  border-color: #6366f1 !important;
+}
+input[type="checkbox"]:not(.sr-only):not(.native-checkbox):checked {
+  border-color: transparent !important;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.2 6.2 4.8 8.8 9.8 3.4'/%3E%3C/svg%3E"),
+    linear-gradient(180deg, #4f46e5 0%, #3730a3 100%) !important;
+  background-size: 10px 10px, 100% 100% !important;
+  background-position: center, center !important;
+  background-repeat: no-repeat, no-repeat !important;
+  box-shadow: 0 2px 8px rgba(79, 70, 229, 0.32) !important;
+}
+.dark input[type="checkbox"]:not(.sr-only):not(.native-checkbox):checked {
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.2 6.2 4.8 8.8 9.8 3.4'/%3E%3C/svg%3E"),
+    linear-gradient(180deg, #6366f1 0%, #4f46e5 100%) !important;
+  box-shadow: 0 2px 10px rgba(99, 102, 241, 0.4) !important;
+}
+input[type="checkbox"]:not(.sr-only):not(.native-checkbox):focus-visible {
+  outline: none !important;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.28) !important;
+}
+
+/* =========================================================================
    UTILITY CLASSES (TAILWIND-COMPATIBLE FROM COMSAN CHOICE)
    ========================================================================= */
 .bg-background { background-color: hsl(var(--background)); }

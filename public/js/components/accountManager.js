@@ -6,18 +6,47 @@
 (function () {
   'use strict';
 
+  const REGISTRY_CACHE_KEY = 'comsan_accounts_registry_cache_v1';
+
+  function loadRegistryCache() {
+    try {
+      const raw = localStorage.getItem(REGISTRY_CACHE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return (parsed && typeof parsed === 'object') ? parsed : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function persistRegistryCache(regState) {
+    if (!regState || typeof regState !== 'object') return;
+    try {
+      localStorage.setItem(REGISTRY_CACHE_KEY, JSON.stringify(regState));
+    } catch (e) {}
+  }
+
+  if (!window._globalAccountsRegistry) {
+    const cachedReg = loadRegistryCache();
+    if (cachedReg) window._globalAccountsRegistry = cachedReg;
+  }
+
   window.adminAccountFilterMode = window.adminAccountFilterMode || 'ALL';
-  window.adminAccountOrgFilter = window.adminAccountOrgFilter || 'ALL';
+  if (!window.adminAccountOrgFilter) {
+    window.adminAccountOrgFilter = (window.OrgManager && typeof window.OrgManager.getActiveOrgId === 'function')
+      ? window.OrgManager.getActiveOrgId()
+      : 'ALL';
+  }
   window.adminAccountSearchQuery = window.adminAccountSearchQuery || '';
   let _cachedLegacyComsanUsers = null;
 
   function renderOrgAccessBadges(user) {
     if (!window.OrgManager) return '';
     const orgs = window.OrgManager.getOrganizations();
-    if (user && user.isAdmin) {
-      return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25">ทุกองค์กร (${orgs.length})</span>`;
-    }
     const ids = window.OrgManager.getUserOrgIds(user);
+    if (!ids || ids.length === 0) {
+      return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-muted text-muted-foreground border border-border">ยังไม่สังกัดองค์กร</span>`;
+    }
     return ids.map(id => {
       const org = orgs.find(o => o.id === id);
       if (!org) return '';
@@ -138,7 +167,9 @@
         if (!u || !u.id || deletedSet.has(String(u.id))) return;
         const isManaged = Boolean(
           u.email || u.authUid || u.isAdmin || u.accountStatus === 'SUSPENDED' ||
-          (Array.isArray(u.orgAccess) && u.orgAccess.length > 0) ||
+          Array.isArray(u.orgAccess) ||
+          Array.isArray(u.adminOrgs) ||
+          (u.orgPositions && Object.keys(u.orgPositions).length > 0) ||
           Number(u.accountUpdatedAt || 0) > 0
         );
         if (!isManaged) return;
@@ -166,6 +197,12 @@
         deletedAccountIds: Array.from(deletedSet).slice(-300)
       };
       window._globalAccountsRegistry = regState;
+      persistRegistryCache(regState);
+      if (window.supabaseSocketAdapter && typeof window.supabaseSocketAdapter.applyAccountsRegistryToState === 'function') {
+        window.supabaseSocketAdapter.lastAccountsRegistryMs = Date.now();
+        window.supabaseSocketAdapter.applyAccountsRegistryToState(regState);
+      }
+      if (typeof window.saveLocalState === 'function') window.saveLocalState();
 
       const payload = {
         id: 'accounts_registry',
@@ -182,15 +219,8 @@
         },
         body: JSON.stringify(payload)
       });
-      if (window.supabaseSocketAdapter) {
-        window.supabaseSocketAdapter.lastAccountsRegistryMs = Date.now();
-        if (typeof window.supabaseSocketAdapter.applyAccountsRegistryToState === 'function') {
-          window.supabaseSocketAdapter.applyAccountsRegistryToState(regState);
-        }
-        // Push event-driven update to other connected devices via Realtime Broadcast (zero polling needed!)
-        if (typeof window.supabaseSocketAdapter.broadcastEvent === 'function') {
-          window.supabaseSocketAdapter.broadcastEvent('accounts:update', regState);
-        }
+      if (window.supabaseSocketAdapter && typeof window.supabaseSocketAdapter.broadcastEvent === 'function') {
+        window.supabaseSocketAdapter.broadcastEvent('accounts:update', regState);
       }
     } catch (e) {
       console.warn('saveAccountsRegistryDirect warning:', e);
@@ -239,6 +269,7 @@
         );
       }
       window._globalAccountsRegistry = reg;
+      persistRegistryCache(reg);
 
       // If currently viewing a non-default org, also load org_comsan's legacy users once for Admin /members global access management
       const activeOrgId = (window.OrgManager && window.OrgManager.getActiveOrgId) ? window.OrgManager.getActiveOrgId() : 'org_comsan';
@@ -358,10 +389,29 @@
     const pendingWaiting = allPending.filter(p => p && p.accountStatus === 'PENDING');
     const pendingRejected = allPending.filter(p => p && p.accountStatus === 'REJECTED');
 
-    const approvedCount = users.filter(u => u && u.accountStatus !== 'SUSPENDED').length;
-    const suspendedCount = users.filter(u => u && u.accountStatus === 'SUSPENDED').length;
-    const adminCount = users.filter(u => u && u.isAdmin).length;
-    const kkuCount = users.filter(u => u && u.authProvider === 'kku').length;
+    const activeOrgId = (window.OrgManager && typeof window.OrgManager.getActiveOrgId === 'function')
+      ? window.OrgManager.getActiveOrgId()
+      : 'org_comsan';
+    const orgFilter = window.adminAccountOrgFilter || activeOrgId || 'ALL';
+    const targetOrgForScope = (orgFilter && orgFilter !== 'ALL') ? orgFilter : activeOrgId;
+
+    const scopedUsers = (orgFilter !== 'ALL' && window.OrgManager && typeof window.OrgManager.userHasOrgAccess === 'function')
+      ? users.filter(u => u && window.OrgManager.userHasOrgAccess(u, orgFilter))
+      : users;
+
+    const approvedCount = scopedUsers.filter(u => u && u.accountStatus !== 'SUSPENDED').length;
+    const suspendedCount = scopedUsers.filter(u => u && u.accountStatus === 'SUSPENDED').length;
+    const adminCount = scopedUsers.filter(u => {
+      if (!u) return false;
+      if (orgFilter !== 'ALL' && window.OrgManager && typeof window.OrgManager.isUserAdminInOrg === 'function') {
+        return window.OrgManager.isUserAdminInOrg(u, orgFilter);
+      }
+      if (window.OrgManager && typeof window.OrgManager.getUserAdminOrgIds === 'function') {
+        return window.OrgManager.getUserAdminOrgIds(u).length > 0;
+      }
+      return Boolean(u.isAdmin);
+    }).length;
+    const kkuCount = scopedUsers.filter(u => u && u.authProvider === 'kku').length;
 
     // 1. Update KPI Stat Counters
     const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = String(val); };
@@ -369,7 +419,7 @@
     setText('accStatApproved', approvedCount);
     setText('accStatKku', kkuCount);
     setText('accStatAdmin', adminCount);
-    setText('totalImportedUsers', users.length);
+    setText('totalImportedUsers', scopedUsers.length);
 
     const pendingPillBadge = document.getElementById('accTabPendingCount');
     if (pendingPillBadge) {
@@ -391,7 +441,6 @@
 
     // 2b. Render Organization Filter Bar inside /members (HTML-diffed so buttons never flicker!)
     const orgFilterBar = document.getElementById('adminAccountsOrgFilterBar');
-    const orgFilter = window.adminAccountOrgFilter || 'ALL';
     if (orgFilterBar && window.OrgManager) {
       const orgs = window.OrgManager.getOrganizations();
       const nextOrgFilterHtml = [
@@ -500,7 +549,14 @@
         if (!u) return false;
         if (mode === 'APPROVED' && u.accountStatus === 'SUSPENDED') return false;
         if (mode === 'SUSPENDED' && u.accountStatus !== 'SUSPENDED') return false;
-        if (mode === 'ADMIN' && !u.isAdmin) return false;
+        if (mode === 'ADMIN') {
+          const isAdm = (orgFilter !== 'ALL' && window.OrgManager && typeof window.OrgManager.isUserAdminInOrg === 'function')
+            ? window.OrgManager.isUserAdminInOrg(u, orgFilter)
+            : ((window.OrgManager && typeof window.OrgManager.getUserAdminOrgIds === 'function')
+              ? window.OrgManager.getUserAdminOrgIds(u).length > 0
+              : Boolean(u.isAdmin));
+          if (!isAdm) return false;
+        }
         if (mode === 'KKU' && u.authProvider !== 'kku') return false;
         if (orgFilter !== 'ALL' && window.OrgManager && !window.OrgManager.userHasOrgAccess(u, orgFilter)) return false;
         return matchesSearch(u, q);
@@ -516,12 +572,18 @@
             <p class="text-xs font-semibold text-muted-foreground">ไม่พบบัญชีผู้ใช้ที่ตรงกับเงื่อนไข</p>
           </div>`;
       } else {
+        const trashBtnTitle = (orgFilter !== 'ALL') ? 'นำออกจากองค์กรนี้' : 'ลบบัญชีผู้ใช้ถาวร';
         nextRosterHtml = filteredUsers.map(u => {
           const isSuspended = u.accountStatus === 'SUSPENDED';
-          const targetOrgForId = (orgFilter && orgFilter !== 'ALL') ? orgFilter : undefined;
           const displayMemberId = (typeof window.getMemberDisplayId === 'function')
-            ? window.getMemberDisplayId(u, targetOrgForId, users)
+            ? window.getMemberDisplayId(u, targetOrgForScope, users)
             : u.id;
+          const displayPosition = (typeof window.getMemberPosition === 'function')
+            ? window.getMemberPosition(u, targetOrgForScope)
+            : (u.position || 'สมาชิกชมรม');
+          const isOrgAdmin = (window.OrgManager && typeof window.OrgManager.isUserAdminInOrg === 'function')
+            ? window.OrgManager.isUserAdminInOrg(u, targetOrgForScope)
+            : Boolean(u.isAdmin);
           return `
             <div class="p-3 sm:p-3.5 rounded-2xl ${isSuspended ? 'bg-rose-500/[0.04] border-rose-500/25 opacity-85' : 'bg-muted/25 border-border hover:border-primary/30'} border flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition">
               <div class="flex items-center gap-3 min-w-0 flex-1 cursor-pointer" onclick="openMemberProfilePopup('${esc(u.id)}')" title="คลิกดูรายละเอียด ${esc(u.nickname)}">
@@ -531,11 +593,11 @@
                     <span class="text-xs sm:text-sm font-bold text-foreground truncate hover:underline">${esc(u.nickname)} <span class="font-normal text-muted-foreground">(${esc(u.firstName)} ${esc(u.lastName)})</span></span>
                     <span class="text-[10px] font-mono px-1.5 py-0.5 rounded-md bg-muted text-muted-foreground font-semibold">${esc(displayMemberId)}</span>
                     ${renderProviderBadge(u.authProvider)}
-                    ${u.isAdmin ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border border-indigo-500/30"><i data-lucide="shield" class="w-2.5 h-2.5"></i> ADMIN</span>` : ''}
+                    ${isOrgAdmin ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border border-indigo-500/30"><i data-lucide="shield" class="w-2.5 h-2.5"></i> ADMIN</span>` : ''}
                     ${isSuspended ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-600 dark:text-rose-400">ถูกระงับ</span>` : ''}
                   </div>
                   <p class="text-[11px] text-muted-foreground truncate">
-                    ${u.email ? `<span class="font-mono text-foreground/80">${esc(u.email)}</span> • ` : ''}${u.studentId ? `รหัส ${esc(u.studentId)} • ` : ''}${esc(u.position || 'สมาชิกชมรม')} • ${esc(u.major || '-')} ${u.year ? `ปี ${esc(u.year)}` : ''}
+                    ${u.email ? `<span class="font-mono text-foreground/80">${esc(u.email)}</span> • ` : ''}${u.studentId ? `รหัส ${esc(u.studentId)} • ` : ''}${esc(displayPosition)} • ${esc(u.major || '-')} ${u.year ? `ปี ${esc(u.year)}` : ''}
                   </p>
                   <div class="flex flex-wrap items-center gap-1 pt-0.5">${renderOrgAccessBadges(u)}</div>
                 </div>
@@ -547,15 +609,15 @@
                   <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
                   <span>แก้ไข</span>
                 </button>
-                <button type="button" onclick="toggleUserAdminRole('${esc(u.id)}')" title="${u.isAdmin ? 'ถอดสิทธิ์ Admin' : 'แต่งตั้งเป็น Admin'}"
-                  class="p-1.5 rounded-xl border ${u.isAdmin ? 'border-indigo-500/40 bg-indigo-500/15 text-indigo-600 dark:text-indigo-400' : 'border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground'} transition cursor-pointer">
+                <button type="button" onclick="toggleUserAdminRole('${esc(u.id)}')" title="${isOrgAdmin ? 'ถอดสิทธิ์ Admin ในองค์กรนี้' : 'แต่งตั้งเป็น Admin ในองค์กรนี้'}"
+                  class="p-1.5 rounded-xl border ${isOrgAdmin ? 'border-indigo-500/40 bg-indigo-500/15 text-indigo-600 dark:text-indigo-400' : 'border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground'} transition cursor-pointer">
                   <i data-lucide="shield" class="w-3.5 h-3.5"></i>
                 </button>
                 <button type="button" onclick="toggleUserSuspendStatus('${esc(u.id)}')" title="${isSuspended ? 'เปิดใช้งานบัญชีอีกครั้ง' : 'ระงับการใช้งานชั่วคราว'}"
                   class="p-1.5 rounded-xl border ${isSuspended ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-600' : 'border-border bg-card hover:bg-amber-500/10 text-muted-foreground hover:text-amber-600'} transition cursor-pointer">
                   <i data-lucide="${isSuspended ? 'check-circle-2' : 'ban'}" class="w-3.5 h-3.5"></i>
                 </button>
-                <button type="button" onclick="deleteUserAccount('${esc(u.id)}')" title="ลบบัญชีผู้ใช้ถาวร"
+                <button type="button" onclick="deleteUserAccount('${esc(u.id)}')" title="${esc(trashBtnTitle)}"
                   class="p-1.5 rounded-xl border border-border bg-card hover:bg-rose-500/10 hover:border-rose-500/30 text-muted-foreground hover:text-rose-600 transition cursor-pointer">
                   <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                 </button>
@@ -624,11 +686,23 @@
   }
 
   function openEditAccountModal(userId) {
-    const user = getGlobalAccountUsersList().find(u => u && u.id === userId);
+    const allUsers = getGlobalAccountUsersList();
+    const user = allUsers.find(u => u && u.id === userId);
     if (!user) return;
 
     const modal = document.getElementById('adminEditAccountModal');
     if (!modal) return;
+
+    const activeOrgId = (window.OrgManager && typeof window.OrgManager.getActiveOrgId === 'function')
+      ? window.OrgManager.getActiveOrgId()
+      : 'org_comsan';
+    const targetOrgId = (window.adminAccountOrgFilter && window.adminAccountOrgFilter !== 'ALL')
+      ? window.adminAccountOrgFilter
+      : activeOrgId;
+    const targetOrg = (window.OrgManager && typeof window.OrgManager.getOrgById === 'function')
+      ? (window.OrgManager.getOrgById(targetOrgId) || { id: targetOrgId, name: 'องค์กรปัจจุบัน' })
+      : { id: targetOrgId, name: 'ชมรมคมสัน' };
+    modal.dataset.targetOrgId = targetOrg.id;
 
     const setVal = (id, v) => {
       const el = document.getElementById(id);
@@ -638,6 +712,10 @@
         el.dispatchEvent(new Event('change', { bubbles: false }));
       }
     };
+    const orgPosition = (typeof window.getMemberPosition === 'function')
+      ? window.getMemberPosition(user, targetOrg)
+      : (user.position || 'สมาชิกชมรม');
+
     setVal('editAccUserId', user.id);
     setVal('editAccEmail', user.email || '');
     setVal('editAccFirstName', user.firstName || '');
@@ -646,14 +724,26 @@
     setVal('editAccStudentId', user.studentId || '');
     setVal('editAccYear', user.year || '1');
     setVal('editAccMajor', user.major || '');
-    setVal('editAccPosition', user.position || 'สมาชิกชมรม');
+    setVal('editAccPosition', orgPosition);
     setVal('editAccNewPassword', '');
     setVal('editAccStatus', user.accountStatus || 'APPROVED');
 
-    const adminCb = document.getElementById('editAccIsAdmin');
-    if (adminCb) adminCb.checked = Boolean(user.isAdmin);
+    const posLabel = document.getElementById('editAccPositionLabel');
+    if (posLabel) posLabel.textContent = `ฝ่าย / ตำแหน่ง (${targetOrg.name})`;
 
-    // Populate Organization Access Checkboxes
+    const adminTitle = document.getElementById('editAccIsAdminTitle');
+    if (adminTitle) adminTitle.textContent = `แต่งตั้งสิทธิ์ผู้ดูแลระบบ (ADMIN) · ${targetOrg.name}`;
+    const adminDesc = document.getElementById('editAccIsAdminDesc');
+    if (adminDesc) adminDesc.textContent = `ให้สิทธิ์ผู้ดูแลระบบเฉพาะใน "${targetOrg.name}" (แยกสิทธิ์อิสระจากองค์กรอื่น)`;
+
+    const adminCb = document.getElementById('editAccIsAdmin');
+    if (adminCb) {
+      adminCb.checked = (window.OrgManager && typeof window.OrgManager.isUserAdminInOrg === 'function')
+        ? window.OrgManager.isUserAdminInOrg(user, targetOrg.id)
+        : Boolean(user.isAdmin);
+    }
+
+    // Populate Organization Access Checkboxes (global Aura circular checkboxes)
     const orgBox = document.getElementById('editAccOrgAccessBox');
     if (orgBox && window.OrgManager) {
       const orgs = window.OrgManager.getOrganizations();
@@ -662,8 +752,8 @@
         const checked = userOrgIds.has(org.id) ? 'checked' : '';
         const color = org.color || '#4f46e5';
         return `
-          <label class="w-full h-10 px-3.5 rounded-full border border-border bg-background hover:border-primary/50 text-xs font-semibold text-foreground cursor-pointer select-none transition flex items-center gap-2 min-w-0 overflow-hidden">
-            <input type="checkbox" name="editAccOrgAccessItem" value="${esc(org.id)}" ${checked} class="w-3.5 h-3.5 rounded accent-indigo-600 cursor-pointer shrink-0" />
+          <label class="w-full h-10 px-3.5 rounded-full border border-border bg-background hover:border-primary/50 text-xs font-semibold text-foreground cursor-pointer select-none transition flex items-center gap-2.5 min-w-0 overflow-hidden">
+            <input type="checkbox" name="editAccOrgAccessItem" value="${esc(org.id)}" ${checked} class="cursor-pointer shrink-0" />
             <span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${esc(color)}"></span>
             <span class="truncate">${esc(org.name)}</span>
           </label>
@@ -672,7 +762,7 @@
     }
 
     const codeLabel = document.getElementById('editAccCodeBadge');
-    if (codeLabel) codeLabel.textContent = (typeof window.getMemberDisplayId === 'function') ? window.getMemberDisplayId(user) : user.id;
+    if (codeLabel) codeLabel.textContent = (typeof window.getMemberDisplayId === 'function') ? window.getMemberDisplayId(user, targetOrg.id, allUsers) : user.id;
 
     modal.classList.remove('hidden');
     modal.classList.add('flex');
@@ -693,6 +783,14 @@
     const userId = document.getElementById('editAccUserId')?.value;
     if (!userId) return;
 
+    const modal = document.getElementById('adminEditAccountModal');
+    const activeOrgId = (window.OrgManager && typeof window.OrgManager.getActiveOrgId === 'function')
+      ? window.OrgManager.getActiveOrgId()
+      : 'org_comsan';
+    const targetOrgId = (modal && modal.dataset && modal.dataset.targetOrgId)
+      ? modal.dataset.targetOrgId
+      : activeOrgId;
+
     const selectedOrgs = Array.from(document.querySelectorAll('input[name="editAccOrgAccessItem"]:checked'))
       .map(el => String(el.value || '').trim())
       .filter(Boolean);
@@ -703,6 +801,7 @@
 
     const payload = {
       userId,
+      orgId: targetOrgId,
       email: document.getElementById('editAccEmail')?.value || '',
       firstName: document.getElementById('editAccFirstName')?.value || '',
       lastName: document.getElementById('editAccLastName')?.value || '',
@@ -710,7 +809,7 @@
       studentId: document.getElementById('editAccStudentId')?.value || '',
       year: document.getElementById('editAccYear')?.value || '',
       major: document.getElementById('editAccMajor')?.value || '',
-      position: document.getElementById('editAccPosition')?.value || 'สมาชิกชมรม',
+      position: document.getElementById('editAccPosition')?.value || 'สมาชิก',
       accountStatus: document.getElementById('editAccStatus')?.value || 'APPROVED',
       isAdmin: Boolean(document.getElementById('editAccIsAdmin')?.checked),
       orgAccess: selectedOrgs
@@ -719,12 +818,35 @@
     const newPass = (document.getElementById('editAccNewPassword')?.value || '').trim();
     if (newPass) payload.password = newPass;
 
-    // If user is not currently in this org's local state.users (e.g., editing a Club-only member while viewing SMO), update directly in global accounts_registry!
+    // If user is not currently in this org's local state.users, update directly in global accounts_registry!
     const existsInActiveOrg = (window.appState?.users || []).some(u => u && u.id === userId);
     if (!existsInActiveOrg) {
       const existingGlobal = getGlobalAccountUsersList().find(u => u && u.id === userId);
       if (existingGlobal) {
         const cleanEmail = String(payload.email || '').trim().toLowerCase();
+        const nextOrgPositions = (existingGlobal.orgPositions && typeof existingGlobal.orgPositions === 'object')
+          ? { ...existingGlobal.orgPositions }
+          : {};
+        const cleanPos = payload.position.trim() || 'สมาชิก';
+        nextOrgPositions[targetOrgId] = cleanPos;
+
+        let nextAdminOrgs = (window.OrgManager && typeof window.OrgManager.getUserAdminOrgIds === 'function')
+          ? [...window.OrgManager.getUserAdminOrgIds(existingGlobal)]
+          : (Array.isArray(existingGlobal.adminOrgs) ? [...existingGlobal.adminOrgs] : (existingGlobal.isAdmin ? [targetOrgId] : []));
+        if (payload.isAdmin) {
+          if (!nextAdminOrgs.includes(targetOrgId)) nextAdminOrgs.push(targetOrgId);
+        } else {
+          nextAdminOrgs = nextAdminOrgs.filter(id => id !== targetOrgId);
+        }
+        nextAdminOrgs = nextAdminOrgs.filter(id => selectedOrgs.includes(id));
+
+        const nextOrgMemberIds = (existingGlobal.orgMemberIds && typeof existingGlobal.orgMemberIds === 'object')
+          ? { ...existingGlobal.orgMemberIds }
+          : {};
+        Object.keys(nextOrgMemberIds).forEach(oid => {
+          if (!selectedOrgs.includes(oid)) delete nextOrgMemberIds[oid];
+        });
+
         const updatedGlobal = {
           ...existingGlobal,
           email: cleanEmail,
@@ -735,13 +857,19 @@
           studentId: payload.studentId.trim(),
           year: payload.year.trim(),
           major: payload.major.trim(),
-          position: payload.position.trim() || 'สมาชิกชมรม',
+          position: targetOrgId === 'org_comsan' ? cleanPos : (existingGlobal.position || 'สมาชิกชมรม'),
+          orgPositions: nextOrgPositions,
           accountStatus: payload.accountStatus,
-          isAdmin: payload.isAdmin,
+          adminOrgs: nextAdminOrgs,
+          isAdmin: nextAdminOrgs.length > 0,
           orgAccess: selectedOrgs,
+          orgMemberIds: nextOrgMemberIds,
           ...(payload.password ? { password: payload.password } : {}),
           accountUpdatedAt: Date.now()
         };
+        if (selectedOrgs.includes(activeOrgId) && window.appState && Array.isArray(window.appState.users)) {
+          window.appState.users.push(updatedGlobal);
+        }
         await saveAccountsRegistryDirect(window.appState, updatedGlobal);
         closeEditAccountModal();
         if (typeof window.showToast === 'function') window.showToast('บันทึกข้อมูลและสิทธิ์องค์กรสำเร็จ!', 'success');
@@ -764,23 +892,64 @@
   }
 
   async function toggleUserAdminRole(userId) {
-    const user = (window.appState?.users || []).find(u => u && u.id === userId);
+    const user = getGlobalAccountUsersList().find(u => u && u.id === userId);
     if (!user) return;
-    const nextAdmin = !user.isAdmin;
-    const res = await emitAccountAction('admin:toggleAdminRole', { userId, isAdmin: nextAdmin });
-    if (res && res.ok) {
+    const activeOrgId = (window.OrgManager && typeof window.OrgManager.getActiveOrgId === 'function')
+      ? window.OrgManager.getActiveOrgId()
+      : 'org_comsan';
+    const targetOrgId = (window.adminAccountOrgFilter && window.adminAccountOrgFilter !== 'ALL')
+      ? window.adminAccountOrgFilter
+      : activeOrgId;
+    const targetOrg = (window.OrgManager && typeof window.OrgManager.getOrgById === 'function')
+      ? (window.OrgManager.getOrgById(targetOrgId) || { id: targetOrgId, name: 'องค์กรนี้' })
+      : { id: targetOrgId, name: 'องค์กรนี้' };
+    const isCurrentlyAdmin = (window.OrgManager && typeof window.OrgManager.isUserAdminInOrg === 'function')
+      ? window.OrgManager.isUserAdminInOrg(user, targetOrgId)
+      : Boolean(user.isAdmin);
+    const nextAdmin = !isCurrentlyAdmin;
+
+    const existsInActiveOrg = (window.appState?.users || []).some(u => u && u.id === userId);
+    if (!existsInActiveOrg) {
+      let nextAdminOrgs = (window.OrgManager && typeof window.OrgManager.getUserAdminOrgIds === 'function')
+        ? [...window.OrgManager.getUserAdminOrgIds(user)]
+        : [];
+      if (nextAdmin) {
+        if (!nextAdminOrgs.includes(targetOrgId)) nextAdminOrgs.push(targetOrgId);
+      } else {
+        nextAdminOrgs = nextAdminOrgs.filter(id => id !== targetOrgId);
+      }
+      const updatedUser = {
+        ...user,
+        adminOrgs: nextAdminOrgs,
+        isAdmin: nextAdminOrgs.length > 0,
+        accountUpdatedAt: Date.now()
+      };
+      await saveAccountsRegistryDirect(window.appState, updatedUser);
       if (typeof window.showToast === 'function') {
         window.showToast(
-          nextAdmin ? `แต่งตั้ง "${user.nickname}" เป็นผู้ดูแลระบบ (ADMIN) แล้ว` : `ถอดสิทธิ์ Admin ของ "${user.nickname}" แล้ว`,
+          nextAdmin ? `แต่งตั้ง "${user.nickname}" เป็น Admin ใน ${targetOrg.name} แล้ว` : `ถอดสิทธิ์ Admin ของ "${user.nickname}" ใน ${targetOrg.name} แล้ว`,
           'success'
         );
       }
-      renderAdminAccountsManager();
+      renderAdminAccountsManager(true);
+      return;
+    }
+
+    const res = await emitAccountAction('admin:toggleAdminRole', { userId, isAdmin: nextAdmin, orgId: targetOrgId });
+    if (res && res.ok) {
+      await saveAccountsRegistryDirect(window.appState, res.user);
+      if (typeof window.showToast === 'function') {
+        window.showToast(
+          nextAdmin ? `แต่งตั้ง "${user.nickname}" เป็น Admin ใน ${targetOrg.name} แล้ว` : `ถอดสิทธิ์ Admin ของ "${user.nickname}" ใน ${targetOrg.name} แล้ว`,
+          'success'
+        );
+      }
+      renderAdminAccountsManager(true);
     }
   }
 
   async function toggleUserSuspendStatus(userId) {
-    const user = (window.appState?.users || []).find(u => u && u.id === userId);
+    const user = getGlobalAccountUsersList().find(u => u && u.id === userId);
     if (!user) return;
     const nextStatus = user.accountStatus === 'SUSPENDED' ? 'APPROVED' : 'SUSPENDED';
     const res = await emitAccountAction('admin:toggleAccountStatus', { userId, accountStatus: nextStatus });
@@ -791,18 +960,82 @@
           nextStatus === 'SUSPENDED' ? 'warning' : 'success'
         );
       }
-      renderAdminAccountsManager();
+      renderAdminAccountsManager(true);
     }
   }
 
   async function deleteUserAccount(userId) {
-    const user = (window.appState?.users || []).find(u => u && u.id === userId);
+    const user = getGlobalAccountUsersList().find(u => u && u.id === userId);
     if (!user) return;
-    const msg = `ยืนยันการลบบัญชี "${user.nickname} (${user.firstName} ${user.lastName})" ออกจากระบบถาวรหรือไม่?`;
+
+    const activeOrgId = (window.OrgManager && typeof window.OrgManager.getActiveOrgId === 'function')
+      ? window.OrgManager.getActiveOrgId()
+      : 'org_comsan';
+    const orgFilter = window.adminAccountOrgFilter || activeOrgId || 'ALL';
+    const isPerOrgRemove = orgFilter !== 'ALL';
+
+    if (isPerOrgRemove) {
+      const targetOrg = (window.OrgManager && typeof window.OrgManager.getOrgById === 'function')
+        ? (window.OrgManager.getOrgById(orgFilter) || { id: orgFilter, name: 'องค์กรนี้' })
+        : { id: orgFilter, name: 'องค์กรนี้' };
+      const msg = `นำ "${user.nickname} (${user.firstName} ${user.lastName})" ออกจาก ${targetOrg.name} หรือไม่?\n(จะลบสิทธิ์ออกจากองค์กรนี้เท่านั้น ไม่กระทบข้อมูลบัญชีในองค์กรอื่น)`;
+      let confirmed = false;
+      if (typeof window.showConfirmDialog === 'function') {
+        confirmed = await window.showConfirmDialog({
+          title: `นำสมาชิกออกจาก ${targetOrg.name}`,
+          message: msg,
+          confirmText: 'นำออกจากองค์กรนี้',
+          type: 'danger'
+        });
+      } else {
+        confirmed = window.confirm(msg);
+      }
+      if (!confirmed) return;
+
+      const existsInActiveOrg = (window.appState?.users || []).some(u => u && u.id === userId);
+      if (existsInActiveOrg) {
+        const res = await emitAccountAction('admin:removeFromOrg', { userId, orgId: orgFilter });
+        if (res && res.ok) {
+          await saveAccountsRegistryDirect(window.appState, res.user);
+          if (typeof window.showToast === 'function') window.showToast(`นำ "${user.nickname}" ออกจาก ${targetOrg.name} เรียบร้อยแล้ว`, 'info');
+          if (typeof window.renderAdminOrganizationsCard === 'function') window.renderAdminOrganizationsCard();
+          renderAdminAccountsManager(true);
+        }
+      } else {
+        const currentAccess = (window.OrgManager && typeof window.OrgManager.getUserOrgIds === 'function')
+          ? window.OrgManager.getUserOrgIds(user)
+          : (Array.isArray(user.orgAccess) ? user.orgAccess : []);
+        const nextAccess = currentAccess.filter(id => id !== orgFilter);
+        const currentAdminOrgs = (window.OrgManager && typeof window.OrgManager.getUserAdminOrgIds === 'function')
+          ? window.OrgManager.getUserAdminOrgIds(user)
+          : [];
+        const nextAdminOrgs = currentAdminOrgs.filter(id => id !== orgFilter);
+        const nextOrgIds = (user.orgMemberIds && typeof user.orgMemberIds === 'object') ? { ...user.orgMemberIds } : {};
+        delete nextOrgIds[orgFilter];
+        const nextOrgPositions = (user.orgPositions && typeof user.orgPositions === 'object') ? { ...user.orgPositions } : {};
+        delete nextOrgPositions[orgFilter];
+        const updatedUser = {
+          ...user,
+          orgAccess: nextAccess,
+          adminOrgs: nextAdminOrgs,
+          isAdmin: nextAdminOrgs.length > 0,
+          orgMemberIds: nextOrgIds,
+          orgPositions: nextOrgPositions,
+          accountUpdatedAt: Date.now()
+        };
+        await saveAccountsRegistryDirect(window.appState, updatedUser);
+        if (typeof window.showToast === 'function') window.showToast(`นำ "${user.nickname}" ออกจาก ${targetOrg.name} เรียบร้อยแล้ว`, 'info');
+        if (typeof window.renderAdminOrganizationsCard === 'function') window.renderAdminOrganizationsCard();
+        renderAdminAccountsManager(true);
+      }
+      return;
+    }
+
+    const msg = `ยืนยันการลบบัญชี "${user.nickname} (${user.firstName} ${user.lastName})" ออกจากระบบทุกองค์กรถาวรหรือไม่?`;
     let confirmed = false;
     if (typeof window.showConfirmDialog === 'function') {
       confirmed = await window.showConfirmDialog({
-        title: 'ยืนยันการลบบัญชีผู้ใช้',
+        title: 'ยืนยันการลบบัญชีผู้ใช้ถาวร',
         message: msg,
         confirmText: 'ลบบัญชีถาวร',
         type: 'danger'
@@ -815,7 +1048,7 @@
     const res = await emitAccountAction('admin:deleteAccount', { userId });
     if (res && res.ok) {
       if (typeof window.showToast === 'function') window.showToast(`ลบบัญชี "${user.nickname}" เรียบร้อยแล้ว`, 'info');
-      renderAdminAccountsManager();
+      renderAdminAccountsManager(true);
     }
   }
 
@@ -1167,7 +1400,7 @@
     if (!uid) return;
     const res = await emitAction('user:updateAvatar', { userId: uid, avatarUrl: newAvatarUrl });
     if (res && res.ok) {
-      await saveAccountsRegistryDirect(res.user);
+      await saveAccountsRegistryDirect(window.appState, res.user);
       // Force update DOM avatar immediately
       const avEl = document.getElementById('userAvatarText');
       if (avEl && typeof window.updateAvatarElement === 'function') {
@@ -1472,7 +1705,7 @@
     setVal('selfEditNickname', me.nickname || '');
     setVal('selfEditStudentId', me.studentId || '');
     setVal('selfEditMajor', me.major || '');
-    setVal('selfEditPosition', me.position || '');
+    setVal('selfEditPosition', (typeof window.getMemberPosition === 'function') ? window.getMemberPosition(me) : (me.position || ''));
     setVal('selfEditNewPassword', '');
 
     const yearEl = document.getElementById('selfEditYear');
@@ -1534,8 +1767,12 @@
     const btn = document.getElementById('btnSaveSelfProfile');
     if (btn) btn.disabled = true;
 
+    const activeOrgId = (window.OrgManager && typeof window.OrgManager.getActiveOrgId === 'function')
+      ? window.OrgManager.getActiveOrgId()
+      : 'org_comsan';
     const payload = {
       userId: uid,
+      orgId: activeOrgId,
       firstName: (document.getElementById('selfEditFirstName')?.value || '').trim(),
       lastName: (document.getElementById('selfEditLastName')?.value || '').trim(),
       nickname: (document.getElementById('selfEditNickname')?.value || '').trim(),
@@ -1549,7 +1786,7 @@
     try {
       const res = await emitAction('user:updateSelfProfile', payload);
       if (res && res.ok) {
-        await saveAccountsRegistryDirect(res.user);
+        await saveAccountsRegistryDirect(window.appState, res.user);
         if (typeof window.renderAll === 'function') window.renderAll();
         if (typeof window.showToast === 'function') {
           window.showToast('บันทึกข้อมูลโปรไฟล์เรียบร้อยแล้ว', 'success');

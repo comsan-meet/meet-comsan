@@ -628,12 +628,47 @@
         if (data.studentId !== undefined) user.studentId = String(data.studentId).trim();
         if (data.year !== undefined) user.year = String(data.year).trim();
         if (data.major !== undefined) user.major = String(data.major).trim();
-        if (data.position !== undefined) user.position = String(data.position).trim() || 'สมาชิกชมรม';
+        const targetOrgId = String(
+          data.orgId ||
+          (typeof window !== 'undefined' && window.OrgManager && typeof window.OrgManager.getActiveOrgId === 'function'
+            ? window.OrgManager.getActiveOrgId()
+            : 'org_comsan')
+        );
+        if (data.position !== undefined) {
+          const cleanPos = String(data.position).trim() || (targetOrgId === 'org_comsan' ? 'สมาชิกชมรม' : 'สมาชิก');
+          if (!user.orgPositions || typeof user.orgPositions !== 'object') user.orgPositions = {};
+          user.orgPositions[targetOrgId] = cleanPos;
+          if (targetOrgId === 'org_comsan') user.position = cleanPos;
+        }
         if (data.accountStatus !== undefined) user.accountStatus = data.accountStatus;
-        if (data.isAdmin !== undefined) user.isAdmin = Boolean(data.isAdmin);
         if (Array.isArray(data.orgAccess) && data.orgAccess.length > 0) {
           user.orgAccess = Array.from(new Set(data.orgAccess.map(String)));
         }
+        const allowedOrgs = Array.isArray(user.orgAccess) ? user.orgAccess : ['org_comsan'];
+        if (data.isAdmin !== undefined || Array.isArray(data.adminOrgs)) {
+          let nextAdminOrgs = Array.isArray(data.adminOrgs)
+            ? Array.from(new Set(data.adminOrgs.map(String)))
+            : (Array.isArray(user.adminOrgs)
+                ? [...user.adminOrgs]
+                : (user.isAdmin ? [...allowedOrgs] : []));
+          if (data.isAdmin !== undefined && !Array.isArray(data.adminOrgs)) {
+            if (Boolean(data.isAdmin)) {
+              if (!nextAdminOrgs.includes(targetOrgId)) nextAdminOrgs.push(targetOrgId);
+            } else {
+              nextAdminOrgs = nextAdminOrgs.filter(id => id !== targetOrgId);
+            }
+          }
+          user.adminOrgs = nextAdminOrgs.filter(id => allowedOrgs.includes(id));
+          user.isAdmin = user.adminOrgs.length > 0;
+        } else if (Array.isArray(user.adminOrgs)) {
+          user.adminOrgs = user.adminOrgs.filter(id => allowedOrgs.includes(id));
+          user.isAdmin = user.adminOrgs.length > 0;
+        }
+        // Keep orgMemberIds in sync with allowedOrgs
+        if (!user.orgMemberIds || typeof user.orgMemberIds !== 'object') user.orgMemberIds = {};
+        Object.keys(user.orgMemberIds).forEach(oid => {
+          if (!allowedOrgs.includes(oid)) delete user.orgMemberIds[oid];
+        });
         if (data.password && String(data.password).trim()) user.password = String(data.password).trim();
         user.accountUpdatedAt = Date.now();
         result = { ok: true, user };
@@ -754,7 +789,17 @@
         user.studentId = studentId;
         if (year) user.year = year;
         user.major = major;
-        if (position) user.position = position;
+        if (position) {
+          const activeOrgId = String(
+            data.orgId ||
+            (typeof window !== 'undefined' && window.OrgManager && typeof window.OrgManager.getActiveOrgId === 'function'
+              ? window.OrgManager.getActiveOrgId()
+              : 'org_comsan')
+          );
+          if (!user.orgPositions || typeof user.orgPositions !== 'object') user.orgPositions = {};
+          user.orgPositions[activeOrgId] = position;
+          if (activeOrgId === 'org_comsan') user.position = position;
+        }
         if (newPassword) user.password = newPassword;
         user.accountUpdatedAt = Date.now();
 
@@ -830,16 +875,65 @@
       }
 
       case 'admin:toggleAdminRole': {
-        const { userId, isAdmin } = payload || {};
+        const { userId, isAdmin, orgId } = payload || {};
+        const targetOrgId = String(
+          orgId ||
+          (typeof window !== 'undefined' && window.OrgManager && typeof window.OrgManager.getActiveOrgId === 'function'
+            ? window.OrgManager.getActiveOrgId()
+            : 'org_comsan')
+        );
         const user = (state.users || []).find(u => u && u.id === userId);
         if (!user) {
           result = { ok: false, message: 'ไม่พบบัญชีผู้ใช้นี้' };
           shouldPersist = false;
           break;
         }
-        user.isAdmin = isAdmin !== undefined ? Boolean(isAdmin) : !user.isAdmin;
+        const allowedOrgs = Array.isArray(user.orgAccess) ? user.orgAccess : ['org_comsan'];
+        let nextAdminOrgs = Array.isArray(user.adminOrgs)
+          ? [...user.adminOrgs]
+          : (user.isAdmin ? [...allowedOrgs] : []);
+        const currentlyAdmin = nextAdminOrgs.includes(targetOrgId);
+        const makeAdmin = isAdmin !== undefined ? Boolean(isAdmin) : !currentlyAdmin;
+        if (makeAdmin) {
+          if (!nextAdminOrgs.includes(targetOrgId)) nextAdminOrgs.push(targetOrgId);
+        } else {
+          nextAdminOrgs = nextAdminOrgs.filter(id => id !== targetOrgId);
+        }
+        user.adminOrgs = nextAdminOrgs.filter(id => allowedOrgs.includes(id));
+        user.isAdmin = user.adminOrgs.length > 0;
         user.accountUpdatedAt = Date.now();
-        result = { ok: true, user };
+        result = { ok: true, user, isAdminInOrg: user.adminOrgs.includes(targetOrgId) };
+        break;
+      }
+
+      case 'admin:removeFromOrg': {
+        const { userId, orgId } = payload || {};
+        const targetOrgId = String(
+          orgId ||
+          (typeof window !== 'undefined' && window.OrgManager && typeof window.OrgManager.getActiveOrgId === 'function'
+            ? window.OrgManager.getActiveOrgId()
+            : 'org_comsan')
+        );
+        const user = (state.users || []).find(u => u && u.id === userId);
+        if (!user) {
+          result = { ok: false, message: 'ไม่พบบัญชีผู้ใช้นี้' };
+          shouldPersist = false;
+          break;
+        }
+        const currentOrgs = Array.isArray(user.orgAccess) ? [...user.orgAccess] : ['org_comsan'];
+        user.orgAccess = currentOrgs.filter(id => id !== targetOrgId);
+        if (Array.isArray(user.adminOrgs)) {
+          user.adminOrgs = user.adminOrgs.filter(id => id !== targetOrgId);
+          user.isAdmin = user.adminOrgs.length > 0;
+        }
+        if (user.orgMemberIds && typeof user.orgMemberIds === 'object') {
+          delete user.orgMemberIds[targetOrgId];
+        }
+        if (user.orgPositions && typeof user.orgPositions === 'object') {
+          delete user.orgPositions[targetOrgId];
+        }
+        user.accountUpdatedAt = Date.now();
+        result = { ok: true, user, removedOrgId: targetOrgId };
         break;
       }
 

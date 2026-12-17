@@ -299,8 +299,11 @@ function updateSidebarProfile() {
   }
 
   if (me) {
+    const displayPos = (typeof window.getMemberPosition === 'function')
+      ? window.getMemberPosition(me)
+      : (me.position || 'ผู้เข้าร่วมประชุม');
     nameEl.textContent = me.nickname ? `${me.nickname} (${me.firstName})` : me.id;
-    if (roleEl) roleEl.textContent = me.position ? `${me.position}` : 'ผู้เข้าร่วมประชุม';
+    if (roleEl) roleEl.textContent = displayPos;
     if (initialEl) initialEl.textContent = (me.nickname || me.firstName || 'U').charAt(0);
     if (avatarContainer && typeof window.updateAvatarElement === 'function') {
       window.updateAvatarElement(avatarContainer, me);

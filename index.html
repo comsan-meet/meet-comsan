@@ -124,7 +124,7 @@
   </script>
 
   <!-- Core Unified Design System (Extracted for browser caching) -->
-  <link rel="stylesheet" href="css/comsan-core.css?v=20261217_11" />
+  <link rel="stylesheet" href="css/comsan-core.css?v=20261217_24" />
 
   <!-- Modular CSS Architecture (Comsan Choice Design Tokens & Components) -->
   <link rel="stylesheet" href="css/theme.css?v=20261217_11" />
@@ -6963,7 +6963,7 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div class="space-y-1 min-w-0">
-            <label class="block font-semibold text-muted-foreground pl-1" for="editAccPosition">ฝ่าย / ตำแหน่ง</label>
+            <label id="editAccPositionLabel" class="block font-semibold text-muted-foreground pl-1" for="editAccPosition">ฝ่าย / ตำแหน่ง</label>
             <input type="text" id="editAccPosition" list="comsanDepartmentSuggestions"
               class="w-full h-10 px-3.5 rounded-full border border-input bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/30" />
           </div>
@@ -6997,10 +6997,10 @@
         </div>
 
         <label class="flex items-center gap-3 p-4 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 cursor-pointer">
-          <input type="checkbox" id="editAccIsAdmin" class="w-4 h-4 rounded accent-indigo-600 cursor-pointer shrink-0" />
+          <input type="checkbox" id="editAccIsAdmin" class="cursor-pointer shrink-0" />
           <div class="min-w-0">
-            <span class="font-bold text-indigo-700 dark:text-indigo-300 block">แต่งตั้งสิทธิ์ผู้ดูแลระบบ (ADMIN)</span>
-            <span class="text-[11px] text-muted-foreground">บัญชีนี้จะสามารถเข้าหน้าผู้ดูแลระบบและอนุมัติบัญชีสมาชิกอื่นได้</span>
+            <span id="editAccIsAdminTitle" class="font-bold text-indigo-700 dark:text-indigo-300 block">แต่งตั้งสิทธิ์ผู้ดูแลระบบ (ADMIN) ในองค์กรนี้</span>
+            <span id="editAccIsAdminDesc" class="text-[11px] text-muted-foreground">สิทธิ์ Admin แยกตามองค์กร — มีผลเฉพาะในองค์กรที่กำลังจัดการอยู่เท่านั้น</span>
           </div>
         </label>
 
@@ -7029,9 +7029,9 @@
 <!-- ======================================================== -->
   <!-- MODULAR JAVASCRIPT ARCHITECTURE                          -->
   <!-- ======================================================== -->
-  <script src="js/services/actionReducer.js?v=20261217_23"></script>
+  <script src="js/services/actionReducer.js?v=20261217_24"></script>
   <script src="js/supabaseConfig.js?v=20261210_05"></script>
-  <script src="js/orgManager.js?v=20261217_23"></script>
+  <script src="js/orgManager.js?v=20261217_24"></script>
   <script src="js/services/supabaseAdapter.js?v=20261217_06"></script>
   <script src="js/config.js?v=20261217_07"></script>
   <script src="js/defaultProjects.js?v=20261209_01"></script>
@@ -7040,10 +7040,10 @@
   <script src="js/utils/ui.js?v=20261217_15"></script>
   <script src="js/utils/logoAsset.js?v=20261209_01"></script>
   <script src="js/utils/export.js?v=20261209_01"></script>
-  <script src="js/components/accountManager.js?v=20261217_23"></script>
+  <script src="js/components/accountManager.js?v=20261217_24"></script>
   <script src="js/components/onboardingSettings.js?v=20261217_07"></script>
   <script src="js/components/orgAdminUI.js?v=20261217_10"></script>
-  <script src="js/components/virtualIdCard.js?v=20261217_23"></script>
+  <script src="js/components/virtualIdCard.js?v=20261217_24"></script>
   <script src="js/components/seatingChart.js?v=20261104_08"></script>
   <script src="js/components/voting.js?v=20261104_08"></script>
   <script src="js/components/chat.js?v=20261104_08"></script>
@@ -7053,9 +7053,9 @@
   <script src="js/components/analyticsChart.js?v=20261217_15"></script>
   <script src="js/components/calendar.js?v=20261217_12"></script>
   <script src="js/components/projects.js?v=20261217_09"></script>
-  <script src="js/views/navigation.js?v=20261217_14"></script>
-  <script src="js/views/userView.js?v=20261217_23"></script>
+  <script src="js/views/navigation.js?v=20261217_24"></script>
+  <script src="js/views/userView.js?v=20261217_24"></script>
   <script src="js/views/adminView.js?v=20261217_23"></script>
-  <script src="js/app.js?v=20261217_23"></script>
+  <script src="js/app.js?v=20261217_24"></script>
 </body>
 </html>

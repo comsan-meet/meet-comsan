@@ -781,11 +781,16 @@ function renderAll() {
     const uTab = window.activeUserTab || 'HOME';
     const uSub = window.activeUserToolSubTab || 'FILES';
 
-    // Sync Admin role dynamically from the logged-in user's account isAdmin flag
+    // Sync Admin role dynamically from the logged-in user's per-organization Admin rights
     if (window.currentUserId && Array.isArray(state.users) && state.users.length > 0) {
       const meAcc = state.users.find(u => u && u.id === window.currentUserId);
       if (meAcc) {
-        const shouldBeAdmin = Boolean(meAcc.isAdmin);
+        const activeOrgId = (window.OrgManager && typeof window.OrgManager.getActiveOrgId === 'function')
+          ? window.OrgManager.getActiveOrgId()
+          : 'org_comsan';
+        const shouldBeAdmin = (window.OrgManager && typeof window.OrgManager.isUserAdminInOrg === 'function')
+          ? window.OrgManager.isUserAdminInOrg(meAcc, activeOrgId)
+          : Boolean(meAcc.isAdmin);
         if (Boolean(window.isAdminAuthenticated) !== shouldBeAdmin) {
           if (typeof window.setSessionAdmin === 'function') window.setSessionAdmin(shouldBeAdmin);
           else {
@@ -1168,8 +1173,11 @@ function renderAll() {
         const orgShort = (window.OrgManager && typeof window.OrgManager.getOrgIdPrefix === 'function')
           ? window.OrgManager.getOrgIdPrefix()
           : 'CM';
+        const displayPos = (typeof window.getMemberPosition === 'function')
+          ? window.getMemberPosition(me)
+          : (me.position || 'สมาชิก');
         if (pTitle) pTitle.textContent = `${me.firstName} ${me.lastName} (${me.nickname})`;
-        if (pSub) pSub.textContent = `${me.position} • ชั้นปีที่ ${me.year} สาขา ${me.major}`;
+        if (pSub) pSub.textContent = `${displayPos} • ชั้นปีที่ ${me.year} สาขา ${me.major}`;
         if (pMemId) pMemId.textContent = displayMemberId;
         if (heroMemCode) heroMemCode.textContent = `${orgShort} • ${displayMemberId}`;
         if (pMajorYear) pMajorYear.textContent = `สาขา ${me.major} (ชั้นปีที่ ${me.year})`;

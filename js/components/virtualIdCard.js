@@ -1034,7 +1034,9 @@
       ? window.getMemberDisplayId(user, org)
       : rawMemberId;
     const studentId = user.studentId || '-';
-    const position = user.position || (user.isAdmin ? 'ผู้ดูแลระบบ' : 'สมาชิก');
+    const position = (typeof window.getMemberPosition === 'function')
+      ? window.getMemberPosition(user, org)
+      : (user.position || (user.isAdmin ? 'ผู้ดูแลระบบ' : 'สมาชิก'));
 
     const nameEl = document.getElementById('vidMemberName');
     const idEl = document.getElementById('vidComsanId');

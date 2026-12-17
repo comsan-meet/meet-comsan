@@ -185,35 +185,65 @@
     const allOrgs = getOrganizations();
     const validIds = new Set(allOrgs.map(o => o.id));
     if (!user) return ['org_comsan'];
-    if (user.isAdmin) {
+    // Strictly obey user.orgAccess — being an Admin in one org NEVER auto-grants access to all orgs!
+    if (Array.isArray(user.orgAccess)) {
+      const filtered = user.orgAccess.map(String).filter(id => validIds.has(id));
+      return Array.from(new Set(filtered));
+    }
+    // Backward compatibility for legacy accounts that do not have orgAccess yet
+    if (user.id === 'COMSAN-01' && user.isAdmin) {
       return allOrgs.map(o => o.id);
     }
-    if (Array.isArray(user.orgAccess) && user.orgAccess.length > 0) {
-      const filtered = user.orgAccess.map(String).filter(id => validIds.has(id));
-      if (filtered.length > 0) return Array.from(new Set(filtered));
-    }
-    // Backward compatibility: legacy accounts without orgAccess belong to org_comsan
     return ['org_comsan'];
   }
 
   function userHasOrgAccess(user, orgId) {
     if (!user) return orgId === 'org_comsan';
-    if (user.isAdmin) return true;
     const ids = getUserOrgIds(user);
-    return ids.includes(orgId);
+    return ids.includes(String(orgId || 'org_comsan'));
   }
 
   function getUserAccessibleOrgs(user, orgList) {
     const all = Array.isArray(orgList) && orgList.length > 0 ? normalizeOrgList(orgList) : getOrganizations();
     if (!user) return [all[0]];
-    if (user.isAdmin) return all;
-    const allowedSet = new Set(
-      (Array.isArray(user.orgAccess) && user.orgAccess.length > 0)
-        ? user.orgAccess.map(String)
-        : ['org_comsan']
-    );
+    const allowedSet = new Set(getUserOrgIds(user));
     const matched = all.filter(o => allowedSet.has(o.id));
     return matched.length > 0 ? matched : [all[0]];
+  }
+
+  function getUserAdminOrgIds(user) {
+    if (!user) return [];
+    const allowedSet = new Set(getUserOrgIds(user));
+    if (Array.isArray(user.adminOrgs)) {
+      return Array.from(new Set(user.adminOrgs.map(String).filter(id => allowedSet.has(id))));
+    }
+    // Legacy fallback before per-org adminOrgs was saved
+    if (user.isAdmin) {
+      return Array.from(allowedSet);
+    }
+    return [];
+  }
+
+  function isUserAdminInOrg(user, orgOrId) {
+    if (!user) return false;
+    const orgId = (orgOrId && typeof orgOrId === 'object')
+      ? String(orgOrId.id || 'org_comsan')
+      : String(orgOrId || getActiveOrgId() || 'org_comsan');
+    return getUserAdminOrgIds(user).includes(orgId);
+  }
+
+  function getMemberPosition(user, orgOrId) {
+    if (!user) return 'สมาชิก';
+    const orgId = (orgOrId && typeof orgOrId === 'object')
+      ? String(orgOrId.id || 'org_comsan')
+      : String(orgOrId || getActiveOrgId() || 'org_comsan');
+    if (user.orgPositions && typeof user.orgPositions === 'object' && typeof user.orgPositions[orgId] === 'string' && user.orgPositions[orgId].trim()) {
+      return user.orgPositions[orgId].trim();
+    }
+    if (orgId === 'org_comsan') {
+      return String(user.position || 'สมาชิกชมรม').trim() || 'สมาชิกชมรม';
+    }
+    return isUserAdminInOrg(user, orgId) ? 'ผู้ดูแลระบบ' : 'สมาชิก';
   }
 
   async function fetchOrganizationsFromCloud() {
@@ -375,21 +405,31 @@
     const orgId = (org && org.id) ? String(org.id) : 'org_comsan';
     const prefix = getOrgIdPrefix(org);
 
-    // 1. Explicit per-org member ID stored on user
+    // 1. If user does NOT belong to orgId, NEVER fabricate an ID for orgId — show their primary org's ID!
+    if (!userHasOrgAccess(user, orgId)) {
+      const userOrgs = getUserOrgIds(user);
+      const fallbackOrgId = userOrgs[0] || 'org_comsan';
+      if (fallbackOrgId !== orgId) {
+        return getMemberDisplayId(user, fallbackOrgId, usersList);
+      }
+      return String(user.id || '-');
+    }
+
+    // 2. Explicit per-org member ID stored on user
     if (user.orgMemberIds && typeof user.orgMemberIds === 'object' && user.orgMemberIds[orgId]) {
       return String(user.orgMemberIds[orgId]);
     }
 
-    // 2. Preserve legacy COMSAN-XX IDs for org_comsan
+    // 3. Preserve legacy COMSAN-XX IDs for org_comsan
     if (orgId === 'org_comsan') {
       return String(user.id || 'COMSAN-01');
     }
 
-    // 3. Deterministic sequential ID per organization (e.g. SMO-01, SMO-02, ...)
+    // 4. Deterministic sequential ID per organization ONLY among members who actually belong to orgId
     const list = Array.isArray(usersList)
       ? usersList
       : ((window.appState && Array.isArray(window.appState.users)) ? window.appState.users : []);
-    const orgMembers = list.filter(u => u && (userHasOrgAccess(u, orgId) || u.id === user.id));
+    const orgMembers = list.filter(u => u && userHasOrgAccess(u, orgId));
     const usedNums = new Set();
     const re = new RegExp(`^${prefix}-(\\d+)$`, 'i');
     orgMembers.forEach(u => {
@@ -429,6 +469,8 @@
   }
 
   window.getMemberDisplayId = getMemberDisplayId;
+  window.getMemberPosition = getMemberPosition;
+  window.isUserAdminInOrg = isUserAdminInOrg;
   window.OrgManager = {
     ORG_REGISTRY_ROW_ID,
     ORG_CACHE_KEY,
@@ -449,6 +491,9 @@
     getUserOrgIds,
     userHasOrgAccess,
     getUserAccessibleOrgs,
+    getUserAdminOrgIds,
+    isUserAdminInOrg,
+    getMemberPosition,
     getOrgIdPrefix,
     getMemberDisplayId,
     fetchOrganizationsFromCloud,

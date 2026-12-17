@@ -781,8 +781,12 @@ function renderUserProfile() {
     ? window.getMemberDisplayId(me)
     : me.id;
 
+  const displayPos = (typeof window.getMemberPosition === 'function')
+    ? window.getMemberPosition(me, activeOrg)
+    : (me.position || 'ผู้เข้าร่วมประชุม');
+
   if (titleEl) titleEl.textContent = `${me.nickname} (${me.firstName} ${me.lastName || ''})`;
-  if (subEl) subEl.textContent = `${me.position || 'ผู้เข้าร่วมประชุม'} • ${activeOrg.name || 'ชมรมคมสัน'}`;
+  if (subEl) subEl.textContent = `${displayPos} • ${activeOrg.name || 'ชมรมคมสัน'}`;
   if (avatarEl) {
     if (typeof window.updateAvatarElement === 'function') {
       window.updateAvatarElement(avatarEl, me);
