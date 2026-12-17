@@ -793,20 +793,38 @@ async function handleChatMediaSelect(event) {
   }
 
   try {
-    let dataUrl = '';
+    let mediaUrl = '';
     if (isImage) {
-      dataUrl = await compressImageFileToDataUrl(file);
+      const compressed = await compressImageFileToDataUrl(file);
+      mediaUrl = (window.ComsanStorage && typeof window.ComsanStorage.uploadDataUrl === 'function')
+        ? await window.ComsanStorage.uploadDataUrl(compressed, 'chat-images', `chat_${Date.now()}`)
+        : compressed;
     } else {
-      dataUrl = await new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = e => resolve(e.target.result);
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-      });
+      // Offload videos / large attachments to Google Drive when configured so Postgres JSON never bloats
+      const driveCfg = (typeof window.getGoogleDriveConfig === 'function') ? window.getGoogleDriveConfig() : null;
+      if (driveCfg && driveCfg.scriptUrl && typeof window.uploadFileToGoogleDrive === 'function') {
+        try {
+          if (typeof showToast === 'function') showToast('กำลังอัปโหลดไฟล์ขึ้น Google Drive...', 'info');
+          const driveRes = await window.uploadFileToGoogleDrive(file, driveCfg);
+          if (driveRes && (driveRes.url || driveRes.fileId)) {
+            mediaUrl = driveRes.downloadUrl || (driveRes.fileId ? `https://drive.google.com/uc?export=download&id=${driveRes.fileId}` : driveRes.url);
+          }
+        } catch (driveErr) {
+          console.warn('Chat Google Drive offload fallback:', driveErr);
+        }
+      }
+      if (!mediaUrl) {
+        mediaUrl = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = e => resolve(e.target.result);
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+      }
     }
 
     window.stagedChatMedia = {
-      url: dataUrl,
+      url: mediaUrl,
       type: isVideo ? 'video' : 'image',
       name: file.name || (isVideo ? 'video.mp4' : 'image.jpg')
     };
@@ -1679,20 +1697,37 @@ async function handleAdminChatMediaSelect(event) {
   }
 
   try {
-    let dataUrl = '';
+    let mediaUrl = '';
     if (isImage) {
-      dataUrl = await compressImageFileToDataUrl(file);
+      const compressed = await compressImageFileToDataUrl(file);
+      mediaUrl = (window.ComsanStorage && typeof window.ComsanStorage.uploadDataUrl === 'function')
+        ? await window.ComsanStorage.uploadDataUrl(compressed, 'chat-images', `admin_chat_${Date.now()}`)
+        : compressed;
     } else {
-      dataUrl = await new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = e => resolve(e.target.result);
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-      });
+      const driveCfg = (typeof window.getGoogleDriveConfig === 'function') ? window.getGoogleDriveConfig() : null;
+      if (driveCfg && driveCfg.scriptUrl && typeof window.uploadFileToGoogleDrive === 'function') {
+        try {
+          if (typeof showToast === 'function') showToast('กำลังอัปโหลดไฟล์ขึ้น Google Drive...', 'info');
+          const driveRes = await window.uploadFileToGoogleDrive(file, driveCfg);
+          if (driveRes && (driveRes.url || driveRes.fileId)) {
+            mediaUrl = driveRes.downloadUrl || (driveRes.fileId ? `https://drive.google.com/uc?export=download&id=${driveRes.fileId}` : driveRes.url);
+          }
+        } catch (driveErr) {
+          console.warn('Admin chat Google Drive offload fallback:', driveErr);
+        }
+      }
+      if (!mediaUrl) {
+        mediaUrl = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = e => resolve(e.target.result);
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+      }
     }
 
     window.stagedAdminChatMedia = {
-      url: dataUrl,
+      url: mediaUrl,
       type: isVideo ? 'video' : 'image',
       name: file.name || (isVideo ? 'video.mp4' : 'image.jpg')
     };

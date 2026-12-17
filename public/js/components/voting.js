@@ -325,8 +325,19 @@ function handleDraftOptionImage(e, idx) {
       else if (h > MAX_SIZE) { w *= MAX_SIZE / h; h = MAX_SIZE; }
       canvas.width = w; canvas.height = h;
       canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-      window.draftCustomOptions[idx].image = canvas.toDataURL('image/jpeg', 0.8);
+      const compressed = canvas.toDataURL('image/jpeg', 0.78);
+      window.draftCustomOptions[idx].image = compressed;
       renderDraftCustomOptions();
+      if (window.ComsanStorage && typeof window.ComsanStorage.uploadDataUrl === 'function') {
+        window.ComsanStorage.uploadDataUrl(compressed, 'vote-options', `vote_opt_${Date.now()}_${idx}`)
+          .then(uploadedUrl => {
+            if (uploadedUrl && window.draftCustomOptions[idx]) {
+              window.draftCustomOptions[idx].image = uploadedUrl;
+              renderDraftCustomOptions();
+            }
+          })
+          .catch(() => {});
+      }
     };
     img.src = evt.target.result;
   };

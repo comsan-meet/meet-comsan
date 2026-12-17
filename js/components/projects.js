@@ -339,16 +339,24 @@
 
     let resultUrl = '';
     try {
-      resultUrl = exportCanvas.toDataURL('image/jpeg', 0.88);
+      resultUrl = exportCanvas.toDataURL('image/jpeg', 0.82);
     } catch (err) {
       console.warn('Canvas export failed or tainted:', err);
       resultUrl = cropperImageSrc || '';
     }
 
-    if (typeof activeCropperCallback === 'function') {
-      activeCropperCallback(resultUrl);
-    }
+    const cb = activeCropperCallback;
     closeImageCropperModal();
+
+    if (typeof cb === 'function') {
+      if (resultUrl && resultUrl.startsWith('data:') && window.ComsanStorage && typeof window.ComsanStorage.uploadDataUrl === 'function') {
+        window.ComsanStorage.uploadDataUrl(resultUrl, 'project-avatars', `prj_av_${Date.now()}`)
+          .then(uploadedUrl => cb(uploadedUrl || resultUrl))
+          .catch(() => cb(resultUrl));
+      } else {
+        cb(resultUrl);
+      }
+    }
   }
 
   function closeImageCropperModal() {

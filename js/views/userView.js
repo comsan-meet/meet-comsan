@@ -604,6 +604,40 @@ function triggerNoteImageUpload() {
 }
 window.triggerNoteImageUpload = triggerNoteImageUpload;
 
+function compressNoteImageDataUrl(rawDataUrl) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const MAX = 960;
+        let w = img.naturalWidth || img.width || 1;
+        let h = img.naturalHeight || img.height || 1;
+        if (w > MAX || h > MAX) {
+          const r = Math.min(MAX / w, MAX / h);
+          w = Math.max(1, Math.round(w * r));
+          h = Math.max(1, Math.round(h * r));
+        }
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        c.getContext('2d').drawImage(img, 0, 0, w, h);
+        resolve(c.toDataURL('image/jpeg', 0.78));
+      } catch (e) {
+        resolve(rawDataUrl);
+      }
+    };
+    img.onerror = () => resolve(rawDataUrl);
+    img.src = rawDataUrl;
+  });
+}
+
+async function resolveNoteImageUrl(rawDataUrl) {
+  const compressed = await compressNoteImageDataUrl(rawDataUrl);
+  if (window.ComsanStorage && typeof window.ComsanStorage.uploadDataUrl === 'function') {
+    return await window.ComsanStorage.uploadDataUrl(compressed, 'note-images', `note_${Date.now()}`);
+  }
+  return compressed;
+}
+
 function handleNoteImageSelected(event) {
   const file = event.target.files && event.target.files[0];
   if (!file) return;
@@ -612,9 +646,9 @@ function handleNoteImageSelected(event) {
     return;
   }
   const reader = new FileReader();
-  reader.onload = function(e) {
-    const dataUrl = e.target.result;
-    const imgHtml = `<div style="margin: 12px 0; text-align: center;"><img src="${dataUrl}" alt="รูปภาพประกอบ" style="max-width:100%; border-radius:10px; max-height:450px; display:inline-block;" /></div><p><br></p>`;
+  reader.onload = async function(e) {
+    const finalUrl = await resolveNoteImageUrl(e.target.result);
+    const imgHtml = `<div style="margin: 12px 0; text-align: center;"><img src="${finalUrl}" alt="รูปภาพประกอบ" style="max-width:100%; border-radius:10px; max-height:450px; display:inline-block;" /></div><p><br></p>`;
     insertHtmlInNoteEditor(imgHtml);
   };
   reader.readAsDataURL(file);
@@ -689,8 +723,9 @@ document.addEventListener('paste', function(e) {
     if (item.kind === 'file' && item.type.startsWith('image/')) {
       const blob = item.getAsFile();
       const reader = new FileReader();
-      reader.onload = function(event) {
-        insertHtmlInNoteEditor(`<div style="margin: 12px 0; text-align: center;"><img src="${event.target.result}" alt="รูปภาพวางจากคลิปบอร์ด" style="max-width:100%; border-radius:10px; max-height:450px; display:inline-block;" /></div><p><br></p>`);
+      reader.onload = async function(event) {
+        const finalUrl = await resolveNoteImageUrl(event.target.result);
+        insertHtmlInNoteEditor(`<div style="margin: 12px 0; text-align: center;"><img src="${finalUrl}" alt="รูปภาพวางจากคลิปบอร์ด" style="max-width:100%; border-radius:10px; max-height:450px; display:inline-block;" /></div><p><br></p>`);
       };
       reader.readAsDataURL(blob);
       e.preventDefault();
