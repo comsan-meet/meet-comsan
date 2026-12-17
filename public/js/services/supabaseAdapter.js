@@ -27,15 +27,34 @@
       this.pollInterval = null;
       this.lastSyncTimestamp = 0;
       this.lastSyncedUpdatedAt = null;
-      this.lastSyncedMs = 0;
+      this.lastSyncedMs = this.getPersistedSyncMs(this.stateRowId || 'current');
       this.lastLocalSaveAt = 0;
       this.lastAccountsRegistryUpdatedAt = null;
-      this.lastAccountsRegistryMs = 0;
+      this.lastAccountsRegistryMs = this.getPersistedSyncMs('accounts_registry');
       this.lastPollAt = 0;
       this.isSaving = false;
       this.isPolling = false;
       this.lastKnownProjects = [];
       window.supabaseSocketAdapter = this;
+    }
+
+    getPersistedSyncMs(rowId) {
+      try {
+        const raw = localStorage.getItem(`comsan_sync_ts_${String(rowId || 'current')}`);
+        const n = Number(raw || 0);
+        return Number.isFinite(n) && n > 0 ? n : 0;
+      } catch (e) {
+        return 0;
+      }
+    }
+
+    setPersistedSyncMs(rowId, ms) {
+      try {
+        const n = Number(ms || 0);
+        if (Number.isFinite(n) && n > 0) {
+          localStorage.setItem(`comsan_sync_ts_${String(rowId || 'current')}`, String(n));
+        }
+      } catch (e) {}
     }
 
     parseTimestampMs(ts) {
@@ -405,6 +424,7 @@
               this.lastSyncedUpdatedAt = full.updated_at;
               this.lastSyncedMs = this.parseTimestampMs(full.updated_at) || Date.now();
               this.lastSyncTimestamp = this.lastSyncedMs;
+              this.setPersistedSyncMs(targetRowId, this.lastSyncedMs);
 
               // Preserve projects with safe merger
               const merger = typeof window.mergeProjectsSafely === 'function' ? window.mergeProjectsSafely : null;
@@ -455,6 +475,35 @@
           this.channelName = window.OrgManager.getActiveChannelName();
         }
         const targetRowId = this.stateRowId || 'current';
+        this.lastSyncedMs = Math.max(this.lastSyncedMs || 0, this.getPersistedSyncMs(targetRowId));
+
+        // Egress Optimization: Probe lightweight updated_at (~50 bytes) first!
+        // If localStorage already has the exact same version, skip downloading the full JSON state.
+        const hasValidLocalCache = Boolean(
+          window.appState &&
+          Array.isArray(window.appState.users) &&
+          window.appState.users.length > 0 &&
+          this.lastSyncedMs > 0
+        );
+        if (hasValidLocalCache) {
+          const { data: meta, error: metaErr } = await this.supabase
+            .from(this.tableName)
+            .select('updated_at')
+            .eq('id', targetRowId)
+            .maybeSingle();
+          if (metaErr) {
+            console.error('Error checking initial state timestamp from Supabase:', metaErr);
+            return;
+          }
+          if (meta && meta.updated_at) {
+            const remoteMs = this.parseTimestampMs(meta.updated_at);
+            if (remoteMs > 0 && remoteMs <= this.lastSyncedMs + 50) {
+              await this.syncAccountsRegistry(false);
+              if (typeof window.renderAll === 'function') window.renderAll();
+              return;
+            }
+          }
+        }
 
         const { data, error } = await this.supabase
           .from(this.tableName)
@@ -471,6 +520,7 @@
           this.lastSyncedUpdatedAt = data.updated_at || null;
           this.lastSyncedMs = this.parseTimestampMs(data.updated_at) || Date.now();
           this.lastSyncTimestamp = this.lastSyncedMs;
+          this.setPersistedSyncMs(targetRowId, this.lastSyncedMs);
 
           // Preserve projects with safe merger
           const merger = typeof window.mergeProjectsSafely === 'function' ? window.mergeProjectsSafely : null;
@@ -499,7 +549,7 @@
           }
           if (typeof window.saveLocalState === 'function') window.saveLocalState();
           this.triggerLocal('state:update', window.appState);
-          await this.syncAccountsRegistry(true);
+          await this.syncAccountsRegistry(false);
           if (typeof window.renderAll === 'function') window.renderAll();
         } else {
           // Brand-new organization row: seed cleanly with isolated empty org state
@@ -512,12 +562,13 @@
           this.lastSyncedUpdatedAt = seedUpdatedAt;
           this.lastSyncedMs = this.parseTimestampMs(seedUpdatedAt);
           this.lastSyncTimestamp = this.lastSyncedMs;
+          this.setPersistedSyncMs(targetRowId, this.lastSyncedMs);
           await this.supabase.from(this.tableName).upsert({
             id: targetRowId,
             state: window.appState || stateToSeed,
             updated_at: seedUpdatedAt
           });
-          await this.syncAccountsRegistry(true);
+          await this.syncAccountsRegistry(false);
           if (typeof window.saveLocalState === 'function') window.saveLocalState();
           this.triggerLocal('state:update', window.appState);
           if (typeof window.renderAll === 'function') window.renderAll();
@@ -629,8 +680,10 @@
     async syncAccountsRegistry(force = false) {
       if (!this.supabase) return;
       try {
-        if (!force) {
-          // Lightweight timestamp-only probe (~30 bytes) — never download full JSON unless actually updated!
+        this.lastAccountsRegistryMs = Math.max(this.lastAccountsRegistryMs || 0, this.getPersistedSyncMs('accounts_registry'));
+        const hasLocalRegistry = Boolean(window._globalAccountsRegistry && Array.isArray(window._globalAccountsRegistry.approvedAccounts));
+        if (!force && hasLocalRegistry && this.lastAccountsRegistryMs > 0) {
+          // Lightweight timestamp-only probe (~50 bytes) — never download full JSON unless actually updated!
           const { data: meta, error: metaErr } = await this.supabase
             .from(this.tableName)
             .select('updated_at')
@@ -648,9 +701,10 @@
           .maybeSingle();
         if (!error && data && data.state) {
           const remoteMs = this.parseTimestampMs(data.updated_at);
-          if (force || remoteMs > (this.lastAccountsRegistryMs || 0) + 50) {
+          if (force || !hasLocalRegistry || remoteMs > (this.lastAccountsRegistryMs || 0) + 50) {
             this.lastAccountsRegistryUpdatedAt = data.updated_at;
             this.lastAccountsRegistryMs = remoteMs || Date.now();
+            this.setPersistedSyncMs('accounts_registry', this.lastAccountsRegistryMs);
             this.applyAccountsRegistryToState(data.state);
             if (typeof window.renderAdminAccountsManager === 'function') window.renderAdminAccountsManager(true);
           }
@@ -925,81 +979,10 @@
         this.triggerLocal('clients:count', activeCount);
       });
 
-      // Postgres table changes as reliable fallback (scoped to active organization's row!)
-      const watchedRowId = this.stateRowId || 'current';
-      this.channel.on('postgres_changes', {
-        event: 'UPDATE',
-        schema: 'public',
-        table: this.tableName,
-        filter: `id=eq.${watchedRowId}`
-      }, (payload) => {
-        if (!payload.new || !payload.new.state || this.isSaving) return;
-        // Ignore echo from our own recent upsert so UI never flickers on self-saves
-        const incomingMs = this.parseTimestampMs(payload.new.updated_at);
-        if (Date.now() - (this.lastLocalSaveAt || 0) < 2500) return;
-        if (incomingMs && incomingMs <= (this.lastSyncedMs || 0) + 50) return;
-        if (incomingMs) {
-          this.lastSyncedUpdatedAt = payload.new.updated_at;
-          this.lastSyncedMs = incomingMs;
-          this.lastSyncTimestamp = incomingMs;
-        }
-        {
-          const remoteState = payload.new.state;
-          const merger = typeof window.mergeProjectsSafely === 'function' ? window.mergeProjectsSafely : null;
-          const localProjects = (window.appState && Array.isArray(window.appState.projects)) ? window.appState.projects : (this.lastKnownProjects || []);
-          const incomingProjects = Array.isArray(remoteState.projects) ? remoteState.projects : [];
-          const finalMerged = merger ? merger(localProjects, incomingProjects) : (localProjects.length >= incomingProjects.length ? localProjects : incomingProjects);
-          remoteState.projects = finalMerged;
-          this.lastKnownProjects = finalMerged;
-
-          // Preserve live attendance with safe merger (never overwrite active check-ins with stale data!)
-          const userMerger = typeof window.mergeUsersAttendanceSafely === 'function' ? window.mergeUsersAttendanceSafely : null;
-          const localUsers = (window.appState && Array.isArray(window.appState.users)) ? window.appState.users : [];
-          const incomingUsers = Array.isArray(remoteState.users) ? remoteState.users : [];
-          remoteState.users = userMerger ? userMerger(localUsers, incomingUsers, remoteState.meeting) : incomingUsers;
-
-              // Preserve meeting history safely
-              const histMerger = typeof window.mergeMeetingHistorySafely === 'function' ? window.mergeMeetingHistorySafely : null;
-              const localHist = (window.appState && Array.isArray(window.appState.meetingHistory)) ? window.appState.meetingHistory : [];
-              const incomingHist = Array.isArray(remoteState.meetingHistory) ? remoteState.meetingHistory : [];
-              remoteState.meetingHistory = histMerger ? histMerger(localHist, incomingHist) : incomingHist;
-
-          if (typeof window.normalizeState === 'function') {
-            window.appState = window.normalizeState(remoteState);
-          } else {
-            window.appState = remoteState;
-          }
-          if (typeof window.saveLocalState === 'function') window.saveLocalState();
-          this.triggerLocal('state:update', window.appState);
-          if (typeof window.renderAll === 'function') window.renderAll();
-        }
-      });
-
-      // Push listener for global accounts_registry updates (approvals, profile edits, avatars, NFC links)
-      this.channel.on('postgres_changes', {
-        event: '*',
-        schema: 'public',
-        table: this.tableName,
-        filter: 'id=eq.accounts_registry'
-      }, (payload) => {
-        if (!payload.new || !payload.new.state) return;
-        const incomingMs = this.parseTimestampMs(payload.new.updated_at);
-        if (incomingMs && incomingMs <= (this.lastAccountsRegistryMs || 0) + 50) return;
-        this.lastAccountsRegistryUpdatedAt = payload.new.updated_at || null;
-        this.lastAccountsRegistryMs = incomingMs || Date.now();
-        this.applyAccountsRegistryToState(payload.new.state);
-        if (typeof window.renderAdminAccountsManager === 'function') window.renderAdminAccountsManager(true);
-        if (typeof window.renderAll === 'function') window.renderAll();
-      });
-
-      // Push listener for global organizations_registry updates (add/edit/delete orgs & logos)
-      this.channel.on('postgres_changes', {
-        event: '*',
-        schema: 'public',
-        table: this.tableName,
-        filter: 'id=eq.organizations_registry'
-      }, (payload) => {
-        const list = payload?.new?.state?.organizations;
+      // Egress Optimization: Use lightweight Realtime Broadcast ('state:update', 'accounts:update', 'orgs:update')
+      // instead of full-row postgres_changes listeners (which previously duplicated multi-MB row JSON on every write).
+      this.channel.on('broadcast', { event: 'orgs:update' }, (msg) => {
+        const list = msg?.payload?.organizations;
         if (Array.isArray(list) && window.OrgManager && typeof window.OrgManager.saveOrganizations === 'function') {
           window.OrgManager.saveOrganizations(list);
           if (typeof window.renderActiveOrgBranding === 'function') window.renderActiveOrgBranding();
@@ -1344,8 +1327,6 @@
                 localF.hasContent = true;
               }
             }
-            // Auto re-persist to cloud in background if cloud row was missing
-            window.saveFileContentToCloud(cached).catch(() => {});
             return cached.dataUrl;
           }
         } catch (e) {}
@@ -1440,6 +1421,80 @@
       console.warn('fetchFileContentFromCloud error:', e);
     }
     return null;
+  };
+
+  // =========================================================================
+  // SUPABASE STORAGE MEDIA OFFLOAD (CDN-Cached Public Bucket 'comsan-media')
+  // Moves avatars, org logos, onboarding slides off Postgres JSON to cut DB Egress!
+  // Gracefully falls back to compressed DataURL if bucket is unavailable or offline.
+  // =========================================================================
+  const STORAGE_BUCKET = 'comsan-media';
+
+  function dataUrlToBlob(dataUrl) {
+    const parts = String(dataUrl || '').split(',');
+    if (parts.length < 2) return null;
+    const mimeMatch = parts[0].match(/data:([^;]+);base64/i);
+    const mime = mimeMatch ? mimeMatch[1] : 'image/jpeg';
+    const bin = atob(parts[1]);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return { blob: new Blob([bytes], { type: mime }), mime };
+  }
+
+  function mimeToExt(mime) {
+    const m = String(mime || '').toLowerCase();
+    if (m.includes('png')) return 'png';
+    if (m.includes('webp')) return 'webp';
+    if (m.includes('gif')) return 'gif';
+    if (m.includes('svg')) return 'svg';
+    return 'jpg';
+  }
+
+  window.ComsanStorage = {
+    bucket: STORAGE_BUCKET,
+    async uploadDataUrl(dataUrl, folder = 'misc', fileBaseName = '') {
+      if (!dataUrl || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:')) {
+        return dataUrl;
+      }
+      const cfg = window.COMSAN_SUPABASE_CONFIG;
+      if (!cfg || !cfg.url || !cfg.anonKey) return dataUrl;
+      try {
+        const parsed = dataUrlToBlob(dataUrl);
+        if (!parsed || !parsed.blob) return dataUrl;
+        const cleanFolder = String(folder || 'misc').replace(/[^a-zA-Z0-9/_-]/g, '');
+        const cleanBase = String(fileBaseName || `img_${Date.now()}`).replace(/[^a-zA-Z0-9_-]/g, '_');
+        const ext = mimeToExt(parsed.mime);
+        const objectPath = `${cleanFolder}/${cleanBase}.${ext}`;
+        const baseUrl = cfg.url.replace(/\/$/, '');
+        const uploadUrl = `${baseUrl}/storage/v1/object/${STORAGE_BUCKET}/${objectPath}`;
+
+        const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+        const timer = ctrl ? setTimeout(() => ctrl.abort(), 6000) : null;
+        try {
+          const resp = await fetch(uploadUrl, {
+            method: 'POST',
+            headers: {
+              apikey: cfg.anonKey,
+              Authorization: `Bearer ${cfg.anonKey}`,
+              'Content-Type': parsed.mime,
+              'x-upsert': 'true',
+              'cache-control': '31536000'
+            },
+            body: parsed.blob,
+            signal: ctrl ? ctrl.signal : undefined
+          });
+          if (resp.ok) {
+            // Return CDN-cached public URL with cache-buster for immediate refresh
+            return `${baseUrl}/storage/v1/object/public/${STORAGE_BUCKET}/${objectPath}?t=${Date.now()}`;
+          }
+        } finally {
+          if (timer) clearTimeout(timer);
+        }
+      } catch (e) {
+        // Fallback silently to compressed dataUrl so uploads never break
+      }
+      return dataUrl;
+    }
   };
 
 })();

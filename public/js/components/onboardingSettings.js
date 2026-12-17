@@ -441,6 +441,16 @@
 
       if (!_draftConfig) _draftConfig = cloneDefaults();
       _draftConfig.slides[idx].bgImage = dataUrl;
+      if (window.ComsanStorage && typeof window.ComsanStorage.uploadDataUrl === 'function') {
+        window.ComsanStorage.uploadDataUrl(dataUrl, 'onboarding', `slide_${idx + 1}_${Date.now()}`)
+          .then(uploadedUrl => {
+            if (uploadedUrl && _draftConfig && _draftConfig.slides && _draftConfig.slides[idx]) {
+              _draftConfig.slides[idx].bgImage = uploadedUrl;
+              updateSlidePreviewDom(idx);
+            }
+          })
+          .catch(() => {});
+      }
 
       const urlInput = document.getElementById(`cfgOnboardUrlInput_${idx}`);
       if (urlInput) {

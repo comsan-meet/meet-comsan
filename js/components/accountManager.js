@@ -1434,11 +1434,15 @@
     if (btn) btn.disabled = true;
     try {
       const outCanvas = document.createElement('canvas');
-      outCanvas.width = 320;
-      outCanvas.height = 320;
-      drawProfileAvatarCropCanvas(outCanvas, 320);
-      const dataUrl = outCanvas.toDataURL('image/jpeg', 0.84);
-      await persistUserAvatarUrl(dataUrl);
+      outCanvas.width = 240;
+      outCanvas.height = 240;
+      drawProfileAvatarCropCanvas(outCanvas, 240);
+      let finalUrl = outCanvas.toDataURL('image/jpeg', 0.78);
+      if (window.ComsanStorage && typeof window.ComsanStorage.uploadDataUrl === 'function') {
+        const uid = window.currentUserId || localStorage.getItem('comsan_user_id') || 'user';
+        finalUrl = await window.ComsanStorage.uploadDataUrl(finalUrl, 'avatars', `avatar_${uid}`);
+      }
+      await persistUserAvatarUrl(finalUrl);
     } catch (err) {
       console.error('saveProfileAvatarEdit error:', err);
       if (typeof window.showToast === 'function') window.showToast('เกิดข้อผิดพลาดในการประมวลผลรูปภาพ', 'error');

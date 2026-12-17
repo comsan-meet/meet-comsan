@@ -9,6 +9,7 @@
 
   const ORG_REGISTRY_ROW_ID = 'organizations_registry';
   const ORG_CACHE_KEY = 'comsan_orgs_registry_cache';
+  const ORG_CACHE_TS_KEY = 'comsan_orgs_registry_ts';
   const ACTIVE_ORG_KEY = 'comsan_active_org_id';
 
   const DEFAULT_ORGANIZATIONS = [
@@ -255,18 +256,41 @@
     const timer = ctrl ? setTimeout(() => ctrl.abort(), 5000) : null;
     try {
       const table = cfg.tableName || 'comsan_meeting_state';
+      const headers = {
+        apikey: cfg.anonKey,
+        Authorization: `Bearer ${cfg.anonKey}`
+      };
+
+      // Egress Optimization: Probe lightweight updated_at (~50 bytes) first before downloading org logos/JSON
+      let cachedTs = 0;
+      let hasCachedOrgs = false;
+      try {
+        cachedTs = Number(localStorage.getItem(ORG_CACHE_TS_KEY) || 0);
+        hasCachedOrgs = Boolean(localStorage.getItem(ORG_CACHE_KEY));
+      } catch (e) {}
+
+      if (hasCachedOrgs && cachedTs > 0) {
+        const metaUrl = `${cfg.url}/rest/v1/${table}?id=eq.${ORG_REGISTRY_ROW_ID}&select=updated_at`;
+        const metaRes = await fetch(metaUrl, { method: 'GET', headers, signal: ctrl ? ctrl.signal : undefined });
+        if (!metaRes.ok) return getOrganizations();
+        const metaRows = await metaRes.json();
+        const remoteMs = metaRows?.[0]?.updated_at ? Date.parse(metaRows[0].updated_at) : 0;
+        if (remoteMs > 0 && remoteMs <= cachedTs + 50) {
+          return getOrganizations();
+        }
+      }
+
       const url = `${cfg.url}/rest/v1/${table}?id=eq.${ORG_REGISTRY_ROW_ID}&select=state,updated_at`;
       const res = await fetch(url, {
         method: 'GET',
-        headers: {
-          apikey: cfg.anonKey,
-          Authorization: `Bearer ${cfg.anonKey}`
-        },
+        headers,
         signal: ctrl ? ctrl.signal : undefined
       });
       if (!res.ok) return getOrganizations();
       const rows = await res.json();
       if (Array.isArray(rows) && rows[0] && rows[0].state && Array.isArray(rows[0].state.organizations)) {
+        const remoteMs = rows[0].updated_at ? Date.parse(rows[0].updated_at) : Date.now();
+        try { if (remoteMs) localStorage.setItem(ORG_CACHE_TS_KEY, String(remoteMs)); } catch (e) {}
         return setCachedOrganizations(rows[0].state.organizations);
       }
       // First-time bootstrap: seed defaults to cloud if row doesn't exist yet
@@ -310,6 +334,10 @@
       if (!res.ok) {
         const errText = await res.text().catch(() => '');
         return { ok: false, message: `บันทึกองค์กรไม่สำเร็จ (HTTP ${res.status}) ${errText.slice(0, 80)}` };
+      }
+      try { localStorage.setItem(ORG_CACHE_TS_KEY, String(Date.parse(payload.updated_at) || Date.now())); } catch (e) {}
+      if (window.supabaseSocketAdapter && typeof window.supabaseSocketAdapter.broadcastEvent === 'function') {
+        window.supabaseSocketAdapter.broadcastEvent('orgs:update', { organizations: normalized });
       }
       return { ok: true, organizations: normalized };
     } catch (e) {

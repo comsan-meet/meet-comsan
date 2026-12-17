@@ -101,7 +101,13 @@
               ctx2.drawImage(img, 0, 0, w, h);
               dataUrl = c2.toDataURL('image/jpeg', 0.82);
             }
-            resolve(dataUrl);
+            if (window.ComsanStorage && typeof window.ComsanStorage.uploadDataUrl === 'function') {
+              window.ComsanStorage.uploadDataUrl(dataUrl, 'org-logos', `org_logo_${Date.now()}`)
+                .then(uploadedUrl => resolve(uploadedUrl || dataUrl))
+                .catch(() => resolve(dataUrl));
+            } else {
+              resolve(dataUrl);
+            }
           } catch (err) {
             reject(err);
           }
