@@ -1227,7 +1227,10 @@ function actuallySwitchUserTab(tab, skipRenderAll, updateUrl = true) {
 
   if (tab === 'HOME') {
     const subTab = window.activeUserToolSubTab || 'FILES';
-    switchUserToolSubTab(subTab, updateUrl);
+    switchUserToolSubTab(subTab, false);
+    if (updateUrl !== false) {
+      updateBrowserUrl('/home');
+    }
   } else if (updateUrl !== false) {
     const targetPath = USER_TAB_TO_PATH[tab] || '/home';
     updateBrowserUrl(targetPath);
@@ -1523,11 +1526,37 @@ function handleCurrentRoute(isInitial = false) {
     rawPath = rawPath.slice(0, -1);
   }
 
+  // On explicit browser reload (F5 / refresh button), always return cleanly to the active role's home page
+  if (isInitial) {
+    let isBrowserReload = false;
+    try {
+      const navEntries = performance.getEntriesByType && performance.getEntriesByType('navigation');
+      if (navEntries && navEntries[0] && navEntries[0].type === 'reload') {
+        isBrowserReload = true;
+      } else if (performance.navigation && performance.navigation.type === 1) {
+        isBrowserReload = true;
+      }
+    } catch (e) {}
+
+    if (isBrowserReload) {
+      const inAdminRole = window.currentRole === 'ADMIN' && Boolean(window.isAdminAuthenticated);
+      if (inAdminRole) {
+        window.activeAdminTab = 'DASHBOARD';
+        actuallySwitchAdminTab('DASHBOARD', true);
+      } else {
+        window.activeUserTab = 'HOME';
+        actuallySwitchUserTab('HOME', false, true);
+      }
+      return;
+    }
+  }
+
   if (!rawPath || rawPath === '/' || rawPath === '/auth') {
     return;
   }
 
-  const isAdmin = window.currentRole === 'ADMIN' || window.isAdminAuthenticated;
+  // Respect the active role for shared routes (/files, /calendar, /projects, etc.) so USER mode never gets hijacked into ADMIN
+  const isAdmin = window.currentRole === 'ADMIN' && Boolean(window.isAdminAuthenticated);
 
   // Direct Admin Routes
   if (rawPath === '/setconference' || rawPath === '/settings') {
