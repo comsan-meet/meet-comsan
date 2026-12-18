@@ -840,6 +840,45 @@
         break;
       }
 
+      case 'user:saveClassSchedule': {
+        const data = payload || {};
+        const userId = data.userId || data.id;
+        state.users = Array.isArray(state.users) ? state.users : [];
+        const user = state.users.find(u => u && u.id === userId);
+        if (!user) {
+          result = { ok: false, message: 'ไม่พบบัญชีผู้ใช้นี้' };
+          shouldPersist = false;
+          break;
+        }
+        const majorCode = String(data.majorCode || '').trim();
+        const major = String(data.major || majorCode).trim();
+        const year = String(data.year || '').trim();
+        if (!majorCode || !year) {
+          result = { ok: false, message: 'กรุณาเลือกสาขาวิชาและชั้นปีมาตรฐานให้ครบถ้วน' };
+          shouldPersist = false;
+          break;
+        }
+        const rawSlots = (data.slots && typeof data.slots === 'object') ? data.slots : {};
+        const cleanSlots = {};
+        ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'].forEach(dk => {
+          const arr = Array.isArray(rawSlots[dk]) ? rawSlots[dk] : [];
+          cleanSlots[dk] = Array.from(new Set(arr.map(Number).filter(h => Number.isInteger(h) && h >= 8 && h <= 19))).sort((a, b) => a - b);
+        });
+        user.major = major;
+        user.year = year;
+        user.classSchedule = {
+          majorCode,
+          major,
+          year,
+          slots: cleanSlots,
+          source: String(data.source || 'MANUAL'),
+          updatedAt: Number(data.updatedAt || Date.now())
+        };
+        user.accountUpdatedAt = Date.now();
+        result = { ok: true, user };
+        break;
+      }
+
       case 'user:updateAvatar': {
         const data = payload || {};
         const userId = data.userId || data.id;

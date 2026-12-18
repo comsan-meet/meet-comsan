@@ -51,7 +51,7 @@ function updateSidebarActiveStates() {
   const inactiveClass = 'sidebar-nav-btn flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200 group text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer';
 
   const userNavIds = ['HOME', 'VOTE', 'RAISE', 'CHAT', 'PROFILE'];
-  const adminNavIds = ['DASHBOARD', 'SETTINGS', 'CHECKIN', 'VOTING', 'QUEUE', 'RANDOM', 'STREAM', 'FILES', 'NOTES', 'CALENDAR', 'PROJECTS', 'SUMMARY', 'MEMBERS', 'CUSTOMIZE', 'DATABASE'];
+  const adminNavIds = ['DASHBOARD', 'SETTINGS', 'CHECKIN', 'VOTING', 'QUEUE', 'RANDOM', 'STREAM', 'FILES', 'NOTES', 'CALENDAR', 'AVAILABILITY', 'PROJECTS', 'SUMMARY', 'MEMBERS', 'CUSTOMIZE', 'DATABASE'];
 
   const isAdminMode = window.currentRole === 'ADMIN';
 
@@ -339,6 +339,7 @@ function updateDesktopHeader() {
       VOTING: ['สร้างการลงคะแนน', 'เปิดญัตติใหม่และควบคุมการลงมติในที่ประชุม'],
       QUEUE: ['คิวผู้ขอพูด', 'จัดลำดับผู้ยกมือขออภิปรายและจับเวลา'],
       CALENDAR: ['จัดการปฏิทิน', 'เพิ่มและแก้ไขกำหนดการประชุมขององค์กร'],
+      AVAILABILITY: ['ตารางเรียน & เวลาว่าง', 'วิเคราะห์ช่วงเวลาว่างของสมาชิกแยกตามสาขา ชั้นปี และรายบุคคล'],
       PROJECTS: ['โครงการของชมรม', 'จัดการและติดตามความคืบหน้าโครงการ เล่มโครงการ งบประมาณ และผู้เกี่ยวข้อง'],
       FILES: ['จัดการเอกสาร', 'อัปโหลดเอกสารประกอบการประชุมสำหรับสมาชิก'],
       STREAM: ['ตั้งค่าถ่ายทอดสด', 'จัดการลิงก์สัญญาณภาพสดและห้องประชุมออนไลน์'],
@@ -496,7 +497,7 @@ function openUserSection(section) {
     if (userView) userView.classList.remove('hidden');
   }
 
-  const toolSubSections = ['SEATS', 'CALENDAR', 'PROJECTS', 'NOTE', 'FILES', 'STREAM', 'RANDOM'];
+  const toolSubSections = ['SEATS', 'CALENDAR', 'AVAILABILITY', 'PROJECTS', 'NOTE', 'FILES', 'STREAM', 'RANDOM'];
 
   if (section === 'HOME') {
     switchUserTab('HOME');
@@ -1138,6 +1139,7 @@ const ADMIN_TAB_TO_PATH = {
   FILES: '/files',
   NOTES: '/notes',
   CALENDAR: '/calendar',
+  AVAILABILITY: '/availability',
   PROJECTS: '/projects',
   SUMMARY: '/summary',
   MEMBERS: '/members',
@@ -1159,6 +1161,7 @@ const USER_TOOL_TO_PATH = {
   STREAM: '/stream',
   NOTE: '/notes',
   CALENDAR: '/calendar',
+  AVAILABILITY: '/availability',
   PROJECTS: '/projects',
   SEATS: '/seats',
   RANDOM: '/random'
@@ -1186,7 +1189,7 @@ function switchUserTab(tab, skipRenderAll, updateUrl = true) {
   }
 
   // Support aliases for subtabs
-  const toolSubTabs = ['FILES', 'STREAM', 'NOTE', 'CALENDAR', 'PROJECTS', 'SEATS', 'RANDOM'];
+  const toolSubTabs = ['FILES', 'STREAM', 'NOTE', 'CALENDAR', 'AVAILABILITY', 'PROJECTS', 'SEATS', 'RANDOM'];
   if (toolSubTabs.includes(tab)) {
     window.activeUserToolSubTab = tab;
     switchUserTab('HOME', skipRenderAll, false);
@@ -1307,7 +1310,7 @@ function switchUserToolSubTab(subTab, updateUrl = true) {
     updateBrowserUrl(targetPath);
   }
 
-  ['FILES', 'STREAM', 'NOTE', 'CALENDAR', 'PROJECTS', 'SEATS', 'RANDOM'].forEach(st => {
+  ['FILES', 'STREAM', 'NOTE', 'CALENDAR', 'AVAILABILITY', 'PROJECTS', 'SEATS', 'RANDOM'].forEach(st => {
     const sec = document.getElementById(`uToolSec_${st}`);
     const btn = document.getElementById(`uToolBtn_${st}`);
     if (sec) sec.classList.toggle('hidden', st !== targetSub);
@@ -1344,6 +1347,8 @@ function switchUserToolSubTab(subTab, updateUrl = true) {
     if (typeof window.rebuildRandomMemberPool === 'function') window.rebuildRandomMemberPool();
   } else if (targetSub === 'CALENDAR') {
     if (typeof window.renderUserCalendarSection === 'function') window.renderUserCalendarSection();
+  } else if (targetSub === 'AVAILABILITY') {
+    if (typeof window.renderUserAvailabilitySection === 'function') window.renderUserAvailabilitySection();
   } else if (targetSub === 'PROJECTS') {
     if (typeof window.renderUserProjectsSection === 'function') window.renderUserProjectsSection();
   }
@@ -1436,7 +1441,7 @@ function actuallySwitchAdminTab(tab, updateUrl = true) {
     return;
   }
   window.activeAdminTab = tab;
-  ['DASHBOARD', 'CHAT', 'SETTINGS', 'CHECKIN', 'VOTING', 'QUEUE', 'RANDOM', 'STREAM', 'FILES', 'NOTES', 'CALENDAR', 'PROJECTS', 'SUMMARY', 'MEMBERS', 'CUSTOMIZE', 'DATABASE'].forEach(t => {
+  ['DASHBOARD', 'CHAT', 'SETTINGS', 'CHECKIN', 'VOTING', 'QUEUE', 'RANDOM', 'STREAM', 'FILES', 'NOTES', 'CALENDAR', 'AVAILABILITY', 'PROJECTS', 'SUMMARY', 'MEMBERS', 'CUSTOMIZE', 'DATABASE'].forEach(t => {
     const sec = document.getElementById(`aTab_${t}`);
     if (sec) sec.classList.toggle('hidden', t !== tab);
   });
@@ -1454,6 +1459,10 @@ function actuallySwitchAdminTab(tab, updateUrl = true) {
 
   if (tab === 'CALENDAR') {
     if (typeof window.renderAdminCalendarSection === 'function') window.renderAdminCalendarSection();
+  }
+
+  if (tab === 'AVAILABILITY') {
+    if (typeof window.renderAdminAvailabilitySection === 'function') window.renderAdminAvailabilitySection();
   }
 
   if (tab === 'PROJECTS') {
@@ -1690,6 +1699,19 @@ function handleCurrentRoute(isInitial = false) {
     } else {
       if (window.activeUserTab !== 'HOME') actuallySwitchUserTab('HOME', true, false);
       switchUserToolSubTab('CALENDAR', false);
+    }
+    return;
+  }
+  if (rawPath === '/availability') {
+    if (isAdmin) {
+      if (window.currentRole !== 'ADMIN' && typeof window.switchRoleView === 'function') {
+        window.activeAdminTab = 'AVAILABILITY';
+        window.switchRoleView('ADMIN', true);
+      }
+      actuallySwitchAdminTab('AVAILABILITY', false);
+    } else {
+      if (window.activeUserTab !== 'HOME') actuallySwitchUserTab('HOME', true, false);
+      switchUserToolSubTab('AVAILABILITY', false);
     }
     return;
   }

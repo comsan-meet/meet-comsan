@@ -1142,6 +1142,13 @@ function renderAll() {
       window.renderAdminCalendarSection();
     }
 
+    // Render Availability / Class Schedule sections if active
+    if (isAdmin && aTab === 'AVAILABILITY' && typeof window.renderAdminAvailabilitySection === 'function') {
+      window.renderAdminAvailabilitySection();
+    } else if (!isAdmin && uTab === 'HOME' && uSub === 'AVAILABILITY' && typeof window.renderUserAvailabilitySection === 'function') {
+      window.renderUserAvailabilitySection();
+    }
+
     // Render Projects sections if available
     if (typeof window.renderUserProjectsSection === 'function') {
       window.renderUserProjectsSection();
