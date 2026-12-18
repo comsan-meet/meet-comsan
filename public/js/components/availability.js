@@ -600,7 +600,7 @@
             }
           }
         }
-        if (cnt > 0 && (vividOverlayPx / cnt) > 0.08) continue;
+        if (cnt > 0 && (vividOverlayPx / cnt) > 0.04) continue;
         if (cnt > 0 && (pastelCardPx / cnt) >= 0.18) {
           if (!slots[dayKey].includes(hour)) {
             slots[dayKey].push(hour);
