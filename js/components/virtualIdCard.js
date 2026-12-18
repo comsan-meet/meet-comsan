@@ -2536,21 +2536,61 @@
     if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
   }
 
+  let _scannerSessionSeq = 0;
+
+  function forceReleaseScannerVideoTracks(containerId = 'smartQrReader') {
+    try {
+      const root = document.getElementById(containerId);
+      if (!root) return;
+      const videos = root.querySelectorAll('video');
+      videos.forEach((vid) => {
+        try {
+          const stream = vid.srcObject;
+          if (stream && typeof stream.getTracks === 'function') {
+            stream.getTracks().forEach((track) => {
+              try { track.stop(); } catch (e) {}
+            });
+          }
+          vid.srcObject = null;
+          vid.pause();
+          vid.removeAttribute('src');
+          vid.load();
+        } catch (e) {}
+      });
+    } catch (e) {}
+  }
+
   async function stopSmartQrScanner() {
+    _scannerSessionSeq++;
     _scannerTorchOn = false;
-    if (_scannerInstance) {
+    const inst = _scannerInstance;
+    _scannerInstance = null;
+    _isScannerRunning = false;
+
+    if (inst) {
       try {
-        if (_isScannerRunning) {
-          await _scannerInstance.stop();
+        const state = typeof inst.getState === 'function' ? inst.getState() : 2;
+        // Html5QrcodeScannerState: 2 = SCANNING, 3 = PAUSED
+        if (state === 2 || state === 3) {
+          await inst.stop();
+        } else {
+          await inst.stop().catch(() => {});
         }
       } catch (e) {}
       try {
-        _scannerInstance.clear();
+        inst.clear();
       } catch (e) {}
-      _scannerInstance = null;
     }
-    _isScannerRunning = false;
+
+    // Hard-stop any lingering MediaStream tracks in <video> elements so browser camera LED turns off 100%
+    forceReleaseScannerVideoTracks('smartQrReader');
+    const readerEl = document.getElementById('smartQrReader');
+    if (readerEl) readerEl.innerHTML = '';
   }
+
+  window.addEventListener('pagehide', () => {
+    stopSmartQrScanner();
+  });
 
   async function startSmartQrCamera() {
     const statusBox = document.getElementById('smartQrStatusOverlay');
@@ -2559,6 +2599,7 @@
     if (torchBtn) torchBtn.classList.add('hidden');
 
     await stopSmartQrScanner();
+    const mySeq = ++_scannerSessionSeq;
 
     if (typeof Html5Qrcode === 'undefined') {
       if (statusBox && statusMsg) {
@@ -2583,19 +2624,30 @@
       return;
     }
 
+    let instance = null;
     try {
-      const instance = new Html5Qrcode('smartQrReader', { verbose: false });
+      instance = new Html5Qrcode('smartQrReader', { verbose: false });
       _scannerInstance = instance;
       const startPromise = instance.start(
         { facingMode: _scannerFacingMode },
         { fps: 12, qrbox: { width: 210, height: 210 }, aspectRatio: 1.0 },
         (decodedText) => {
-          if (_scannerHandlingResult) return;
+          if (_scannerHandlingResult || mySeq !== _scannerSessionSeq) return;
           _scannerHandlingResult = true;
           handleSmartQrDecoded(decodedText);
         },
         () => {}
       );
+      // Guard: if startPromise resolves LATE (even after timeout/close), immediately kill camera stream!
+      startPromise.then(() => {
+        const modalEl = document.getElementById('smartQrScannerModal');
+        if (mySeq !== _scannerSessionSeq || !modalEl || modalEl.classList.contains('hidden') || _scannerMode !== 'QR') {
+          try { instance.stop().catch(() => {}); } catch (e) {}
+          try { instance.clear(); } catch (e) {}
+          forceReleaseScannerVideoTracks('smartQrReader');
+        }
+      }).catch(() => {});
+
       const timeoutPromise = new Promise((_, reject) =>
         setTimeout(() => reject(new Error('CAMERA_START_TIMEOUT')), 6000)
       );
@@ -2603,8 +2655,12 @@
 
       // If user closed modal or switched to NFC while camera was starting, immediately stop stream
       const modalEl = document.getElementById('smartQrScannerModal');
-      if (!modalEl || modalEl.classList.contains('hidden') || _scannerMode !== 'QR') {
-        try { await instance.stop(); instance.clear(); } catch (e) {}
+      if (mySeq !== _scannerSessionSeq || !modalEl || modalEl.classList.contains('hidden') || _scannerMode !== 'QR') {
+        try { await instance.stop(); } catch (e) {}
+        try { instance.clear(); } catch (e) {}
+        forceReleaseScannerVideoTracks('smartQrReader');
+        if (_scannerInstance === instance) _scannerInstance = null;
+        _isScannerRunning = false;
         return;
       }
       _isScannerRunning = true;
@@ -2618,6 +2674,13 @@
       } catch (e) {}
     } catch (err) {
       _isScannerRunning = false;
+      if (instance) {
+        try { await instance.stop(); } catch (e) {}
+        try { instance.clear(); } catch (e) {}
+      }
+      if (_scannerInstance === instance) _scannerInstance = null;
+      forceReleaseScannerVideoTracks('smartQrReader');
+      if (mySeq !== _scannerSessionSeq) return;
       if (statusBox && statusMsg) {
         statusMsg.textContent = 'ไม่สามารถเปิดกล้องได้ (กรุณาอนุญาตสิทธิ์กล้อง หรือใช้ปุ่ม "สแกนจากรูป" / แท็บ "แตะบัตร NFC" แทน)';
         statusBox.classList.remove('hidden');

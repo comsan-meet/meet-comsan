@@ -1066,6 +1066,44 @@ function closeUserScanAdminQrModal() {
   }
 }
 
+function forceReleaseUserQrTracks() {
+  try {
+    const root = document.getElementById('user-admin-qr-reader');
+    if (!root) return;
+    root.querySelectorAll('video').forEach((v) => {
+      try {
+        if (v.srcObject && typeof v.srcObject.getTracks === 'function') {
+          v.srcObject.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
+        }
+        v.srcObject = null;
+        v.pause();
+      } catch (e) {}
+    });
+  } catch (e) {}
+}
+
+function stopUserCameraScannerHard() {
+  const container = document.getElementById('user-admin-qr-reader-container');
+  const btn = document.getElementById('btnToggleUserScanner');
+  const inst = userAdminQrScanner;
+  userAdminQrScanner = null;
+  isUserAdminScannerRunning = false;
+  if (container) container.classList.add('hidden');
+  if (btn) {
+    btn.innerHTML = '<i data-lucide="camera" class="mr-1.5"></i> <span>เปิดกล้องสแกน QR Code ของการประชุม</span>';
+    if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+  }
+  if (inst) {
+    Promise.resolve(inst.stop()).catch(() => {}).finally(() => {
+      try { inst.clear(); } catch (e) {}
+      forceReleaseUserQrTracks();
+    });
+  } else {
+    forceReleaseUserQrTracks();
+  }
+}
+window.addEventListener('pagehide', stopUserCameraScannerHard);
+
 function toggleUserCameraScanner() {
   const container = document.getElementById('user-admin-qr-reader-container');
   const btn = document.getElementById('btnToggleUserScanner');
@@ -1074,35 +1112,33 @@ function toggleUserCameraScanner() {
     if (typeof Html5Qrcode !== 'undefined') {
       if (container) container.classList.remove('hidden');
       if (btn) btn.innerHTML = '<i data-lucide="square" class="mr-1.5"></i> <span>ปิดกล้องสแกน</span>';
-      userAdminQrScanner = new Html5Qrcode('user-admin-qr-reader');
-      userAdminQrScanner.start(
+      const inst = new Html5Qrcode('user-admin-qr-reader');
+      userAdminQrScanner = inst;
+      isUserAdminScannerRunning = true;
+      inst.start(
         { facingMode: 'environment' },
         { fps: 10, qrbox: { width: 200, height: 200 } },
         (decodedText) => {
           processUserAdminQrToken(decodedText);
-          if (isUserAdminScannerRunning && userAdminQrScanner) {
-            userAdminQrScanner.stop().then(() => {
-              if (container) container.classList.add('hidden');
-              if (btn) btn.innerHTML = '<i data-lucide="camera" class="mr-1.5"></i> <span>เปิดกล้องสแกน QR Code ของการประชุม</span>';
-              isUserAdminScannerRunning = false;
-            }).catch(() => {});
-          }
+          stopUserCameraScannerHard();
         },
         () => {}
-      ).catch(() => {
+      ).then(() => {
+        if (!isUserAdminScannerRunning || userAdminQrScanner !== inst) {
+          Promise.resolve(inst.stop()).catch(() => {}).finally(() => {
+            try { inst.clear(); } catch (e) {}
+            forceReleaseUserQrTracks();
+          });
+        }
+      }).catch(() => {
+        stopUserCameraScannerHard();
         if (typeof showToast === 'function') showToast('เปิดกล้องไม่ได้ (ต้องใช้งานผ่าน HTTPS หรือ localhost)', 'error');
-        if (container) container.classList.add('hidden');
       });
-      isUserAdminScannerRunning = true;
     } else {
       if (typeof showToast === 'function') showToast('ระบบสแกน QR ยังไม่พร้อมใช้งาน', 'error');
     }
-  } else if (userAdminQrScanner) {
-    userAdminQrScanner.stop().then(() => {
-      if (container) container.classList.add('hidden');
-      if (btn) btn.innerHTML = '<i data-lucide="camera" class="mr-1.5"></i> <span>เปิดกล้องสแกน QR Code ของการประชุม</span>';
-      isUserAdminScannerRunning = false;
-    });
+  } else {
+    stopUserCameraScannerHard();
   }
 }
 
