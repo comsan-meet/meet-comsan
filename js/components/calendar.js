@@ -42,17 +42,17 @@ window.getLocalTodayIso = getLocalTodayIso;
 
 // Calendar Color Palette Registry
 const CALENDAR_COLOR_PALETTES = {
-  indigo: { label: 'คราม (Indigo)', bg: 'bg-indigo-500/10 dark:bg-indigo-500/20', text: 'text-indigo-600 dark:text-indigo-400', border: 'border-indigo-500/30', dot: 'bg-indigo-500', solid: 'bg-indigo-600', hex: '#6366f1' },
-  blue: { label: 'น้ำเงิน (Blue)', bg: 'bg-blue-500/10 dark:bg-blue-500/20', text: 'text-blue-600 dark:text-blue-400', border: 'border-blue-500/30', dot: 'bg-blue-500', solid: 'bg-blue-600', hex: '#3b82f6' },
-  emerald: { label: 'เขียวมรกต (Emerald)', bg: 'bg-emerald-500/10 dark:bg-emerald-500/20', text: 'text-emerald-600 dark:text-emerald-400', border: 'border-emerald-500/30', dot: 'bg-emerald-500', solid: 'bg-emerald-600', hex: '#10b981' },
-  amber: { label: 'เหลืองอำพัน (Amber)', bg: 'bg-amber-500/10 dark:bg-amber-500/20', text: 'text-amber-600 dark:text-amber-400', border: 'border-amber-500/30', dot: 'bg-amber-500', solid: 'bg-amber-600', hex: '#f59e0b' },
-  rose: { label: 'แดงกุหลาบ (Rose)', bg: 'bg-rose-500/10 dark:bg-rose-500/20', text: 'text-rose-600 dark:text-rose-400', border: 'border-rose-500/30', dot: 'bg-rose-500', solid: 'bg-rose-600', hex: '#f43f5e' },
-  purple: { label: 'ม่วง (Purple)', bg: 'bg-purple-500/10 dark:bg-purple-500/20', text: 'text-purple-600 dark:text-purple-400', border: 'border-purple-500/30', dot: 'bg-purple-500', solid: 'bg-purple-600', hex: '#a855f7' },
-  cyan: { label: 'ฟ้าคราม (Cyan)', bg: 'bg-cyan-500/10 dark:bg-cyan-500/20', text: 'text-cyan-600 dark:text-cyan-400', border: 'border-cyan-500/30', dot: 'bg-cyan-500', solid: 'bg-cyan-600', hex: '#06b6d4' },
-  pink: { label: 'ชมพู (Pink)', bg: 'bg-pink-500/10 dark:bg-pink-500/20', text: 'text-pink-600 dark:text-pink-400', border: 'border-pink-500/30', dot: 'bg-pink-500', solid: 'bg-pink-600', hex: '#ec4899' },
-  orange: { label: 'ส้มสด (Orange)', bg: 'bg-orange-500/10 dark:bg-orange-500/20', text: 'text-orange-600 dark:text-orange-400', border: 'border-orange-500/30', dot: 'bg-orange-500', solid: 'bg-orange-600', hex: '#f97316' },
-  teal: { label: 'เขียวไข่กา (Teal)', bg: 'bg-teal-500/10 dark:bg-teal-500/20', text: 'text-teal-600 dark:text-teal-400', border: 'border-teal-500/30', dot: 'bg-teal-500', solid: 'bg-teal-600', hex: '#14b8a6' },
-  slate: { label: 'เทาเข้ม (Slate)', bg: 'bg-slate-500/10 dark:bg-slate-500/20', text: 'text-slate-600 dark:text-slate-400', border: 'border-slate-500/30', dot: 'bg-slate-500', solid: 'bg-slate-600', hex: '#64748b' }
+  indigo: { label: 'คราม', bg: 'bg-indigo-500/10 dark:bg-indigo-500/20', text: 'text-indigo-600 dark:text-indigo-400', border: 'border-indigo-500/30', dot: 'bg-indigo-500', solid: 'bg-indigo-600', hex: '#6366f1' },
+  blue: { label: 'น้ำเงิน', bg: 'bg-blue-500/10 dark:bg-blue-500/20', text: 'text-blue-600 dark:text-blue-400', border: 'border-blue-500/30', dot: 'bg-blue-500', solid: 'bg-blue-600', hex: '#3b82f6' },
+  emerald: { label: 'เขียวมรกต', bg: 'bg-emerald-500/10 dark:bg-emerald-500/20', text: 'text-emerald-600 dark:text-emerald-400', border: 'border-emerald-500/30', dot: 'bg-emerald-500', solid: 'bg-emerald-600', hex: '#10b981' },
+  amber: { label: 'เหลืองอำพัน', bg: 'bg-amber-500/10 dark:bg-amber-500/20', text: 'text-amber-600 dark:text-amber-400', border: 'border-amber-500/30', dot: 'bg-amber-500', solid: 'bg-amber-600', hex: '#f59e0b' },
+  rose: { label: 'แดงกุหลาบ', bg: 'bg-rose-500/10 dark:bg-rose-500/20', text: 'text-rose-600 dark:text-rose-400', border: 'border-rose-500/30', dot: 'bg-rose-500', solid: 'bg-rose-600', hex: '#f43f5e' },
+  purple: { label: 'ม่วง', bg: 'bg-purple-500/10 dark:bg-purple-500/20', text: 'text-purple-600 dark:text-purple-400', border: 'border-purple-500/30', dot: 'bg-purple-500', solid: 'bg-purple-600', hex: '#a855f7' },
+  cyan: { label: 'ฟ้าคราม', bg: 'bg-cyan-500/10 dark:bg-cyan-500/20', text: 'text-cyan-600 dark:text-cyan-400', border: 'border-cyan-500/30', dot: 'bg-cyan-500', solid: 'bg-cyan-600', hex: '#06b6d4' },
+  pink: { label: 'ชมพู', bg: 'bg-pink-500/10 dark:bg-pink-500/20', text: 'text-pink-600 dark:text-pink-400', border: 'border-pink-500/30', dot: 'bg-pink-500', solid: 'bg-pink-600', hex: '#ec4899' },
+  orange: { label: 'ส้มสด', bg: 'bg-orange-500/10 dark:bg-orange-500/20', text: 'text-orange-600 dark:text-orange-400', border: 'border-orange-500/30', dot: 'bg-orange-500', solid: 'bg-orange-600', hex: '#f97316' },
+  teal: { label: 'เขียวไข่กา', bg: 'bg-teal-500/10 dark:bg-teal-500/20', text: 'text-teal-600 dark:text-teal-400', border: 'border-teal-500/30', dot: 'bg-teal-500', solid: 'bg-teal-600', hex: '#14b8a6' },
+  slate: { label: 'เทาเข้ม', bg: 'bg-slate-500/10 dark:bg-slate-500/20', text: 'text-slate-600 dark:text-slate-400', border: 'border-slate-500/30', dot: 'bg-slate-500', solid: 'bg-slate-600', hex: '#64748b' }
 };
 
 // Dynamic Category Helpers (supports both modern { key, color, icon } and legacy { id, color: '#hex' })
@@ -1249,7 +1249,7 @@ function renderAgendaListView(events, currentUser, isAdmin = false) {
 function openCalendarCategoryModal() {
   if (!isCalendarAdmin()) {
     if (typeof showToast === 'function') {
-      showToast('เฉพาะผู้ดูแลระบบ (ADMIN) เท่านั้นที่สามารถจัดการประเภทกิจกรรมได้', 'warning');
+      showToast('เฉพาะผู้ดูแลระบบเท่านั้นที่สามารถจัดการประเภทกิจกรรมได้', 'warning');
     }
     return;
   }
@@ -1309,7 +1309,7 @@ function renderCalendarCategoriesList() {
 async function addNewCalendarCategory() {
   if (!isCalendarAdmin()) {
     if (typeof showToast === 'function') {
-      showToast('เฉพาะผู้ดูแลระบบ (ADMIN) เท่านั้นที่สามารถจัดการประเภทกิจกรรมได้', 'warning');
+      showToast('เฉพาะผู้ดูแลระบบเท่านั้นที่สามารถจัดการประเภทกิจกรรมได้', 'warning');
     }
     return;
   }
@@ -1360,7 +1360,7 @@ async function addNewCalendarCategory() {
 async function deleteCalendarCategory(key, label) {
   if (!isCalendarAdmin()) {
     if (typeof showToast === 'function') {
-      showToast('เฉพาะผู้ดูแลระบบ (ADMIN) เท่านั้นที่สามารถจัดการประเภทกิจกรรมได้', 'warning');
+      showToast('เฉพาะผู้ดูแลระบบเท่านั้นที่สามารถจัดการประเภทกิจกรรมได้', 'warning');
     }
     return;
   }
@@ -1467,7 +1467,7 @@ function selectEventColor(colorKey) {
 function openAddCalendarEventModal(eventIdToEdit = null, defaultDate = null, projectId = null) {
   if (!isCalendarAdmin()) {
     if (typeof showToast === 'function') {
-      showToast('เฉพาะผู้ดูแลระบบ (ADMIN) เท่านั้นที่สามารถจัดการกิจกรรมได้', 'warning');
+      showToast('เฉพาะผู้ดูแลระบบเท่านั้นที่สามารถจัดการกิจกรรมได้', 'warning');
     }
     return;
   }
@@ -1710,7 +1710,7 @@ window.handleAssigneeNameInput = handleAssigneeNameInput;
 function saveCalendarEventFromModal() {
   if (!isCalendarAdmin()) {
     if (typeof showToast === 'function') {
-      showToast('เฉพาะผู้ดูแลระบบ (ADMIN) เท่านั้นที่สามารถบันทึกหรือแก้ไขกิจกรรมได้', 'warning');
+      showToast('เฉพาะผู้ดูแลระบบเท่านั้นที่สามารถบันทึกหรือแก้ไขกิจกรรมได้', 'warning');
     }
     return;
   }
@@ -1843,7 +1843,7 @@ function saveCalendarEventFromModal() {
 async function confirmDeleteCalendarEvent(eventId, title, projectId = null) {
   if (!isCalendarAdmin()) {
     if (typeof showToast === 'function') {
-      showToast('เฉพาะผู้ดูแลระบบ (ADMIN) เท่านั้นที่สามารถลบกิจกรรมได้', 'warning');
+      showToast('เฉพาะผู้ดูแลระบบเท่านั้นที่สามารถลบกิจกรรมได้', 'warning');
     }
     return;
   }
@@ -1907,7 +1907,7 @@ async function confirmDeleteCalendarEvent(eventId, title, projectId = null) {
 function openCalendarIcsModal() {
   if (!isCalendarAdmin()) {
     if (typeof showToast === 'function') {
-      showToast('เฉพาะผู้ดูแลระบบ (ADMIN) เท่านั้นที่สามารถนำเข้าไฟล์ .ics ได้', 'warning');
+      showToast('เฉพาะผู้ดูแลระบบเท่านั้นที่สามารถนำเข้าไฟล์ .ics ได้', 'warning');
     }
     return;
   }
@@ -2031,7 +2031,7 @@ function updateIcsImportButtonCount() {
 function confirmIcsImport() {
   if (!isCalendarAdmin()) {
     if (typeof showToast === 'function') {
-      showToast('เฉพาะผู้ดูแลระบบ (ADMIN) เท่านั้นที่สามารถนำเข้ากิจกรรมได้', 'warning');
+      showToast('เฉพาะผู้ดูแลระบบเท่านั้นที่สามารถนำเข้ากิจกรรมได้', 'warning');
     }
     return;
   }

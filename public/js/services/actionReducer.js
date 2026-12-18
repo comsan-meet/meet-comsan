@@ -140,7 +140,7 @@
 
         const format = (info && info.format === 'ONLINE') ? 'ONLINE' : ((info && info.format === 'ACTIVITY') ? 'ACTIVITY' : 'ONSITE');
         state.meeting.format = format;
-        state.meeting.title = (info.title && String(info.title).trim()) ? String(info.title).trim() : (format === 'ACTIVITY' ? 'กิจกรรมชมรมสันทนาการ (COMSAN)' : 'การประชุมชมรมสันทนาการ (COMSAN)');
+        state.meeting.title = (info.title && String(info.title).trim()) ? String(info.title).trim() : (format === 'ACTIVITY' ? 'กิจกรรมชมรมสันทนาการ' : 'การประชุมชมรมสันทนาการ');
         state.meeting.date = info.date || todayISO;
         state.meeting.endDate = info.endDate || state.meeting.date;
         state.meeting.startTime = info.startTime || '17:00';

@@ -289,7 +289,7 @@ function updateSidebarProfile() {
 
   if (window.currentRole === 'ADMIN') {
     nameEl.textContent = 'ผู้ดูแลระบบ';
-    if (roleEl) roleEl.textContent = me ? `${me.nickname || me.firstName} • ผู้ดำเนินการ` : 'ผู้ดำเนินการประชุม (ADMIN)';
+    if (roleEl) roleEl.textContent = me ? `${me.nickname || me.firstName} • ผู้ดำเนินการ` : 'ผู้ดำเนินการประชุม';
     if (initialEl) initialEl.textContent = me ? (me.nickname || me.firstName || 'A').charAt(0) : 'A';
     if (avatarContainer && typeof window.updateAvatarElement === 'function') {
       window.updateAvatarElement(avatarContainer, me || { nickname: 'ADMIN', id: 'ADMIN' });
@@ -334,7 +334,7 @@ function updateDesktopHeader() {
   if (window.currentRole === 'ADMIN') {
     const adminTitles = {
       DASHBOARD: ['จัดการการประชุม', 'ควบคุมสถานะการประชุม วาระ และภาพรวมแบบเรียลไทม์'],
-      CHAT: ['ห้องแชททางการ (Admin)', 'ติดต่อสื่อสารกับสมาชิกและห้องประชุมรวมในฐานะผู้ดำเนินการ'],
+      CHAT: ['ห้องแชททางการ', 'ติดต่อสื่อสารกับสมาชิกและห้องประชุมรวมในฐานะผู้ดำเนินการ'],
       CHECKIN: ['เช็คชื่อผู้เข้าร่วม', 'สแกน QR Code และตรวจสอบสถานะการเข้าร่วมประชุม'],
       VOTING: ['สร้างการลงคะแนน', 'เปิดญัตติใหม่และควบคุมการลงมติในที่ประชุม'],
       QUEUE: ['คิวผู้ขอพูด', 'จัดลำดับผู้ยกมือขออภิปรายและจับเวลา'],
@@ -386,7 +386,7 @@ function updateDesktopHeader() {
       cta: null
     },
     VOTE: {
-      title: 'การลงมติ (โหวต)',
+      title: 'การลงมติ',
       sub: 'รายการการลงคะแนนทั้งหมดในระบบ',
       cta: null
     },
@@ -839,7 +839,7 @@ function submitAdminLoginFromSettings() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
 
     if (typeof window.showToast === 'function') {
-      window.showToast('เข้าสู่ระบบผู้ดูแลระบบ (ADMIN) สำเร็จแล้ว', 'success');
+      window.showToast('เข้าสู่ระบบผู้ดูแลระบบสำเร็จแล้ว', 'success');
     }
   } else {
     if (errText) {

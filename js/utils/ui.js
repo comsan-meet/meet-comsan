@@ -434,7 +434,7 @@ function resizeProfileQr(sizePx) {
     const m = window.appState?.meeting;
     const isStarted = m && m.isStarted && !m.isEnded;
     if (!isStarted) {
-      notice.innerHTML = '<span class="text-amber-600 dark:text-amber-400 font-semibold flex items-center justify-center gap-1"><i data-lucide="triangle-alert" class="w-4 h-4"></i> การประชุมยังไม่เริ่ม (ยังไม่สามารถเช็คชื่อได้)</span>';
+      notice.innerHTML = '<span class="text-amber-600 dark:text-amber-400 font-semibold flex items-center justify-center gap-1"><i data-lucide="triangle-alert" class="w-4 h-4"></i> การประชุมยังไม่เริ่ม</span>';
     } else {
       notice.textContent = 'แสดงหน้าจอนี้ให้ผู้ดูแลระบบสแกนเพื่อเช็คชื่อเข้าประชุม';
     }
@@ -630,7 +630,7 @@ function handleDegreeFileSelect(event) {
     badge.classList.remove('hidden');
     badge.classList.add('flex');
     if (promptText) promptText.textContent = 'เปลี่ยนไฟล์ใบปริญญาบัตร';
-    showToast(`แนบไฟล์ "${file.name}" เรียบร้อยแล้ว (พร้อมตรวจสอบ)`, 'info');
+    showToast(`แนบไฟล์ "${file.name}" เรียบร้อยแล้ว`, 'info');
   }
 }
 
@@ -655,7 +655,7 @@ function handleFakeResignClick() {
     btn.innerHTML = '<i data-lucide="loader-2" class="mr-1.5 animate-spin"></i> กำลังตรวจสอบคุณสมบัติกับมหาวิทยาลัย...';
     btn.disabled = true;
     setTimeout(() => {
-      btn.innerHTML = '<i data-lucide="ban" class="mr-1.5"></i> ไม่ผ่านการอนุมัติ (ลาออกไม่ได้)';
+      btn.innerHTML = '<i data-lucide="ban" class="mr-1.5"></i> ไม่ผ่านการอนุมัติ';
       btn.disabled = false;
     }, 800);
   }
@@ -766,17 +766,17 @@ function getDefaultVersionNotes() {
   return {
     features: [
       {
-        title: 'ระบบตรึงมติที่เปิดอยู่ไว้ด้านบนสุด (Active Motion Priority)',
+        title: 'ระบบตรึงมติที่เปิดอยู่ไว้ด้านบนสุด',
         desc: 'แสดงญัตติที่กำลังเปิดให้ลงคะแนนไว้ตำแหน่งบนสุดของการ์ดโหวตโดยอัตโนมัติ เพื่อความสะดวกและรวดเร็วของสมาชิก',
         visible: true
       },
       {
-        title: 'ระบบสถานะผู้เข้าร่วมประชุมแบบเรียลไทม์ (Live Presence)',
+        title: 'ระบบสถานะผู้เข้าร่วมประชุมแบบเรียลไทม์',
         desc: 'แสดงจุดสีเขียวเฉพาะสมาชิกที่เช็คชื่อเข้าประชุมและกำลังออนไลน์อยู่ในห้องสนทนา พร้อมแจ้งเตือนเมื่อสมาชิกเข้า/ออก',
         visible: true
       },
       {
-        title: 'ระบบควบคุมการเช็คชื่อตามสถานะการประชุม (Check-in Guard)',
+        title: 'ระบบควบคุมการเช็คชื่อตามสถานะการประชุม',
         desc: 'ป้องกันการเช็คชื่อทั้ง QR Code และการพิมพ์รหัส หากผู้ดูแลระบบยังไม่ได้กดเริ่มการประชุมอย่างเป็นทางการ',
         visible: true
       },
@@ -786,12 +786,12 @@ function getDefaultVersionNotes() {
         visible: true
       },
       {
-        title: 'ระบบไข่อีสเตอร์ลับ (Secret Easter Egg: Resignation Request)',
+        title: 'ระบบไข่อีสเตอร์ลับ',
         desc: 'เพิ่มลูกเล่นคำร้องขอลาออกจากชมรมในหน้าตั้งค่า เมื่อแตะโลโก้ระบบ 6 ครั้ง พร้อมเงื่อนไขแนบใบปริญญาบัตรแสนสนุก',
         visible: true
       },
       {
-        title: 'หน้าต่างบันทึกการอัปเดตระบบ (Release Notes)',
+        title: 'หน้าต่างบันทึกการอัปเดตระบบ',
         desc: 'แสดงรายละเอียดฟีเจอร์ใหม่ที่เพิ่มเข้ามาและรายการบั๊กที่ได้รับการแก้ไขอย่างครบถ้วนเมื่อแตะที่เลขเวอร์ชัน',
         visible: true
       }
@@ -818,7 +818,7 @@ function getDefaultVersionNotes() {
         visible: true
       },
       {
-        title: 'ปรับปรุงระยะห่างแถบเมนูด้านล่าง (Bottom Navigation)',
+        title: 'ปรับปรุงระยะห่างแถบเมนูด้านล่าง',
         desc: 'กระจายพื้นที่ปุ่มกดให้สวยงามและพอดีกับหน้าจอมือถือทุกรุ่น',
         visible: true
       },
@@ -841,7 +841,7 @@ function getNormalizedVersionNotes() {
     let desc = f.desc || '';
     let title = f.title || '';
     if (desc.includes('แอดมิน')) {
-      title = 'หน้าต่างบันทึกการอัปเดตระบบ (Release Notes)';
+      title = 'หน้าต่างบันทึกการอัปเดตระบบ';
       desc = 'แสดงรายละเอียดฟีเจอร์ใหม่ที่เพิ่มเข้ามาและรายการบั๊กที่ได้รับการแก้ไขอย่างครบถ้วนเมื่อแตะที่เลขเวอร์ชัน';
     }
     return {

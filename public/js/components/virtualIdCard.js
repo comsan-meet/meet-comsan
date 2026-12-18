@@ -1157,7 +1157,7 @@
     if (isCheckedIn) {
       statusBadgeHtml = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/35 text-emerald-200 text-[11px] font-bold">
         <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
-        <span>${stateUser.isLate ? 'เช็คชื่อแล้ว (มาสาย)' : 'เช็คชื่อแล้ว'} ${stateUser.checkInTimeStr && stateUser.checkInTimeStr !== '-' ? '· ' + esc(stateUser.checkInTimeStr) : ''}</span>
+        <span>${stateUser.isLate ? 'เช็คชื่อแล้ว · มาสาย' : 'เช็คชื่อแล้ว'} ${stateUser.checkInTimeStr && stateUser.checkInTimeStr !== '-' ? '· ' + esc(stateUser.checkInTimeStr) : ''}</span>
       </span>`;
     } else if (isLeave) {
       statusBadgeHtml = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sky-500/20 border border-sky-400/35 text-sky-200 text-[11px] font-bold">
@@ -1528,7 +1528,7 @@
               </svg>
             </span>
             <div class="min-w-0">
-              <h3 class="font-bold text-sm sm:text-base text-foreground leading-tight truncate">เชื่อมบัตรนักศึกษา (NFC)</h3>
+              <h3 class="font-bold text-sm sm:text-base text-foreground leading-tight truncate">เชื่อมบัตรนักศึกษา NFC</h3>
               <p class="text-[11px] text-muted-foreground truncate">อ่านค่า UID จากบัตรนักศึกษาเพื่อผูกกับ Virtual ID Card</p>
             </div>
           </div>

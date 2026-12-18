@@ -455,7 +455,7 @@
       const urlInput = document.getElementById(`cfgOnboardUrlInput_${idx}`);
       if (urlInput) {
         urlInput.value = '';
-        urlInput.placeholder = 'ใช้รูปที่ครอปแล้ว (วาง URL ใหม่เพื่อแทนที่)';
+        urlInput.placeholder = 'ใช้รูปที่ครอปแล้ว · วาง URL ใหม่เพื่อแทนที่';
       }
 
       updateSlidePreviewDom(idx);
@@ -575,7 +575,7 @@
 
     if (toggle) toggle.checked = _draftConfig.enabled !== false;
     if (statusText) {
-      statusText.textContent = _draftConfig.enabled !== false ? 'แสดงหน้าต้อนรับบนมือถือ' : 'ปิดหน้าต้อนรับ (เข้าหน้า Login ทันที)';
+      statusText.textContent = _draftConfig.enabled !== false ? 'แสดงหน้าต้อนรับบนมือถือ' : 'ปิดหน้าต้อนรับ';
     }
 
     if (!container) return;
@@ -584,7 +584,7 @@
       const isUploaded = String(slide.bgImage || '').startsWith('data:image/');
       const isDefault = slide.bgImage === DEFAULT_ONBOARDING_SLIDES[idx].bgImage;
       const urlInputVal = isUploaded ? '' : (slide.bgImage || '');
-      const urlPlaceholder = isUploaded ? 'ใช้รูปที่อัปโหลด/ครอปอยู่ (วาง URL ใหม่เพื่อแทนที่)' : 'วาง URL รูปภาพ หรือ /onboarding-1.jpg';
+      const urlPlaceholder = isUploaded ? 'ใช้รูปที่อัปโหลด/ครอปอยู่ · วาง URL ใหม่เพื่อแทนที่' : 'วาง URL รูปภาพ หรือ /onboarding-1.jpg';
       const badgeLabel = isUploaded ? 'รูปอัปโหลดเอง' : (isDefault ? 'รูปเริ่มต้น' : 'ลิงก์รูปภาพ');
 
       return `
@@ -703,7 +703,7 @@
     _draftConfig.enabled = !!checked;
     const statusText = document.getElementById('cfgOnboardingEnabledLabel');
     if (statusText) {
-      statusText.textContent = _draftConfig.enabled ? 'แสดงหน้าต้อนรับบนมือถือ' : 'ปิดหน้าต้อนรับ (เข้าหน้า Login ทันที)';
+      statusText.textContent = _draftConfig.enabled ? 'แสดงหน้าต้อนรับบนมือถือ' : 'ปิดหน้าต้อนรับ';
     }
   }
 
@@ -748,7 +748,7 @@
     delete _originalUploadSources[idx];
     _draftConfig.slides[idx] = { ...DEFAULT_ONBOARDING_SLIDES[idx] };
     renderAdminOnboardingEditor();
-    showToastMsg(`คืนค่าเริ่มต้นสไลด์ที่ ${idx + 1} แล้ว (อย่าลืมกดบันทึก)`, 'info');
+    showToastMsg(`คืนค่าเริ่มต้นสไลด์ที่ ${idx + 1} แล้ว · อย่าลืมกดบันทึก`, 'info');
   }
 
   function resetAllOnboardingDefaults() {

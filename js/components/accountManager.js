@@ -766,7 +766,7 @@
     setVal('editAccStatus', user.accountStatus || 'APPROVED');
 
     const numLabel = document.getElementById('editAccMemberNumLabel');
-    if (numLabel) numLabel.textContent = `เลขที่สมาชิกใน ${targetOrg.name} (ตัวเลขเท่านั้น · ห้ามซ้ำ)`;
+    if (numLabel) numLabel.textContent = `เลขที่สมาชิกใน ${targetOrg.name} · ตัวเลขเท่านั้น · ห้ามซ้ำ`;
     const prefixTag = document.getElementById('editAccMemberPrefixTag');
     if (prefixTag) prefixTag.textContent = `${orgPrefix}-`;
 
@@ -774,7 +774,7 @@
     if (posLabel) posLabel.textContent = `ฝ่าย / ตำแหน่ง (${targetOrg.name})`;
 
     const adminTitle = document.getElementById('editAccIsAdminTitle');
-    if (adminTitle) adminTitle.textContent = `แต่งตั้งสิทธิ์ผู้ดูแลระบบ (ADMIN) · ${targetOrg.name}`;
+    if (adminTitle) adminTitle.textContent = `แต่งตั้งสิทธิ์ผู้ดูแลระบบ · ${targetOrg.name}`;
     const adminDesc = document.getElementById('editAccIsAdminDesc');
     if (adminDesc) adminDesc.textContent = `ให้สิทธิ์ผู้ดูแลระบบเฉพาะใน "${targetOrg.name}" (แยกสิทธิ์อิสระจากองค์กรอื่น)`;
 
@@ -1686,7 +1686,7 @@
                 </span>
                 <div class="min-w-0">
                   <div class="flex items-center gap-1.5">
-                    <span class="text-xs font-bold text-foreground truncate">บัตรนักศึกษา (NFC)</span>
+                    <span class="text-xs font-bold text-foreground truncate">บัตรนักศึกษา NFC</span>
                     <span id="selfEditNfcStatusBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-muted text-muted-foreground whitespace-nowrap shrink-0">ยังไม่เชื่อม</span>
                   </div>
                   <p id="selfEditNfcSubText" class="text-[11px] text-muted-foreground truncate mt-0.5">แตะบัตรนักศึกษาเพื่อผูกกับโปรไฟล์</p>

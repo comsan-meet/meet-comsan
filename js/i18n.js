@@ -27,9 +27,9 @@
   const EXACT_DICT = {
     // --- Navigation & Sidebar ---
     'เมนูหลัก': 'Main Menu',
-    'ระบบจัดการ (ADMIN)': 'Admin Console',
+    'ระบบจัดการ': 'Admin Console',
     'หน้าหลัก': 'Home',
-    'การลงมติ (โหวต)': 'Voting',
+    'การลงมติ': 'Voting',
     'ยกมือขอพูด': 'Raise Hand',
     'โปรไฟล์': 'Profile',
     'โปรไฟล์ของฉัน': 'My Profile',
@@ -48,7 +48,7 @@
     'เอกสารการประชุมทั้งหมด': 'All Meeting Files',
     'โน้ต': 'Notes',
     'โน้ตสรุปการประชุม': 'Meeting Notes',
-    'โน้ตสรุปการประชุมของสมาชิก (PDF)': 'Member Meeting Notes (PDF)',
+    'โน้ตสรุปการประชุมของสมาชิก': 'Member Meeting Notes',
     'ปฏิทินงาน': 'Calendar',
     'ตารางเรียน': 'Class Schedule',
     'เวลาว่าง': 'Availability',
@@ -76,8 +76,8 @@
     'แก้ไขตารางเรียน': 'Edit Schedule',
     'อัปโหลด / กรอกตารางเรียนให้สมาชิกนี้': 'Upload / Fill Schedule for Member',
     'เปิดภาพขนาดเต็ม': 'Open Full Image',
-    'ไฟล์ตารางเรียนที่บันทึกในระบบหลังบ้าน': 'Saved Schedule File (Backend)',
-    'ช่วงเวลาที่สมาชิกว่างมากที่สุด (แนะนำสำหรับนัดประชุม)': 'Top Recommended Meeting Times',
+    'ไฟล์ตารางเรียนที่บันทึกในระบบหลังบ้าน': 'Saved Schedule File',
+    'ช่วงเวลาที่สมาชิกว่างมากที่สุด': 'Top Recommended Meeting Times',
     'คิดสถิติเฉพาะ จ.–ศ. · 08:00–20:00': 'Stats calculated for Mon–Fri · 08:00–20:00 only',
     'ตารางภาพรวมเวลาว่างรายสัปดาห์ (07:00 – 22:00)': 'Weekly Free-Time Heatmap (07:00 – 22:00)',
     'Heatmap ตารางเรียน & เวลาว่างรายสัปดาห์ (07:00 – 22:00)': 'Weekly Class & Free-Time Heatmap (07:00 – 22:00)',
@@ -116,11 +116,11 @@
     'ไม่มีสมาชิกว่างในช่วงเวลานี้': 'No one is free in this slot',
     'ยังไม่มีสมาชิกในกลุ่มนี้ส่งตารางเรียน': 'No schedules submitted for this filter yet',
     'กดปุ่ม "อัปโหลดตารางเรียนของฉัน" ด้านบนเพื่ออัปโหลดภาพตารางเรียนหรือเลือกเวลาเรียนของคุณได้เลย': 'Click "Upload My Schedule" above to scan your timetable or select your busy hours',
-    'สถิติแยกตามสาขา (รหัสสาขามาตรฐาน)': 'Breakdown by Standardized Major',
+    'สถิติแยกตามสาขา': 'Breakdown by Standardized Major',
     'คลิกที่สาขาใดก็ได้เพื่อกรองดูตารางเวลาว่างของสาขานั้นทันที': 'Click any major to filter the availability heatmap',
     'สถิติแยกตามชั้นปี': 'Breakdown by Academic Year',
     'คลิกที่ชั้นปีเพื่อกรองดูตารางเวลาว่างของชั้นปีนั้นทันที': 'Click any year to filter the availability heatmap',
-    'สาขาวิชา (เลือกจากรายการมาตรฐาน) *': 'Major (Standardized List) *',
+    'สาขาวิชา *': 'Major *',
     'ชั้นปี *': 'Academic Year *',
     '-- กรุณาเลือกสาขาวิชา --': '-- Select Major --',
     '-- เลือกชั้นปี --': '-- Select Year --',
@@ -139,7 +139,7 @@
     'จัดการปฏิทิน': 'Calendar Management',
     'จัดการปฏิทินงานชมรม': 'Organization Calendar',
     'โครงการ': 'Projects',
-    'จัดการโครงการของชมรม (Projects)': 'Organization Projects',
+    'จัดการโครงการของชมรม': 'Organization Projects',
     'สรุปผล': 'Summary',
     'สรุปผลประชุม': 'Summary',
     'สรุปผลการประชุม': 'Meeting Summary',
@@ -214,7 +214,7 @@
     'รายการงาน': 'List View',
     'ปฏิทินเดือน': 'Month View',
     'วันนี้': 'Today',
-    'เปลี่ยนธีม (สว่าง/มืด)': 'Toggle Theme (Light/Dark)',
+    'เปลี่ยนธีม': 'Toggle Theme',
     'เปลี่ยนภาษา': 'Switch Language',
     'นำออกจากองค์กรนี้': 'Remove from this org',
     'ลบบัญชีผู้ใช้ถาวร': 'Delete account permanently',
@@ -238,8 +238,8 @@
     // --- Settings Modal ---
     'ภาษา': 'Language',
     'เลือกภาษาที่คุณต้องการ': 'Choose your preferred language',
-    'English (อังกฤษ)': 'English',
-    'ไทย': 'ไทย (Thai)',
+    'English': 'English',
+    'ไทย': 'ไทย',
     'โหมดการแสดงผล': 'Appearance',
     'เลือกธีมสว่างหรือมืด': 'Choose Light or Dark theme',
     'โหมดสว่าง': 'Light Mode',
@@ -256,7 +256,7 @@
     'ควบคุมสถานะการประชุม วาระ และภาพรวมแบบเรียลไทม์': 'Control meeting status, agenda, and real-time overview',
     'ระบบจัดการการประชุม COMSAN': 'COMSAN Meeting Management System',
     'ระบบจัดการการประชุม': 'Meeting Management System',
-    'ห้องแชททางการ (Admin)': 'Official Admin Chat',
+    'ห้องแชททางการ': 'Official Admin Chat',
     'ติดต่อสื่อสารกับสมาชิกและห้องประชุมรวมในฐานะผู้ดำเนินการ': 'Communicate with members and the main room as moderator',
     'เช็คชื่อผู้เข้าร่วม': 'Participant Check-In',
     'สแกน QR Code และตรวจสอบสถานะการเข้าร่วมประชุม': 'Scan QR codes and monitor attendance status',
@@ -310,7 +310,6 @@
     'ไม่มีข้อมูลญัตติที่เปิดโหวตในรายการนี้': 'No voting motions in this session',
     'เปิดโหวต': 'Open',
     'ปิดโหวตแล้ว': 'Closed',
-    'ปิด': 'Close',
     'เปิด': 'Open',
     '(โหวตลับ)': '(Secret Ballot)',
     'แจ้งลา': 'On Leave',
@@ -328,7 +327,7 @@
     // --- Summary & Attendance ---
     'รายชื่อสมาชิกชมรม': 'Member Roster',
     'รหัส / ชื่อเล่น': 'ID / Nickname',
-    'ชื่อ-นามสกุล (ตำแหน่ง)': 'Full Name (Position)',
+    'ชื่อ-นามสกุล · ตำแหน่ง': 'Full Name · Position',
     'สถานะปัจจุบัน': 'Status',
     'เวลาเข้า / เหตุผลลา': 'Check-In / Leave Reason',
     'เปลี่ยนสถานะ': 'Update Status',
@@ -347,14 +346,12 @@
     'สามารถเปลี่ยนสถานะสมาชิก (ลา / ขาด / มาสาย / มาทัน) ได้โดยตรงก่อนส่งออกไฟล์ Excel': 'Update member attendance status directly before exporting to Excel',
 
     // --- Members & Account Manager ---
-    'รออนุมัติ (Pending)': 'Pending Approval',
+    'รออนุมัติ': 'Pending Approval',
     'คำขอสมัครสมาชิกใหม่': 'New account requests',
     'บัญชีที่ใช้งานอยู่': 'Active Accounts',
     'สมาชิกที่อนุมัติแล้ว': 'Approved members',
     'เชื่อมต่อ @kkumail.com': 'Linked @kkumail.com',
-    'ผู้ดูแลระบบ (Admin)': 'Administrators',
     'บัญชีที่มีสิทธิ์ผู้ดูแล': 'Accounts with Admin access',
-    'รออนุมัติ': 'Pending',
     'ถูกระงับ': 'Suspended',
     'สมาชิกเดิม': 'Legacy Member',
     'ยังไม่สังกัดองค์กร': 'No organization assigned',
@@ -371,15 +368,14 @@
     'ฝ่าย / ตำแหน่ง': 'Department / Position',
     'ตำแหน่ง / ฝ่าย': 'Position / Department',
     'สถานะบัญชี': 'Account Status',
-    'เปิดใช้งานปกติ (Approved)': 'Active (Approved)',
-    'ระงับการใช้งานชั่วคราว (Suspended)': 'Suspended',
+    'เปิดใช้งานปกติ': 'Active',
     'อีเมลบัญชี / KKU Mail': 'Account Email / KKU Mail',
     'ตั้งรหัสผ่านใหม่ (เว้นว่างหากไม่เปลี่ยน)': 'New Password (leave blank to keep current)',
     'หากผู้ใช้สังกัดมากกว่า 1 องค์กร ระบบจะแสดงหน้าเลือกองค์กรให้หลังจากเข้าสู่ระบบ': 'If a user belongs to multiple organizations, an organization picker will appear after login',
 
     // --- Profile, Virtual ID Card & Scanner ---
     'การเชื่อมต่อบัญชี': 'Account Connections',
-    'บัตรนักศึกษา (NFC)': 'Student ID Card (NFC)',
+    'บัตรนักศึกษา NFC': 'Student ID Card NFC',
     'ผูกบัญชี @kkumail.com เพื่อล็อกอิน': 'Link @kkumail.com for one-click sign-in',
     'แตะบัตรนักศึกษาเพื่อผูกกับโปรไฟล์': 'Tap your student ID card to link with your profile',
     'แตะที่รูปโปรไฟล์เพื่อเปลี่ยนรูปภาพ': 'Tap profile photo to change picture',
@@ -393,11 +389,11 @@
     'สแกนจากรูป': 'Scan from Image',
 
     // --- Customize & Organizations ---
-    'จัดการองค์กร (Organizations)': 'Organizations',
+    'จัดการองค์กร': 'Organizations',
     'ชื่อองค์กร *': 'Organization Name *',
-    'ชื่อย่อ (Short Code) *': 'Short Code *',
+    'ชื่อย่อ *': 'Short Code *',
     'ประเภทองค์กร': 'Organization Type',
-    'รหัสนำหน้าสมาชิก (Member ID Prefix) *': 'Member ID Prefix *',
+    'รหัสนำหน้าสมาชิก *': 'Member ID Prefix *',
     'คำอธิบาย / สังกัด': 'Subtitle / Affiliation',
     'สีประจำองค์กร': 'Brand Color',
     'ใช้ตัวอักษรย่อ': 'Use Initials',
@@ -423,7 +419,6 @@
     'กำลังดำเนินการ': 'In Progress',
     'เสร็จสิ้นแล้ว': 'Completed',
     'วางแผน': 'Planning',
-    'ทั้งหมด': 'Total',
     'ไม่มีกำหนดการในเดือนนี้': 'No events scheduled this month',
     'ยังไม่มีเอกสารประกอบการประชุมในขณะนี้': 'No meeting files uploaded yet',
     'ระบบจัดเก็บ Google Drive': 'Google Drive Storage',
@@ -452,10 +447,10 @@
     'แนะนำ': 'Featured',
     '360p (ประหยัดเน็ต)': '360p (Data Saver)',
     '480p (มาตรฐาน)': '480p (Standard)',
-    'Prompt (ค่าเริ่มต้น)': 'Prompt (Default)',
-    'Sarabun (ทางการ / สารบรรณ)': 'Sarabun (Formal)',
-    'Kanit (โมเดิร์น)': 'Kanit (Modern)',
-    'Mitr (มิตร)': 'Mitr (Rounded)'
+    'Prompt': 'Prompt',
+    'Sarabun': 'Sarabun',
+    'Kanit': 'Kanit',
+    'Mitr': 'Mitr'
   };
 
   // Merge exhaustive compiled dictionary (js/i18n-dict-en.js) beneath curated core labels
@@ -469,7 +464,7 @@
   const PREFIX_RULES = [
     ['ฝ่าย / ตำแหน่ง (', 'Department / Position ('],
     ['เลขที่สมาชิกใน ', 'Member No. in '],
-    ['แต่งตั้งสิทธิ์ผู้ดูแลระบบ (ADMIN) · ', 'Grant Admin Role · '],
+    ['แต่งตั้งสิทธิ์ผู้ดูแลระบบ · ', 'Grant Admin Role · '],
     ['สรุปผลการประชุมล่าสุด:', 'Latest meeting summary:'],
     ['การประชุมล่าสุด:', 'Latest meeting:'],
     ['วันเวลาที่จัด:', 'Date & Time:'],
@@ -540,7 +535,7 @@
     [/^ทุกสาขา\s*\((\d+)\)$/, 'All Majors ($1)'],
     [/^แก้ไขตารางเรียน\s*·\s*(.+)$/, 'Edit Schedule · $1'],
     [/^ภาพรวมเวลาว่างของสมาชิกทั้งหมด\s*\((\d+)\s*คนที่ส่งข้อมูล\s*·\s*คิดสถิติ จ\.\s*–\s*ศ\. 08:00\s*–\s*20:00\)\s*·\s*สีเขียว\s*=\s*ว่างมาก\s*·\s*สีแดง\s*=\s*ติดเรียนเยอะ$/, 'Combined member availability ($1 submitted · stats Mon–Fri 08:00–20:00) · Green = Free · Red = Busy'],
-    [/^ไฟล์ตารางเรียนที่บันทึกในระบบหลังบ้าน\s*·\s*(.+)$/, 'Saved Schedule File (Backend) · $1'],
+    [/^ไฟล์ตารางเรียนที่บันทึกในระบบหลังบ้าน\s*·\s*(.+)$/, 'Saved Schedule File · $1'],
     [/^ทุกชั้นปี\s*\((\d+)\)$/, 'All Years ($1)'],
     [/^อันดับ\s+(\d+)$/, 'Top #$1'],
     [/^อัปโหลดแล้ว\s*·\s*เรียน\s*(\d+)\s*ชม\.\/สัปดาห์$/, 'Uploaded · $1 hrs/wk'],
@@ -790,7 +785,7 @@
     const sidebarBtn = document.getElementById('sidebarLangBtn');
     if (sidebarBtn) {
       sidebarBtn.textContent = lang.toUpperCase();
-      sidebarBtn.title = lang === 'en' ? 'Switch Language (EN → TH)' : 'เปลี่ยนภาษา (TH → EN)';
+      sidebarBtn.title = lang === 'en' ? 'Switch Language' : 'เปลี่ยนภาษา';
     }
 
     // Settings Modal cards
@@ -823,7 +818,7 @@
 
     if (!options.silent && typeof window.showToast === 'function') {
       window.showToast(
-        lang === 'en' ? 'Language switched to English (EN)' : 'เปลี่ยนภาษาเป็น ภาษาไทย (TH) แล้ว',
+        lang === 'en' ? 'Language switched to English' : 'เปลี่ยนภาษาเป็นภาษาไทยแล้ว',
         'success'
       );
     }

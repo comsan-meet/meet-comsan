@@ -55,7 +55,7 @@ function requestAdminAccess() {
   }
 
   if (typeof showToast === 'function') {
-    showToast('บัญชีของคุณไม่มีสิทธิ์ผู้ดูแลระบบ (กรุณาเข้าสู่ระบบด้วยบัญชีที่ได้รับสิทธิ์ Admin)', 'warning');
+    showToast('บัญชีของคุณไม่มีสิทธิ์ผู้ดูแลระบบ กรุณาเข้าสู่ระบบด้วยบัญชีที่ได้รับสิทธิ์', 'warning');
   }
 }
 
@@ -146,7 +146,7 @@ function setMeetingFormat(format) {
     if (endDateLabel) endDateLabel.innerHTML = 'วันที่สิ้นสุดกิจกรรม <span class="text-[11px] text-muted-foreground font-normal">(กรณีกิจกรรมหลายวัน)</span>';
     if (checkinSummaryTitle) checkinSummaryTitle.textContent = 'สถานะการเช็คชื่อเมื่อเปิดกิจกรรม';
     if (startTimeLabel) startTimeLabel.textContent = 'เวลาเริ่มกิจกรรม';
-    if (endTimeLabel) endTimeLabel.textContent = 'เวลาเลิกกิจกรรม (End Time)';
+    if (endTimeLabel) endTimeLabel.textContent = 'เวลาเลิกกิจกรรม';
     if (navSettingsLabel) navSettingsLabel.textContent = 'ตั้งค่ากิจกรรม';
 
     if (adminSetupBadge) {
@@ -157,7 +157,7 @@ function setMeetingFormat(format) {
     if (adminMeetingToggleLabel) {
       if (!isStarted) adminMeetingToggleLabel.textContent = 'เปิดกิจกรรม';
       else if (isEnded) adminMeetingToggleLabel.textContent = 'จบกิจกรรมแล้ว';
-      else adminMeetingToggleLabel.textContent = 'กำลังจัดกิจกรรม (เปิดอยู่)';
+      else adminMeetingToggleLabel.textContent = 'กำลังจัดกิจกรรม';
     }
   } else {
     if (secTitleText) secTitleText.textContent = 'ตั้งค่าข้อมูลการประชุม';
@@ -168,7 +168,7 @@ function setMeetingFormat(format) {
     if (endDateLabel) endDateLabel.innerHTML = 'วันที่สิ้นสุดประชุม <span class="text-[11px] text-muted-foreground font-normal">(กรณีประชุมหลายวัน)</span>';
     if (checkinSummaryTitle) checkinSummaryTitle.textContent = 'สถานะการเช็คชื่อเมื่อเปิดประชุม';
     if (startTimeLabel) startTimeLabel.textContent = 'เวลาเริ่มประชุม';
-    if (endTimeLabel) endTimeLabel.textContent = 'เวลาเลิกประชุม (End Time)';
+    if (endTimeLabel) endTimeLabel.textContent = 'เวลาเลิกประชุม';
     if (navSettingsLabel) navSettingsLabel.textContent = 'ตั้งค่าการประชุม';
 
     if (adminSetupBadge) {
@@ -179,7 +179,7 @@ function setMeetingFormat(format) {
     if (adminMeetingToggleLabel) {
       if (!isStarted) adminMeetingToggleLabel.textContent = 'เปิดการประชุม';
       else if (isEnded) adminMeetingToggleLabel.textContent = 'จบการประชุมแล้ว';
-      else adminMeetingToggleLabel.textContent = 'กำลังประชุม (เปิดอยู่)';
+      else adminMeetingToggleLabel.textContent = 'กำลังประชุม';
     }
   }
 
@@ -240,9 +240,9 @@ function setMeetingFormat(format) {
     if (titleInput && (!titleInput.value || titleInput.value.includes('กิจกรรม'))) {
       titleInput.placeholder = 'เช่น การประชุมชมรมคมสัน ครั้งที่ 1/2569';
     }
-    if (locationLabel) locationLabel.innerHTML = 'สถานที่ประชุม (ชื่อห้องประชุม) <span class="text-rose-500">*</span>';
+    if (locationLabel) locationLabel.innerHTML = 'สถานที่ประชุม <span class="text-rose-500">*</span>';
     if (locationInput) locationInput.placeholder = 'เช่น ห้องประชุม CP9127 หรือ ห้องประชุมสโมสรนักศึกษา';
-    if (locationDetailLabel) locationDetailLabel.textContent = 'รายละเอียดสถานที่ประชุม (สถานที่เต็ม)';
+    if (locationDetailLabel) locationDetailLabel.textContent = 'รายละเอียดสถานที่ประชุม';
     if (locationDetailInput) locationDetailInput.placeholder = 'เช่น ชั้น 9 อาคารปฏิบัติการรวมทางคอมพิวเตอร์และสารสนเทศ คณะวิศวกรรมศาสตร์';
   }
 }
@@ -322,7 +322,7 @@ function startOfficialMeeting(e) {
     if (!location) {
       const msg = currentMeetingFormat === 'ACTIVITY'
         ? 'กรุณากรอก "สถานที่จัดกิจกรรม" ก่อนเปิดกิจกรรม!'
-        : 'กรุณากรอก "สถานที่ประชุม (ชื่อห้องประชุม)" ก่อนเปิดการประชุม!';
+        : 'กรุณากรอก "สถานที่ประชุม" ก่อนเปิดการประชุม!';
       showToast(msg, 'error');
       return false;
     }
@@ -809,7 +809,7 @@ function renderMeetingHistoryList() {
                 ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30'
                 : 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30'
             } animate-pulse">
-              <span class="w-1.5 h-1.5 rounded-full ${isActivity ? 'bg-amber-500' : 'bg-rose-500'}"></span> ${isActivity ? 'กำลังจัดกิจกรรม (Live)' : 'กำลังประชุมอยู่ (Live)'}
+              <span class="w-1.5 h-1.5 rounded-full ${isActivity ? 'bg-amber-500' : 'bg-rose-500'}"></span> ${isActivity ? 'กำลังจัดกิจกรรม' : 'กำลังประชุมอยู่'}
             </span>
             <span class="font-bold text-xs sm:text-sm text-foreground truncate">${state.meeting.title || (isActivity ? 'กิจกรรมชมรม' : 'การประชุมชมรม')}</span>
             ${isViewingLive ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-primary text-primary-foreground shrink-0">กำลังแสดงผล</span>` : ''}

@@ -125,7 +125,7 @@ function updateMeetingTimersAndBanners() {
       raiseBannerStatusSub.className = 'text-[11px] font-bold text-muted-foreground';
     }
     if (raiseBannerAgenda) {
-      raiseBannerAgenda.textContent = isActivity ? 'ยังไม่มีกิจกรรมที่กำลังดำเนินอยู่ (รอดำเนินการ)' : 'ยังไม่มีวาระที่กำลังพิจารณา (รอเปิดประชุม)';
+      raiseBannerAgenda.textContent = isActivity ? 'ยังไม่มีกิจกรรมที่กำลังดำเนินอยู่' : 'ยังไม่มีวาระที่กำลังพิจารณา';
       raiseBannerAgenda.className = 'text-xs sm:text-sm font-semibold text-muted-foreground truncate';
     }
     if (raiseBannerCounterWrap) raiseBannerCounterWrap.className = 'text-xs font-bold text-muted-foreground shrink-0';
@@ -218,7 +218,7 @@ function updateMeetingTimersAndBanners() {
         raiseBannerStatusSub.className = 'text-[11px] font-bold text-amber-600 dark:text-amber-400';
       }
       if (raiseBannerAgenda) {
-        raiseBannerAgenda.textContent = activeMot ? `ญัตติ: ${activeMot.title}` : (m.title || (isActivity ? 'กิจกรรมชมรมสันทนาการ (COMSAN)' : 'การประชุมชมรมสันทนาการ (COMSAN)'));
+        raiseBannerAgenda.textContent = activeMot ? `ญัตติ: ${activeMot.title}` : (m.title || (isActivity ? 'กิจกรรมชมรมสันทนาการ' : 'การประชุมชมรมสันทนาการ'));
         raiseBannerAgenda.className = 'text-xs sm:text-sm font-bold text-foreground truncate';
       }
       if (raiseBannerCounterWrap) raiseBannerCounterWrap.className = 'text-xs font-bold text-amber-600 dark:text-amber-400 shrink-0';
@@ -237,7 +237,7 @@ function updateMeetingTimersAndBanners() {
         raiseBannerStatusSub.className = isActivity ? 'text-[11px] font-bold text-amber-600 dark:text-amber-400' : 'text-[11px] font-bold text-emerald-600 dark:text-emerald-400';
       }
       if (raiseBannerAgenda) {
-        raiseBannerAgenda.textContent = activeMot ? `ญัตติ: ${activeMot.title}` : (m.title || (isActivity ? 'กิจกรรมชมรมสันทนาการ (COMSAN)' : 'การประชุมชมรมสันทนาการ (COMSAN)'));
+        raiseBannerAgenda.textContent = activeMot ? `ญัตติ: ${activeMot.title}` : (m.title || (isActivity ? 'กิจกรรมชมรมสันทนาการ' : 'การประชุมชมรมสันทนาการ'));
         raiseBannerAgenda.className = 'text-xs sm:text-sm font-bold text-foreground truncate';
       }
       if (raiseBannerCounterWrap) raiseBannerCounterWrap.className = isActivity ? 'text-xs font-bold text-amber-700 dark:text-amber-300 shrink-0' : 'text-xs font-bold text-emerald-700 dark:text-emerald-300 shrink-0';
@@ -258,7 +258,7 @@ function updateMeetingTimersAndBanners() {
           : `เปิดห้องล่วงหน้า (เริ่มประชุม ${m.startTime || '07:00'} น.)`;
         adminMeetingToggleLabel.className = 'text-xs font-bold text-amber-600 dark:text-amber-400 select-none';
       } else {
-        adminMeetingToggleLabel.textContent = isActivity ? 'กำลังจัดกิจกรรม (เปิดอยู่)' : 'กำลังประชุม (เปิดอยู่)';
+        adminMeetingToggleLabel.textContent = isActivity ? 'กำลังจัดกิจกรรม' : 'กำลังประชุม';
         adminMeetingToggleLabel.className = isActivity
           ? 'text-xs font-bold text-amber-600 dark:text-amber-400 select-none'
           : 'text-xs font-bold text-emerald-600 dark:text-emerald-400 select-none';
@@ -318,7 +318,7 @@ function updateMeetingTimersAndBanners() {
       heroCard.classList.add('gradient-hero');
       heroCard.classList.remove('hero-card-gray');
     }
-    if (userBannerTitle) userBannerTitle.textContent = m.title || 'การประชุมชมรมสันทนาการ (COMSAN)';
+    if (userBannerTitle) userBannerTitle.textContent = m.title || 'การประชุมชมรมสันทนาการ';
     const dateDisplay = (m.endDate && m.endDate !== m.date) ? `${m.date} ถึง ${m.endDate}` : (m.date || todayISO);
     if (userBannerDateTime) userBannerDateTime.textContent = `${dateDisplay} • ${m.startTime || '17:00'}–${m.endTime || '19:00'} น. (ตัดสาย ${m.lateTime || '17:15'} น.)`;
 
@@ -345,7 +345,7 @@ function updateMeetingTimersAndBanners() {
         onlineBtn.classList.add('inline-flex');
         const pInfo = getOnlinePlatformInfo(m.onlinePlatform);
         if (onlineIcon) setHtmlIfChanged(onlineIcon, pInfo.icon, true);
-        if (onlineLabel) onlineLabel.textContent = `เข้าสู่การประชุม (${pInfo.name})`;
+        if (onlineLabel) onlineLabel.textContent = `เข้าสู่การประชุม ${pInfo.name}`;
         onlineBtn.href = m.onlineUrl || '#';
         onlineBtn.setAttribute('title', `เปิดลิงก์การประชุม: ${m.onlineUrl}`);
       }
@@ -423,7 +423,7 @@ function updateMeetingTimersAndBanners() {
           if (heroOnlineCheckedInBox.className !== nextCls) heroOnlineCheckedInBox.className = nextCls;
           setHtmlIfChanged(heroOnlineCheckedInBox, `
             <i data-lucide="clock" class="h-4 w-4 text-amber-300"></i>
-            <span>เช็คชื่อแล้ว (มาสาย)</span>
+            <span>เช็คชื่อแล้ว · มาสาย</span>
             <span id="heroOnlineCheckinTime" class="font-mono text-[11px] opacity-90">${meUser.checkInTimeStr ? `(${meUser.checkInTimeStr} น.)` : ''}</span>
           `, true);
         } else {
@@ -438,7 +438,7 @@ function updateMeetingTimersAndBanners() {
       }
       if (heroUserCheckinPill) {
         if (meUser.isLate) {
-          heroUserCheckinPill.textContent = 'เช็คชื่อแล้ว (มาสาย)';
+          heroUserCheckinPill.textContent = 'เช็คชื่อแล้ว · มาสาย';
           heroUserCheckinPill.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/25 text-amber-200 border border-amber-400/50 backdrop-blur-xs';
         } else {
           heroUserCheckinPill.textContent = 'เช็คชื่อแล้ว';
@@ -531,8 +531,8 @@ function updateMeetingTimersAndBanners() {
 
   const openMot = (state.motions || []).find(mot => mot.isOpen);
   const defaultAgenda = isMeetingActive
-    ? (m.title || (isActivity ? 'กิจกรรมชมรมสันทนาการ (COMSAN)' : 'การประชุมชมรมสันทนาการ (COMSAN)'))
-    : (lastHist?.title || m.title || (isActivity ? 'กิจกรรมชมรมสันทนาการ (COMSAN)' : 'การประชุมชมรมสันทนาการ (COMSAN)'));
+    ? (m.title || (isActivity ? 'กิจกรรมชมรมสันทนาการ' : 'การประชุมชมรมสันทนาการ'))
+    : (lastHist?.title || m.title || (isActivity ? 'กิจกรรมชมรมสันทนาการ' : 'การประชุมชมรมสันทนาการ'));
   const agendaLabel = openMot ? `ญัตติ: ${openMot.title}` : defaultAgenda;
   if (homeBottomAgenda) homeBottomAgenda.textContent = agendaLabel;
 
@@ -1234,12 +1234,12 @@ function renderAll() {
             statusBadge.className = 'px-2.5 py-0.5 text-[10px] rounded-full bg-amber-500/20 text-amber-600 font-bold';
           }
           if (heroCheckPill) {
-            heroCheckPill.textContent = 'เช็คชื่อแล้ว (มาสาย)';
+            heroCheckPill.textContent = 'เช็คชื่อแล้ว · มาสาย';
             heroCheckPill.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/25 text-amber-200 border border-amber-400/50 backdrop-blur-xs';
           }
           if (pCard) pCard.className = 'bg-amber-500/10 border border-amber-500/30 rounded-[24px] p-4 flex items-center gap-3.5';
           if (pIcon) pIcon.className = 'w-10 h-10 rounded-full bg-amber-500 text-slate-950 flex items-center justify-center shrink-0';
-          if (pCardTitle) pCardTitle.textContent = 'เช็คชื่อเข้าประชุมแล้ว (มาสาย)';
+          if (pCardTitle) pCardTitle.textContent = 'เช็คชื่อเข้าประชุมแล้ว · มาสาย';
           if (pCardSub) pCardSub.textContent = `${m.date || todayISO} • ${me.checkInTimeStr} น. • ${m.location || 'ห้องประชุม'}`;
         } else if (me.checkedIn) {
           if (statusBadge) {

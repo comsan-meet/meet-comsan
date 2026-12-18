@@ -53,8 +53,8 @@ async function populateCameraDeviceOptions() {
 
     const currentVal = selectEl.value || window.selectedCameraDeviceId;
     let html = `
-      <option value="user">กล้องหน้า (Front Camera)</option>
-      <option value="environment">กล้องหลัง (Back Camera)</option>
+      <option value="user">กล้องหน้า</option>
+      <option value="environment">กล้องหลัง</option>
     `;
     videoDevices.forEach((d, idx) => {
       if (d.deviceId) {
@@ -116,7 +116,7 @@ function startFrameBroadcastLoop(mode) {
   const jpegQuality = window.selectedStreamRes >= 960 ? 0.72 : window.selectedStreamRes >= 640 ? 0.62 : 0.5;
   const video = document.getElementById('localStreamVideo');
   const me = (window.appState.users || []).find(u => u.id === window.currentUserId);
-  const streamerName = me ? `${me.firstName} ${me.lastName} (${me.nickname})` : 'ผู้ดำเนินการ (ADMIN)';
+  const streamerName = me ? `${me.firstName} ${me.lastName} (${me.nickname})` : 'ผู้ดำเนินการ';
 
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');

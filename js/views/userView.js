@@ -409,7 +409,7 @@ function updateNotePageGuides() {
   const totalPages = Math.max(1, Math.ceil(contentHeight / pageHeight));
 
   if (badge) {
-    badge.innerHTML = `<i data-lucide="file-text" class="w-3.5 h-3.5 inline-block text-primary"></i> <span>ความยาวเอกสาร: ประมาณ <strong>${totalPages}</strong> หน้า (A4)</span>`;
+    badge.innerHTML = `<i data-lucide="file-text" class="w-3.5 h-3.5 inline-block text-primary"></i> <span>ความยาวเอกสาร: ประมาณ <strong>${totalPages}</strong> หน้า A4</span>`;
     if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
   }
 
@@ -1328,7 +1328,7 @@ function renderUserMeetingHistoryList() {
             <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
               isActivity ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30' : 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30'
             } animate-pulse">
-              <span class="w-1.5 h-1.5 rounded-full ${isActivity ? 'bg-amber-500' : 'bg-rose-500'}"></span> ${isActivity ? 'กำลังจัดกิจกรรม (Live)' : 'กำลังประชุมอยู่ (Live)'}
+              <span class="w-1.5 h-1.5 rounded-full ${isActivity ? 'bg-amber-500' : 'bg-rose-500'}"></span> ${isActivity ? 'กำลังจัดกิจกรรม' : 'กำลังประชุมอยู่'}
             </span>
             <h4 class="font-bold text-xs sm:text-sm text-foreground leading-snug">${state.meeting.title || (isActivity ? 'กิจกรรมชมรมสันทนาการ' : 'การประชุมชมรมสันทนาการ')}</h4>
           </div>

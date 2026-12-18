@@ -456,7 +456,7 @@
         <form onsubmit="saveAdminOrgEditorForm(event)" class="space-y-3.5">
           <!-- Organization Logo Upload & URL Picker -->
           <div class="p-3.5 rounded-2xl bg-muted/35 border border-border space-y-2.5">
-            <label class="block text-xs font-bold text-foreground">โลโก้องค์กร (Organization Logo)</label>
+            <label class="block text-xs font-bold text-foreground">โลโก้องค์กร</label>
             <div class="flex items-center gap-3">
               <div id="orgFormLogoPreviewSlot" class="shrink-0"></div>
               <div class="flex-1 min-w-0 space-y-2">
@@ -488,7 +488,7 @@
 
           <div class="grid grid-cols-2 gap-2.5">
             <div class="space-y-1">
-              <label class="block text-xs font-semibold text-muted-foreground" for="orgFormShortName">ชื่อย่อ (Short Code) *</label>
+              <label class="block text-xs font-semibold text-muted-foreground" for="orgFormShortName">ชื่อย่อ *</label>
               <input type="text" id="orgFormShortName" required placeholder="เช่น SMO CP"
                 oninput="updateOrgEditorLogoPreview()"
                 class="w-full px-4 py-2.5 rounded-full bg-background border border-input text-sm text-foreground" />
@@ -501,7 +501,7 @@
           </div>
 
           <div class="space-y-1">
-            <label class="block text-xs font-semibold text-muted-foreground" for="orgFormMemberPrefix">รหัสนำหน้าสมาชิก (Member ID Prefix) *</label>
+            <label class="block text-xs font-semibold text-muted-foreground" for="orgFormMemberPrefix">รหัสนำหน้าสมาชิก *</label>
             <div class="flex items-center gap-2">
               <input type="text" id="orgFormMemberPrefix" required maxlength="10" placeholder="เช่น COMSAN, SMO, CP"
                 oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,''); var p=document.getElementById('orgFormPrefixExample'); if(p) p.textContent=(this.value||'ORG')+'-01';"
@@ -571,7 +571,7 @@
       const urlInput = document.getElementById('orgFormLogoUrlInput');
       if (urlInput) {
         urlInput.value = '';
-        urlInput.placeholder = 'ใช้โลโก้ที่อัปโหลดแล้ว (วาง URL ใหม่เพื่อแทนที่)';
+        urlInput.placeholder = 'ใช้โลโก้ที่อัปโหลดแล้ว · วาง URL ใหม่เพื่อแทนที่';
       }
       updateOrgEditorLogoPreview();
       toast('อัปโหลดโลโก้องค์กรแล้ว กด "บันทึกองค์กร" เพื่อใช้งานจริง', 'success');
@@ -624,7 +624,7 @@
       if (logoUrlEl) {
         const isData = String(_draftLogoUrl).startsWith('data:image/');
         logoUrlEl.value = isData ? '' : _draftLogoUrl;
-        logoUrlEl.placeholder = isData ? 'ใช้โลโก้ที่อัปโหลดอยู่ (วาง URL ใหม่เพื่อแทนที่)' : 'หรือวางลิงก์รูปโลโก้ (/comsan_logo.png, https://...)';
+        logoUrlEl.placeholder = isData ? 'ใช้โลโก้ที่อัปโหลดอยู่ · วาง URL ใหม่เพื่อแทนที่' : 'หรือวางลิงก์รูปโลโก้ (/comsan_logo.png, https://...)';
       }
     } else {
       _editingOrgId = null;

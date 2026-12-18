@@ -490,7 +490,7 @@ async function handleFileUpload(e, roleType) {
   const file = e && e.target && e.target.files && e.target.files[0];
   if (!file) return;
 
-  let uploaderId = 'ADMIN', uploaderName = 'ผู้ดำเนินการ (ADMIN)';
+  let uploaderId = 'ADMIN', uploaderName = 'ผู้ดำเนินการ';
   if (roleType === 'USER') {
     const me = (window.appState.users || []).find(u => u.id === window.currentUserId);
     uploaderId = me ? me.id : (window.currentUserId || 'USER');
@@ -507,7 +507,7 @@ async function handleFileUpload(e, roleType) {
       ? await window.showConfirmDialog({
           title: 'ตั้งค่า Google Drive สำหรับจัดเก็บไฟล์',
           message: 'ระบบจัดเก็บไฟล์ถูกเปลี่ยนเป็น Google Drive (ฟรี ไม่จำกัดพื้นที่) เพื่อความเสถียรและรวดเร็ว กรุณาตั้งค่า Google Apps Script หรือแนบด้วยลิงก์ Google Drive โดยตรง',
-          confirmText: 'ตั้งค่า Google Drive (แนะนำ)',
+          confirmText: 'ตั้งค่า Google Drive',
           cancelText: 'แนบด้วยลิงก์ Drive แทน',
           icon: 'hard-drive'
         })
@@ -680,7 +680,7 @@ function submitAttachDriveLink() {
     title = docInfo.label + ' (' + new Date().toLocaleDateString('th-TH', { day: 'numeric', month: 'short' }) + ')';
   }
 
-  let uploaderId = 'ADMIN', uploaderName = 'ผู้ดำเนินการ (ADMIN)';
+  let uploaderId = 'ADMIN', uploaderName = 'ผู้ดำเนินการ';
   if (window.currentAttachLinkRole === 'USER') {
     const me = (window.appState?.users || []).find(u => u.id === window.currentUserId);
     uploaderId = me ? me.id : (window.currentUserId || 'USER');
@@ -846,7 +846,7 @@ async function testGoogleDriveConnectionFromModal() {
 
 function openMeetingGoogleDriveFolder() {
   if (window.currentRole !== 'ADMIN' || !window.isAdminAuthenticated) {
-    if (typeof showToast === 'function') showToast('เฉพาะผู้ดูแลระบบ (Admin) เท่านั้นที่สามารถเปิดไดรฟ์ได้', 'warning');
+    if (typeof showToast === 'function') showToast('เฉพาะผู้ดูแลระบบเท่านั้นที่สามารถเปิดไดรฟ์ได้', 'warning');
     return;
   }
   const config = getGoogleDriveConfig();
@@ -1470,8 +1470,8 @@ function renderFileDropSection() {
       gdriveMeta.textContent = 'บันทึกเข้า My Drive หลัก (ระบุโฟลเดอร์ได้ในการตั้งค่า)';
       gdriveMeta.title = 'บันทึกเข้า My Drive หลัก';
     } else {
-      gdriveMeta.textContent = 'จัดเก็บเอกสารเข้า Google Drive (ฟรี ไม่จำกัดพื้นที่)';
-      gdriveMeta.title = 'จัดเก็บเอกสารเข้า Google Drive (ฟรี ไม่จำกัดพื้นที่)';
+      gdriveMeta.textContent = 'จัดเก็บเอกสารเข้า Google Drive';
+      gdriveMeta.title = 'จัดเก็บเอกสารเข้า Google Drive';
     }
   }
 

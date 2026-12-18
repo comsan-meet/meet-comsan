@@ -570,7 +570,7 @@ function updateRaiseHandUserUI() {
       if (actionBtn) {
         actionBtn.disabled = false;
         actionBtn.className = 'w-full py-4 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-extrabold text-sm shadow-md transition active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer';
-        actionBtn.innerHTML = '<i data-lucide="hand" class="w-5 h-5"></i> <span>กดยกเลิกการยกมือ (เอามือลง)</span>';
+        actionBtn.innerHTML = '<i data-lucide="hand" class="w-5 h-5"></i> <span>กดยกเลิกการยกมือ</span>';
       }
     } else if (!isCheckedIn) {
       statusPill.className = 'inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 text-xs font-bold';

@@ -537,7 +537,7 @@
         <div id="authPanelRegister" class="hidden space-y-4">
           <div class="hidden sm:block text-center space-y-1">
             <h2 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">สร้างบัญชีสมาชิกใหม่</h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400">ลงทะเบียนด้วย KKU Account หรืออีเมล (รอ Admin อนุมัติ)</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400">ลงทะเบียนด้วย KKU Account หรืออีเมล · รอผู้ดูแลระบบอนุมัติ</p>
           </div>
 
           <button type="button" onclick="handleKkuAccountLogin()"
@@ -645,7 +645,7 @@
             </div>
 
             <div class="space-y-1.5">
-              <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 pl-1 sm:pl-0">องค์กรที่สังกัด (เลือกได้มากกว่า 1)</label>
+              <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 pl-1 sm:pl-0">องค์กรที่สังกัด · เลือกได้มากกว่า 1</label>
               <div id="regOrgSelectGroup" class="flex flex-wrap gap-2"></div>
             </div>
 
@@ -740,7 +740,7 @@
           <div id="kkuModeNewPanel" class="hidden space-y-3">
             <div class="space-y-1">
               <h2 class="text-base font-bold text-slate-900 dark:text-white">กรอกข้อมูลโปรไฟล์สมาชิกใหม่</h2>
-              <p class="text-xs text-slate-500 dark:text-slate-400">สำหรับสมาชิกที่ยังไม่มีรายชื่อในระบบ (ส่งคำขอให้ Admin อนุมัติ)</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400">สำหรับสมาชิกที่ยังไม่มีรายชื่อในระบบ · ส่งคำขอให้ผู้ดูแลระบบอนุมัติ</p>
             </div>
 
             <form onsubmit="handleKkuOnboardingSubmit(event)" class="space-y-3.5 sm:space-y-3">
@@ -796,7 +796,7 @@
               </div>
 
               <div class="space-y-1.5">
-                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 pl-1 sm:pl-0">องค์กรที่สังกัด (เลือกได้มากกว่า 1)</label>
+                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 pl-1 sm:pl-0">องค์กรที่สังกัด · เลือกได้มากกว่า 1</label>
                 <div id="kkuOnboardOrgSelectGroup" class="flex flex-wrap gap-2"></div>
               </div>
 
@@ -982,12 +982,12 @@
       </div>
       <div class="space-y-3 text-xs text-muted-foreground leading-relaxed">
         <div class="p-3 rounded-xl bg-[#A63A22]/10 border border-[#A63A22]/25">
-          <p class="font-semibold text-foreground mb-1">สำหรับนักศึกษา มข. (KKU Account):</p>
+          <p class="font-semibold text-foreground mb-1">สำหรับนักศึกษา มข.:</p>
           <p>กดปุ่ม <span class="font-bold text-[#A63A22] dark:text-amber-300">เข้าสู่ระบบด้วย KKU Account</span> และใช้อีเมล <span class="font-mono font-semibold">@kkumail.com</span> เข้าสู่ระบบได้ทันที</p>
         </div>
         <div class="p-3 rounded-xl bg-muted/50 border border-border/60">
           <p class="font-semibold text-foreground mb-1">สำหรับบัญชีอีเมล / รหัสเดิม:</p>
-          <p>หากลืมรหัสผ่าน กรุณาติดต่อผู้ดูแลระบบ (Admin) เพื่อรีเซ็ตรหัสผ่านในหน้าจัดการบัญชีผู้ใช้</p>
+          <p>หากลืมรหัสผ่าน กรุณาติดต่อผู้ดูแลระบบ เพื่อรีเซ็ตรหัสผ่านในหน้าจัดการบัญชีผู้ใช้</p>
         </div>
         <p>ติดต่อฝ่ายสนับสนุน: <a href="mailto:comsan.meet@gmail.com" class="text-indigo-600 dark:text-indigo-400 font-semibold hover:underline">comsan.meet@gmail.com</a></p>
       </div>
@@ -1001,12 +1001,12 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/supabaseConfig.js?v=20261214_01"></script>
   <script src="js/orgManager.js?v=20261218_01"></script>
-  <script src="js/services/actionReducer.js?v=20261215_01"></script>
+  <script src="js/services/actionReducer.js?v=20261219_06"></script>
   <script src="js/defaultProjects.js?v=20261214_01"></script>
   <script src="js/state.js?v=20261215_01"></script>
   <script src="js/utils/format.js?v=20261214_01"></script>
   <script src="js/auth.js?v=20261218_11"></script>
-  <script src="js/i18n-dict-en.js?v=20261218_09"></script>
-  <script src="js/i18n.js?v=20261218_10"></script>
+  <script src="js/i18n-dict-en.js?v=20261219_06"></script>
+  <script src="js/i18n.js?v=20261219_06"></script>
 </body>
 </html>

@@ -252,7 +252,7 @@ async function generatePDFForUser(userId) {
       </div>
 
       <div style="padding-top: 10px; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #94a3b8;">
-        <span style="white-space: nowrap;">${m.format === 'ACTIVITY' ? 'ระบบจัดกิจกรรมชมรมสันทนาการ (COMSAN Meeting & Activity)' : 'ระบบจัดการประชุมชมรมสันทนาการ (COMSAN Meeting)'}</span>
+        <span style="white-space: nowrap;">${m.format === 'ACTIVITY' ? 'ระบบจัดกิจกรรมชมรมสันทนาการ' : 'ระบบจัดการประชุมชมรมสันทนาการ'}</span>
         <span style="white-space: nowrap;">พิมพ์เมื่อ: ${new Date().toLocaleDateString('th-TH')} ${new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })} น.</span>
       </div>
     `;
@@ -536,7 +536,7 @@ function exportSummaryExcel(customMeetingRecord) {
   const absentCount = users.filter(u => !u.checkedIn && !u.isLeave).length;
 
   const aoa = [
-    [isAct ? 'รายงานสรุปผลการจัดกิจกรรมชมรมสันทนาการ (COMSAN)' : 'รายงานสรุปผลการประชุมชมรมสันทนาการ (COMSAN)'],
+    [isAct ? 'รายงานสรุปผลการจัดกิจกรรมชมรมสันทนาการ' : 'รายงานสรุปผลการประชุมชมรมสันทนาการ'],
     [isAct ? 'ชื่อกิจกรรม' : 'หัวข้อการประชุม', meetingTitle],
     [isAct ? 'รูปแบบ / สถานที่จัดกิจกรรม' : 'รูปแบบการประชุม / สถานที่', meetingFormat],
     [isAct ? 'วัน เดือน ปี ที่จัดกิจกรรม' : 'วัน เดือน ปี ที่ประชุม', meetingDate],

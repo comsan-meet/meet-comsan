@@ -1848,7 +1848,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h3 class="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
             <i data-lucide="sparkles" class="w-3.5 h-3.5 text-emerald-500"></i>
-            <span>ช่วงเวลาที่สมาชิกว่างมากที่สุด (แนะนำสำหรับนัดประชุม)</span>
+            <span>ช่วงเวลาที่สมาชิกว่างมากที่สุด</span>
           </h3>
           <span class="text-[11px] font-medium text-muted-foreground">คิดสถิติเฉพาะ จ.–ศ. · 08:00–20:00</span>
         </div>
@@ -2019,7 +2019,7 @@
           <div>
             <h3 class="text-sm font-bold text-foreground flex items-center gap-2">
               <i data-lucide="graduation-cap" class="w-4 h-4 text-primary"></i>
-              <span>สถิติแยกตามสาขา (รหัสสาขามาตรฐาน)</span>
+              <span>สถิติแยกตามสาขา</span>
             </h3>
             <p class="text-[11px] text-muted-foreground mt-0.5">คลิกที่สาขาใดก็ได้เพื่อกรองดูตารางเวลาว่างของสาขานั้นทันที</p>
           </div>
@@ -2118,7 +2118,7 @@
         <!-- Step 1: Fixed Standardized Major & Year -->
         <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 p-3.5 rounded-2xl bg-muted/30 border border-border/70">
           <div class="sm:col-span-8 space-y-1">
-            <label for="schedFormMajor" class="block text-xs font-bold text-foreground pl-1">สาขาวิชา (เลือกจากรายการมาตรฐาน) *</label>
+            <label for="schedFormMajor" class="block text-xs font-bold text-foreground pl-1">สาขาวิชา *</label>
             <select id="schedFormMajor" required
               class="w-full h-10 px-3.5 rounded-full border border-border bg-background text-xs sm:text-sm font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 cursor-pointer">
               <option value="">-- กรุณาเลือกสาขาวิชา --</option>

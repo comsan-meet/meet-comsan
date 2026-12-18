@@ -1968,7 +1968,7 @@
               <i data-lucide="folder-kanban" class="h-5 w-5"></i>
             </span>
             <div class="min-w-0 flex-1 space-y-1">
-              <h3 class="text-lg sm:text-xl font-extrabold text-foreground leading-snug">จัดการโครงการของชมรม (Projects)</h3>
+              <h3 class="text-lg sm:text-xl font-extrabold text-foreground leading-snug">จัดการโครงการของชมรม</h3>
               <p class="text-xs text-muted-foreground leading-relaxed">สร้าง แก้ไข ติดตามสถานะ โครงสร้างฝ่ายงาน เล่มโครงการ งบประมาณ และนำเข้ารายชื่อจาก Excel</p>
             </div>
           </div>
@@ -2223,7 +2223,7 @@
     if (docBox && docBtn) {
       if (p.projectDocument && p.projectDocument.url) {
         docBox.classList.remove('hidden');
-        if (docTitle) docTitle.textContent = p.projectDocument.title || 'เล่มโครงการ (ฉบับสมบูรณ์)';
+        if (docTitle) docTitle.textContent = p.projectDocument.title || 'เล่มโครงการฉบับสมบูรณ์';
         if (docDate) docDate.textContent = p.projectDocument.updatedAt ? `อัปเดตเมื่อ: ${formatThaiDate(p.projectDocument.updatedAt)}` : '';
         docBtn.href = p.projectDocument.url;
       } else {
@@ -2743,7 +2743,7 @@
       : Boolean(window.currentRole === 'ADMIN' && window.isAdminAuthenticated);
     if (!isAdmin) {
       if (typeof showToast === 'function') {
-        showToast('เฉพาะผู้ดูแลระบบ (ADMIN) เท่านั้นที่สามารถตั้งค่านี้ได้', 'warning');
+        showToast('เฉพาะผู้ดูแลระบบเท่านั้นที่สามารถตั้งค่านี้ได้', 'warning');
       }
       const toggleEl = document.getElementById('prjShowInMainCalToggle');
       if (toggleEl && activeDetailProjectId) {
@@ -2791,7 +2791,7 @@
       : Boolean(window.currentRole === 'ADMIN' && window.isAdminAuthenticated);
     if (!isAdmin) {
       if (typeof showToast === 'function') {
-        showToast('เฉพาะผู้ดูแลระบบ (ADMIN) เท่านั้นที่สามารถนำเข้าไฟล์ .ics ได้', 'warning');
+        showToast('เฉพาะผู้ดูแลระบบเท่านั้นที่สามารถนำเข้าไฟล์ .ics ได้', 'warning');
       }
       return;
     }
@@ -2805,7 +2805,7 @@
       : Boolean(window.currentRole === 'ADMIN' && window.isAdminAuthenticated);
     if (!isAdmin) {
       if (typeof showToast === 'function') {
-        showToast('เฉพาะผู้ดูแลระบบ (ADMIN) เท่านั้นที่สามารถนำเข้าไฟล์ .ics ได้', 'warning');
+        showToast('เฉพาะผู้ดูแลระบบเท่านั้นที่สามารถนำเข้าไฟล์ .ics ได้', 'warning');
       }
       e.target.value = '';
       return;
@@ -2894,17 +2894,17 @@
 
   // Project Calendar Color Palette & Picker Helpers
   const PROJECT_CAL_PALETTES = {
-    indigo: { label: 'คราม (Indigo)', bg: 'bg-indigo-500/10 dark:bg-indigo-500/20', text: 'text-indigo-600 dark:text-indigo-400', border: 'border-indigo-500/30', dot: 'bg-indigo-500', solid: 'bg-indigo-600' },
-    blue: { label: 'น้ำเงิน (Blue)', bg: 'bg-blue-500/10 dark:bg-blue-500/20', text: 'text-blue-600 dark:text-blue-400', border: 'border-blue-500/30', dot: 'bg-blue-500', solid: 'bg-blue-600' },
-    emerald: { label: 'เขียวมรกต (Emerald)', bg: 'bg-emerald-500/10 dark:bg-emerald-500/20', text: 'text-emerald-600 dark:text-emerald-400', border: 'border-emerald-500/30', dot: 'bg-emerald-500', solid: 'bg-emerald-600' },
-    amber: { label: 'เหลืองอำพัน (Amber)', bg: 'bg-amber-500/10 dark:bg-amber-500/20', text: 'text-amber-600 dark:text-amber-400', border: 'border-amber-500/30', dot: 'bg-amber-500', solid: 'bg-amber-600' },
-    rose: { label: 'แดงกุหลาบ (Rose)', bg: 'bg-rose-500/10 dark:bg-rose-500/20', text: 'text-rose-600 dark:text-rose-400', border: 'border-rose-500/30', dot: 'bg-rose-500', solid: 'bg-rose-600' },
-    purple: { label: 'ม่วง (Purple)', bg: 'bg-purple-500/10 dark:bg-purple-500/20', text: 'text-purple-600 dark:text-purple-400', border: 'border-purple-500/30', dot: 'bg-purple-500', solid: 'bg-purple-600' },
-    cyan: { label: 'ฟ้าคราม (Cyan)', bg: 'bg-cyan-500/10 dark:bg-cyan-500/20', text: 'text-cyan-600 dark:text-cyan-400', border: 'border-cyan-500/30', dot: 'bg-cyan-500', solid: 'bg-cyan-600' },
-    pink: { label: 'ชมพู (Pink)', bg: 'bg-pink-500/10 dark:bg-pink-500/20', text: 'text-pink-600 dark:text-pink-400', border: 'border-pink-500/30', dot: 'bg-pink-500', solid: 'bg-pink-600' },
-    orange: { label: 'ส้มสด (Orange)', bg: 'bg-orange-500/10 dark:bg-orange-500/20', text: 'text-orange-600 dark:text-orange-400', border: 'border-orange-500/30', dot: 'bg-orange-500', solid: 'bg-orange-600' },
-    teal: { label: 'เขียวไข่กา (Teal)', bg: 'bg-teal-500/10 dark:bg-teal-500/20', text: 'text-teal-600 dark:text-teal-400', border: 'border-teal-500/30', dot: 'bg-teal-500', solid: 'bg-teal-600' },
-    slate: { label: 'เทาเข้ม (Slate)', bg: 'bg-slate-500/10 dark:bg-slate-500/20', text: 'text-slate-600 dark:text-slate-400', border: 'border-slate-500/30', dot: 'bg-slate-500', solid: 'bg-slate-600' }
+    indigo: { label: 'คราม', bg: 'bg-indigo-500/10 dark:bg-indigo-500/20', text: 'text-indigo-600 dark:text-indigo-400', border: 'border-indigo-500/30', dot: 'bg-indigo-500', solid: 'bg-indigo-600' },
+    blue: { label: 'น้ำเงิน', bg: 'bg-blue-500/10 dark:bg-blue-500/20', text: 'text-blue-600 dark:text-blue-400', border: 'border-blue-500/30', dot: 'bg-blue-500', solid: 'bg-blue-600' },
+    emerald: { label: 'เขียวมรกต', bg: 'bg-emerald-500/10 dark:bg-emerald-500/20', text: 'text-emerald-600 dark:text-emerald-400', border: 'border-emerald-500/30', dot: 'bg-emerald-500', solid: 'bg-emerald-600' },
+    amber: { label: 'เหลืองอำพัน', bg: 'bg-amber-500/10 dark:bg-amber-500/20', text: 'text-amber-600 dark:text-amber-400', border: 'border-amber-500/30', dot: 'bg-amber-500', solid: 'bg-amber-600' },
+    rose: { label: 'แดงกุหลาบ', bg: 'bg-rose-500/10 dark:bg-rose-500/20', text: 'text-rose-600 dark:text-rose-400', border: 'border-rose-500/30', dot: 'bg-rose-500', solid: 'bg-rose-600' },
+    purple: { label: 'ม่วง', bg: 'bg-purple-500/10 dark:bg-purple-500/20', text: 'text-purple-600 dark:text-purple-400', border: 'border-purple-500/30', dot: 'bg-purple-500', solid: 'bg-purple-600' },
+    cyan: { label: 'ฟ้าคราม', bg: 'bg-cyan-500/10 dark:bg-cyan-500/20', text: 'text-cyan-600 dark:text-cyan-400', border: 'border-cyan-500/30', dot: 'bg-cyan-500', solid: 'bg-cyan-600' },
+    pink: { label: 'ชมพู', bg: 'bg-pink-500/10 dark:bg-pink-500/20', text: 'text-pink-600 dark:text-pink-400', border: 'border-pink-500/30', dot: 'bg-pink-500', solid: 'bg-pink-600' },
+    orange: { label: 'ส้มสด', bg: 'bg-orange-500/10 dark:bg-orange-500/20', text: 'text-orange-600 dark:text-orange-400', border: 'border-orange-500/30', dot: 'bg-orange-500', solid: 'bg-orange-600' },
+    teal: { label: 'เขียวไข่กา', bg: 'bg-teal-500/10 dark:bg-teal-500/20', text: 'text-teal-600 dark:text-teal-400', border: 'border-teal-500/30', dot: 'bg-teal-500', solid: 'bg-teal-600' },
+    slate: { label: 'เทาเข้ม', bg: 'bg-slate-500/10 dark:bg-slate-500/20', text: 'text-slate-600 dark:text-slate-400', border: 'border-slate-500/30', dot: 'bg-slate-500', solid: 'bg-slate-600' }
   };
 
   function renderProjectColorPicker(selectedColor = 'indigo') {
@@ -3348,7 +3348,7 @@
       const displayName = nick ? `${name} (${nick})` : name;
       const duty = (l.duty || l.dept || 'หัวหน้าโครงการ').trim();
       if (duty) roleSet.add(duty);
-      list.push({ name, nickname: nick, displayName, duty, group: 'ผู้รับผิดชอบโครงการ (Leaders)' });
+      list.push({ name, nickname: nick, displayName, duty, group: 'ผู้รับผิดชอบโครงการ' });
     });
 
     // Process members
@@ -3360,7 +3360,7 @@
       const duty = (m.duty || m.dept || 'ฝ่ายดำเนินงาน').trim();
       if (duty) roleSet.add(duty);
       if (m.dept && m.dept.trim()) roleSet.add(m.dept.trim());
-      list.push({ name, nickname: nick, displayName, duty, dept: m.dept || '', group: 'สมาชิกโครงการ (Members)' });
+      list.push({ name, nickname: nick, displayName, duty, dept: m.dept || '', group: 'สมาชิกโครงการ' });
     });
 
     // Process advisors
@@ -3371,7 +3371,7 @@
       const displayName = nick ? `${name} (${nick})` : name;
       const duty = (a.duty || a.dept || 'อาจารย์ที่ปรึกษาโครงการ').trim();
       if (duty) roleSet.add(duty);
-      list.push({ name, nickname: nick, displayName, duty, group: 'ที่ปรึกษาโครงการ (Advisors)' });
+      list.push({ name, nickname: nick, displayName, duty, group: 'ที่ปรึกษาโครงการ' });
     });
 
     // Process smo
@@ -3382,7 +3382,7 @@
       const displayName = nick ? `${name} (${nick})` : name;
       const duty = (s.duty || s.dept || 'ผู้ดูแลจากสโมสรนักศึกษา').trim();
       if (duty) roleSet.add(duty);
-      list.push({ name, nickname: nick, displayName, duty, group: 'สโมสรนักศึกษา (SMO)' });
+      list.push({ name, nickname: nick, displayName, duty, group: 'สโมสรนักศึกษา' });
     });
 
     return {
@@ -5146,7 +5146,7 @@
               <div class="sm:col-span-2">
                 <label class="block text-[11px] font-bold text-indigo-600 dark:text-indigo-400 mb-1 flex items-center justify-between flex-wrap gap-1">
                   <span class="flex items-center gap-1">
-                    <i data-lucide="tag" class="h-3 w-3"></i> ฝ่ายงานที่สังกัด (Department / Division) *
+                    <i data-lucide="tag" class="h-3 w-3"></i> ฝ่ายงานที่สังกัด *
                   </span>
                   <span class="text-[10px] font-normal text-muted-foreground">สังกัดได้มากกว่า 1 ฝ่าย โดยคั่นด้วยเครื่องหมายจุลภาค (,)</span>
                 </label>
@@ -5212,7 +5212,7 @@
               <div class="flex items-center justify-between gap-2 flex-wrap">
                 <label class="text-[11px] font-bold text-foreground flex items-center gap-1.5">
                   <i data-lucide="image" class="h-3.5 w-3.5 text-indigo-500"></i>
-                  <span>รูปโปรไฟล์ประจำตัว (Profile Photo)</span>
+                  <span>รูปโปรไฟล์ประจำตัว</span>
                 </label>
                 ${item.avatar ? `
                   <span class="text-[10px] px-2 py-0.5 rounded-full font-semibold ${item.avatar.startsWith('data:image') ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20' : (item.avatar.includes('googleusercontent') || item.avatar.includes('drive.google')) ? 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20' : 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20'}">
@@ -5220,7 +5220,7 @@
                   </span>
                 ` : `
                   <span class="text-[10px] px-2 py-0.5 rounded-full font-semibold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 flex items-center gap-1">
-                    <i data-lucide="user" class="h-3 w-3"></i> รูปโปรไฟล์เริ่มต้น (DiceBear)
+                    <i data-lucide="user" class="h-3 w-3"></i> รูปโปรไฟล์เริ่มต้น
                   </span>
                 `}
               </div>
@@ -5259,7 +5259,7 @@
                       class="px-2.5 py-1.5 rounded-xl bg-card hover:bg-muted text-foreground border border-border text-[11px] font-semibold flex items-center gap-1.5 transition active:scale-95 cursor-pointer"
                       title="ครอบตัดรูป ปรับตำแหน่ง ซูม และหมุนภาพ">
                       <i data-lucide="crop" class="h-3.5 w-3.5 text-indigo-500"></i>
-                      <span>ครอบตัดรูป (Crop)</span>
+                      <span>ครอบตัดรูป</span>
                     </button>
 
                     ${Array.isArray(drivePhotoCatalog) && drivePhotoCatalog.length > 0 ? `
@@ -5326,7 +5326,7 @@
                   <!-- Advanced / Direct URL toggle -->
                   <details class="text-[11px] text-muted-foreground">
                     <summary class="cursor-pointer hover:text-foreground font-medium select-none">
-                      หรือระบุลิงก์รูปตรง (Custom URL)
+                      หรือระบุลิงก์รูปตรง
                     </summary>
                     <div class="pt-1.5">
                       <input type="url" value="${escapeHtml(item.avatar || '')}"
@@ -5956,7 +5956,7 @@
         statusEl.textContent = 'มีรูปโปรไฟล์กำหนดเอง';
       } else {
         statusEl.className = 'text-[10px] px-2 py-0.5 rounded-full font-semibold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20';
-        statusEl.textContent = 'รูปเริ่มต้น (DiceBear)';
+        statusEl.textContent = 'รูปเริ่มต้น';
       }
     }
   }

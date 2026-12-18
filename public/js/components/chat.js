@@ -454,7 +454,7 @@ function renderIgInboxList() {
     items.push({
       id: 'ALL',
       type: 'CHANNEL',
-      title: 'ห้องประชุมรวม (ทุกคน)',
+      title: 'ห้องประชุมรวม',
       subtitleRole: 'ห้องสนทนาหลัก',
       searchText: 'ห้องประชุมรวม ทุกคนประกาศ all public',
       note: '',
@@ -471,7 +471,7 @@ function renderIgInboxList() {
     items.push({
       id: 'ADMIN',
       type: 'CHANNEL',
-      title: 'ผู้ดำเนินการประชุม (ADMIN)',
+      title: 'ผู้ดำเนินการประชุม',
       subtitleRole: 'ผู้ดูแลระบบ',
       searchText: 'ผู้ดำเนินการ แอดมิน admin เลขา ประธาน',
       note: 'พร้อมช่วยเหลือสมาชิก',
@@ -1042,7 +1042,7 @@ function sendAdminChat(e) {
   const newMsg = {
     id: nowTs + Math.floor(Math.random() * 1000),
     timestamp: nowTs,
-    sender: 'ผู้ดำเนินการ (ADMIN)',
+    sender: 'ผู้ดำเนินการ',
     senderId: 'ADMIN',
     target: window.adminSelectedChatPartner,
     text,
@@ -1129,11 +1129,11 @@ function renderFloatingChat(forceScroll = false) {
   const onlineDot = document.getElementById('floatingChatOnlineDot');
   if (titleEl && subEl) {
     if (window.activeChatPartner === 'ALL') {
-      titleEl.textContent = 'ห้องประชุมรวม (ทุกคน)';
+      titleEl.textContent = 'ห้องประชุมรวม';
       subEl.textContent = 'ใช้งานอยู่ • ข้อความสาธารณะเห็นทุกคน';
       if (onlineDot) onlineDot.classList.remove('hidden');
     } else if (window.activeChatPartner === 'ADMIN') {
-      titleEl.textContent = 'ผู้ดำเนินการ (ADMIN)';
+      titleEl.textContent = 'ผู้ดำเนินการ';
       subEl.textContent = 'ใช้งานอยู่ • แชตส่วนตัวกับแอดมิน';
       if (onlineDot) onlineDot.classList.remove('hidden');
     } else {
@@ -1400,7 +1400,7 @@ function renderAdminIgInboxList() {
     if (window.adminIgInboxFilter !== 'MEMBERS') {
       items.push({
         id: 'ALL',
-        name: 'ห้องประชุมรวม (ทุกคน)',
+        name: 'ห้องประชุมรวม',
         sub: lastAll ? `${(lastAll.sender || '').split(' ')[0]}: ${lastAll.text || ''}` : 'ห้องแชตกลาง • แตะเพื่อเริ่มพูดคุย',
         isRoom: true,
         lastMsg: lastAll,
@@ -1591,7 +1591,7 @@ function renderAdminChatSection(forceScroll = false) {
 
   if (partnerId === 'ALL') {
     if (avatarEl) avatarEl.innerHTML = '<i data-lucide="users" class="w-4 h-4"></i>';
-    if (titleEl) titleEl.textContent = 'ห้องประชุมรวม (ทุกคน)';
+    if (titleEl) titleEl.textContent = 'ห้องประชุมรวม';
     if (subEl) subEl.textContent = 'ใช้งานอยู่ • ข้อความสาธารณะเห็นทุกคน';
     if (onlineDot) onlineDot.classList.remove('hidden');
   } else {
@@ -1784,7 +1784,7 @@ function previewAdminStagedMediaFullscreen() {
   openChatMediaLightbox(
     window.stagedAdminChatMedia.url,
     window.stagedAdminChatMedia.type,
-    `ตัวอย่างก่อนส่ง (Admin): ${window.stagedAdminChatMedia.name}`
+    `ตัวอย่างก่อนส่ง: ${window.stagedAdminChatMedia.name}`
   );
 }
 
@@ -1800,7 +1800,7 @@ function handleSendAdminIgChat(e) {
   const newMsg = {
     id: nowTs + Math.floor(Math.random() * 1000),
     timestamp: nowTs,
-    sender: 'ผู้ดำเนินการ (ADMIN)',
+    sender: 'ผู้ดำเนินการ',
     senderId: 'ADMIN',
     target: window.adminSelectedChatPartner || 'ALL',
     text,
@@ -1930,7 +1930,7 @@ let currentChatLogsFilter = 'ALL';
 function openChatLogsModal() {
   if (!window.isAdminAuthenticated) {
     if (typeof showToast === 'function') {
-      showToast('เฉพาะผู้ดูแลระบบ (ADMIN) เท่านั้นที่สามารถดู Log แชทได้', 'error');
+      showToast('เฉพาะผู้ดูแลระบบเท่านั้นที่สามารถดู Log แชทได้', 'error');
     }
     return;
   }
@@ -1992,7 +1992,7 @@ function renderChatLogs() {
   const filter = window.currentChatLogsFilter || 'ALL';
 
   const getUserDisplayName = (uid, fallbackName) => {
-    if (uid === 'ADMIN') return 'ผู้ดูแลระบบ (ADMIN)';
+    if (uid === 'ADMIN') return 'ผู้ดูแลระบบ';
     const u = users.find(x => x.id === uid);
     if (u) return `${u.nickname || u.firstName} (${u.id})`;
     return fallbackName || uid || 'ไม่ทราบชื่อ';
