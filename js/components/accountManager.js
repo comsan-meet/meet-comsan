@@ -170,17 +170,37 @@
           Array.isArray(u.orgAccess) ||
           Array.isArray(u.adminOrgs) ||
           (u.orgPositions && Object.keys(u.orgPositions).length > 0) ||
+          (u.orgMemberNums && Object.keys(u.orgMemberNums).length > 0) ||
+          (u.classSchedule && u.classSchedule.updatedAt) ||
           Number(u.accountUpdatedAt || 0) > 0
         );
         if (!isManaged) return;
         const prev = accMap.get(String(u.id));
         if (!prev || Number(u.accountUpdatedAt || 0) >= Number(prev.accountUpdatedAt || 0)) {
-          accMap.set(String(u.id), { ...(prev || {}), ...u });
+          const merged = { ...(prev || {}), ...u };
+          const prevSchedTs = Number(prev?.classSchedule?.updatedAt || 0);
+          const curSchedTs = Number(u.classSchedule?.updatedAt || 0);
+          if (prevSchedTs > curSchedTs && prev?.classSchedule) {
+            merged.classSchedule = JSON.parse(JSON.stringify(prev.classSchedule));
+          }
+          accMap.set(String(u.id), merged);
+        } else if (prev) {
+          const prevSchedTs = Number(prev.classSchedule?.updatedAt || 0);
+          const curSchedTs = Number(u.classSchedule?.updatedAt || 0);
+          if (curSchedTs > prevSchedTs && u.classSchedule) {
+            accMap.set(String(u.id), { ...prev, classSchedule: JSON.parse(JSON.stringify(u.classSchedule)) });
+          }
         }
       });
       if (extraUpdatedUser && extraUpdatedUser.id && !deletedSet.has(String(extraUpdatedUser.id))) {
         const prev = accMap.get(String(extraUpdatedUser.id));
-        accMap.set(String(extraUpdatedUser.id), { ...(prev || {}), ...extraUpdatedUser });
+        const merged = { ...(prev || {}), ...extraUpdatedUser };
+        const prevSchedTs = Number(prev?.classSchedule?.updatedAt || 0);
+        const curSchedTs = Number(extraUpdatedUser.classSchedule?.updatedAt || 0);
+        if (prevSchedTs > curSchedTs && prev?.classSchedule) {
+          merged.classSchedule = JSON.parse(JSON.stringify(prev.classSchedule));
+        }
+        accMap.set(String(extraUpdatedUser.id), merged);
       }
 
       const approvedAccounts = Array.from(accMap.values());
@@ -204,12 +224,13 @@
       }
       if (typeof window.saveLocalState === 'function') window.saveLocalState();
 
+      const updatedAtIso = new Date().toISOString();
       const payload = {
         id: 'accounts_registry',
         state: regState,
-        updated_at: new Date().toISOString()
+        updated_at: updatedAtIso
       };
-      await fetch(`${cfg.url}/rest/v1/${cfg.tableName || 'comsan_meeting_state'}`, {
+      const saveResp = await fetch(`${cfg.url}/rest/v1/${cfg.tableName || 'comsan_meeting_state'}`, {
         method: 'POST',
         headers: {
           apikey: cfg.anonKey,
@@ -219,6 +240,11 @@
         },
         body: JSON.stringify(payload)
       });
+      if (saveResp.ok && window.supabaseSocketAdapter && typeof window.supabaseSocketAdapter.setPersistedSyncMs === 'function') {
+        const tsMs = Date.parse(updatedAtIso) || Date.now();
+        window.supabaseSocketAdapter.lastAccountsRegistryMs = tsMs;
+        window.supabaseSocketAdapter.setPersistedSyncMs('accounts_registry', tsMs);
+      }
       if (window.supabaseSocketAdapter && typeof window.supabaseSocketAdapter.broadcastEvent === 'function') {
         window.supabaseSocketAdapter.broadcastEvent('accounts:update', regState);
       }

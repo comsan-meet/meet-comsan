@@ -243,7 +243,39 @@ function mergeUsersAttendanceSafely(localUsers, incomingUsers, meeting, deletedI
       incomingU.accountStatus = localU.accountStatus;
       incomingU.isAdmin = localU.isAdmin;
       incomingU.password = localU.password;
+      if (Array.isArray(localU.orgAccess) && localU.orgAccess.length > 0) incomingU.orgAccess = [...localU.orgAccess];
+      if (Array.isArray(localU.adminOrgs)) incomingU.adminOrgs = [...localU.adminOrgs];
+      if (localU.orgPositions && typeof localU.orgPositions === 'object') incomingU.orgPositions = { ...localU.orgPositions };
+      if (localU.orgMemberIds && typeof localU.orgMemberIds === 'object') incomingU.orgMemberIds = { ...localU.orgMemberIds };
+      if (localU.orgMemberNums && typeof localU.orgMemberNums === 'object') incomingU.orgMemberNums = { ...localU.orgMemberNums };
+      if (localU.nfcUid !== undefined) incomingU.nfcUid = localU.nfcUid;
+      if (localU.nfcLinkedAt !== undefined) incomingU.nfcLinkedAt = localU.nfcLinkedAt;
       incomingU.accountUpdatedAt = localMetaTime;
+    } else {
+      // Never lose structured multi-org / NFC fields if incoming record omitted them
+      if ((!incomingU.orgPositions || Object.keys(incomingU.orgPositions).length === 0) && localU.orgPositions && Object.keys(localU.orgPositions).length > 0) {
+        incomingU.orgPositions = { ...localU.orgPositions };
+      }
+      if (!Array.isArray(incomingU.adminOrgs) && Array.isArray(localU.adminOrgs)) {
+        incomingU.adminOrgs = [...localU.adminOrgs];
+      }
+      if ((!incomingU.orgMemberIds || Object.keys(incomingU.orgMemberIds).length === 0) && localU.orgMemberIds && Object.keys(localU.orgMemberIds).length > 0) {
+        incomingU.orgMemberIds = { ...localU.orgMemberIds };
+      }
+      if ((!incomingU.orgMemberNums || Object.keys(incomingU.orgMemberNums).length === 0) && localU.orgMemberNums && Object.keys(localU.orgMemberNums).length > 0) {
+        incomingU.orgMemberNums = { ...localU.orgMemberNums };
+      }
+      if (!incomingU.nfcUid && localU.nfcUid) {
+        incomingU.nfcUid = localU.nfcUid;
+        incomingU.nfcLinkedAt = localU.nfcLinkedAt || null;
+      }
+    }
+
+    // Always preserve whichever classSchedule has the newest updatedAt (never wipe uploaded timetables!)
+    const localSchedTs = Number(localU.classSchedule?.updatedAt || 0);
+    const incomingSchedTs = Number(incomingU.classSchedule?.updatedAt || 0);
+    if (localSchedTs > incomingSchedTs && localU.classSchedule) {
+      incomingU.classSchedule = JSON.parse(JSON.stringify(localU.classSchedule));
     }
 
     if (isLive) {
@@ -579,11 +611,12 @@ let appState = (function () {
   return normalizeState(defaultState);
 })();
 
-let _globalCloudSyncDebounceTimer = null;
-function saveLocalState() {
+function saveLocalState(skipChannelBroadcast = false) {
   try {
     localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(appState));
-    if (localSyncChannel) localSyncChannel.postMessage({ type: 'SYNC', state: appState });
+    if (!skipChannelBroadcast && localSyncChannel) {
+      localSyncChannel.postMessage({ type: 'SYNC', state: appState });
+    }
     const isBridge = window.socket && (window.socket.isHttpBridge || (window.socket.engine && window.socket.engine.isHttpBridge));
     if (isBridge) {
       if (typeof window.socket.syncStateToServer === 'function') {
@@ -592,13 +625,11 @@ function saveLocalState() {
         window.socket.engine.syncStateToServer('saveLocalState', appState);
       }
     }
-    // Automatically debounce sync to Supabase Cloud for all devices
-    if (typeof window.persistFullStateToCloud === 'function' && !window._insidePersistCloud) {
-      if (_globalCloudSyncDebounceTimer) clearTimeout(_globalCloudSyncDebounceTimer);
-      _globalCloudSyncDebounceTimer = setTimeout(() => {
-        window.persistFullStateToCloud(false);
-      }, 600);
-    }
+    // IMPORTANT: Never auto-push to Supabase Cloud from saveLocalState()!
+    // Read/sync paths (syncInitialState, pollRemoteState, Realtime state:update, attendanceTimer)
+    // call saveLocalState() strictly to persist local cache. Pushing back to cloud here caused
+    // idle/stale tabs & secondary-org tabs to overwrite newer cloud data (classSchedule, orgs, etc.).
+    // Real user/admin writes persist via socket.emit(...) -> scheduleSaveToSupabase() or explicit persistFullStateToCloud().
   } catch (e) {}
 }
 

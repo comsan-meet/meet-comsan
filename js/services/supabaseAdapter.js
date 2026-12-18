@@ -138,10 +138,16 @@
             'account:register',
             'account:linkKku',
             'account:unlinkKku',
+            'user:saveClassSchedule',
+            'user:updateSelfProfile',
+            'user:updateAvatar',
+            'user:linkNfcCard',
+            'user:unlinkNfcCard',
             'admin:approveAccount',
             'admin:rejectAccount',
             'admin:deletePendingAccount',
             'admin:updateAccount',
+            'admin:removeFromOrg',
             'admin:toggleAdminRole',
             'admin:toggleAccountStatus',
             'admin:deleteAccount'
@@ -277,6 +283,7 @@
             this.lastSyncedUpdatedAt = actualUpdatedAt;
             this.lastSyncedMs = this.parseTimestampMs(actualUpdatedAt) || Date.now();
             this.lastSyncTimestamp = this.lastSyncedMs;
+            this.setPersistedSyncMs(this.stateRowId || 'current', this.lastSyncedMs);
             this.lastLocalSaveAt = Date.now();
             this.updateCloudStatusBadge(true, 'ซิงค์ข้อมูลกับ Supabase แล้ว');
           }
@@ -602,29 +609,51 @@
         return isComsanOrg;
       };
 
-      const profileFields = (acc) => ({
-        id: acc.id,
-        email: acc.email || '',
-        authProvider: acc.authProvider || 'legacy',
-        authUid: acc.authUid || '',
-        avatarUrl: acc.avatarUrl || '',
-        nfcUid: acc.nfcUid || '',
-        nfcLinkedAt: acc.nfcLinkedAt || null,
-        firstName: acc.firstName || '',
-        lastName: acc.lastName || '',
-        nickname: acc.nickname || acc.firstName || '',
-        studentId: acc.studentId || '',
-        year: acc.year || '',
-        major: acc.major || '',
-        position: acc.position || 'สมาชิกชมรม',
-        password: acc.password || '',
-        accountStatus: acc.accountStatus || 'APPROVED',
-        isAdmin: Boolean(acc.isAdmin),
-        orgAccess: Array.isArray(acc.orgAccess) && acc.orgAccess.length > 0 ? [...acc.orgAccess] : ['org_comsan'],
-        createdAt: acc.createdAt,
-        approvedAt: acc.approvedAt,
-        accountUpdatedAt: Number(acc.accountUpdatedAt || 0)
-      });
+      const profileFields = (acc, existing = null) => {
+        const out = {
+          id: acc.id,
+          email: acc.email || '',
+          authProvider: acc.authProvider || 'legacy',
+          authUid: acc.authUid || '',
+          avatarUrl: acc.avatarUrl || '',
+          nfcUid: acc.nfcUid || (existing?.nfcUid || ''),
+          nfcLinkedAt: acc.nfcLinkedAt || (existing?.nfcLinkedAt || null),
+          firstName: acc.firstName || '',
+          lastName: acc.lastName || '',
+          nickname: acc.nickname || acc.firstName || '',
+          studentId: acc.studentId || '',
+          year: acc.year || '',
+          major: acc.major || '',
+          position: acc.position || 'สมาชิกชมรม',
+          password: acc.password || '',
+          accountStatus: acc.accountStatus || 'APPROVED',
+          isAdmin: Boolean(acc.isAdmin),
+          orgAccess: Array.isArray(acc.orgAccess) && acc.orgAccess.length > 0 ? [...acc.orgAccess] : ['org_comsan'],
+          createdAt: acc.createdAt,
+          approvedAt: acc.approvedAt,
+          accountUpdatedAt: Number(acc.accountUpdatedAt || 0)
+        };
+        if (Array.isArray(acc.adminOrgs)) out.adminOrgs = [...acc.adminOrgs];
+        else if (existing && Array.isArray(existing.adminOrgs)) out.adminOrgs = [...existing.adminOrgs];
+
+        if (acc.orgPositions && typeof acc.orgPositions === 'object') out.orgPositions = { ...acc.orgPositions };
+        else if (existing && existing.orgPositions && typeof existing.orgPositions === 'object') out.orgPositions = { ...existing.orgPositions };
+
+        if (acc.orgMemberIds && typeof acc.orgMemberIds === 'object') out.orgMemberIds = { ...acc.orgMemberIds };
+        else if (existing && existing.orgMemberIds && typeof existing.orgMemberIds === 'object') out.orgMemberIds = { ...existing.orgMemberIds };
+
+        if (acc.orgMemberNums && typeof acc.orgMemberNums === 'object') out.orgMemberNums = { ...acc.orgMemberNums };
+        else if (existing && existing.orgMemberNums && typeof existing.orgMemberNums === 'object') out.orgMemberNums = { ...existing.orgMemberNums };
+
+        const accSchedTs = Number(acc.classSchedule?.updatedAt || 0);
+        const exSchedTs = Number(existing?.classSchedule?.updatedAt || 0);
+        if (accSchedTs >= exSchedTs && acc.classSchedule) {
+          out.classSchedule = JSON.parse(JSON.stringify(acc.classSchedule));
+        } else if (existing && existing.classSchedule) {
+          out.classSchedule = JSON.parse(JSON.stringify(existing.classSchedule));
+        }
+        return out;
+      };
 
       (Array.isArray(reg.approvedAccounts) ? reg.approvedAccounts : []).forEach(acc => {
         if (!acc || !acc.id || deletedSet.has(String(acc.id))) return;
@@ -633,7 +662,7 @@
         if (allowedHere) {
           if (!existing) {
             userMap.set(String(acc.id), {
-              ...profileFields(acc),
+              ...profileFields(acc, null),
               checkedIn: false,
               checkInTimeStr: '-',
               checkInTimestamp: null,
@@ -648,8 +677,15 @@
               streamPermission: 'NONE'
             });
           } else if (Number(acc.accountUpdatedAt || 0) >= Number(existing.accountUpdatedAt || 0)) {
-            // Preserve this org's local attendance/meeting state while updating global account profile/access
-            userMap.set(String(acc.id), { ...existing, ...profileFields(acc) });
+            // Preserve this org's local attendance/meeting state while updating global account profile/access/schedule
+            userMap.set(String(acc.id), { ...existing, ...profileFields(acc, existing) });
+          } else {
+            // Even when existing.accountUpdatedAt is newer, still pull a newer classSchedule if registry has one
+            const accSchedTs = Number(acc.classSchedule?.updatedAt || 0);
+            const exSchedTs = Number(existing.classSchedule?.updatedAt || 0);
+            if (accSchedTs > exSchedTs && acc.classSchedule) {
+              userMap.set(String(acc.id), { ...existing, classSchedule: JSON.parse(JSON.stringify(acc.classSchedule)) });
+            }
           }
         } else if (!isComsanOrg && existing) {
           // Remove user from non-default org roster if their access to this org was revoked
@@ -673,6 +709,7 @@
       state.pendingAccounts = pendingList;
       state.deletedUserIds = Array.from(deletedSet).slice(-300);
       try { localStorage.setItem('comsan_deleted_user_ids', JSON.stringify(state.deletedUserIds)); } catch (e) {}
+      if (typeof window.saveLocalState === 'function') window.saveLocalState(true);
       if (typeof window.updateAdminSidebarBadges === 'function') window.updateAdminSidebarBadges(state);
       return true;
     }
@@ -737,12 +774,29 @@
           const isManaged = Boolean(
             u.email || u.authUid || u.isAdmin || u.accountStatus === 'SUSPENDED' ||
             (Array.isArray(u.orgAccess) && u.orgAccess.length > 0) ||
+            Array.isArray(u.adminOrgs) ||
+            (u.orgPositions && Object.keys(u.orgPositions).length > 0) ||
+            (u.orgMemberNums && Object.keys(u.orgMemberNums).length > 0) ||
+            (u.classSchedule && u.classSchedule.updatedAt) ||
             Number(u.accountUpdatedAt || 0) > 0
           );
           if (!isManaged) return;
           const prev = accMap.get(String(u.id));
           if (!prev || Number(u.accountUpdatedAt || 0) >= Number(prev.accountUpdatedAt || 0)) {
-            accMap.set(String(u.id), { ...(prev || {}), ...u });
+            const merged = { ...(prev || {}), ...u };
+            // Always keep whichever classSchedule has the newest updatedAt
+            const prevSchedTs = Number(prev?.classSchedule?.updatedAt || 0);
+            const curSchedTs = Number(u.classSchedule?.updatedAt || 0);
+            if (prevSchedTs > curSchedTs && prev?.classSchedule) {
+              merged.classSchedule = JSON.parse(JSON.stringify(prev.classSchedule));
+            }
+            accMap.set(String(u.id), merged);
+          } else if (prev) {
+            const prevSchedTs = Number(prev.classSchedule?.updatedAt || 0);
+            const curSchedTs = Number(u.classSchedule?.updatedAt || 0);
+            if (curSchedTs > prevSchedTs && u.classSchedule) {
+              accMap.set(String(u.id), { ...prev, classSchedule: JSON.parse(JSON.stringify(u.classSchedule)) });
+            }
           }
         });
 
@@ -768,6 +822,8 @@
         });
         if (!error) {
           this.lastAccountsRegistryUpdatedAt = updatedAt;
+          this.lastAccountsRegistryMs = this.parseTimestampMs(updatedAt) || Date.now();
+          this.setPersistedSyncMs('accounts_registry', this.lastAccountsRegistryMs);
           window._globalAccountsRegistry = regState;
           this.broadcastEvent('accounts:update', regState);
         }
@@ -848,12 +904,26 @@
             payload.projects = finalMerged;
             this.lastKnownProjects = finalMerged;
 
+            // Merge users & meeting history safely so broadcast never wipes classSchedule/orgPositions/attendance
+            const userMerger = typeof window.mergeUsersAttendanceSafely === 'function' ? window.mergeUsersAttendanceSafely : null;
+            const localUsers = (window.appState && Array.isArray(window.appState.users)) ? window.appState.users : [];
+            const incomingUsers = Array.isArray(payload.users) ? payload.users : [];
+            if (userMerger) {
+              payload.users = userMerger(localUsers, incomingUsers, payload.meeting, payload.deletedUserIds);
+            }
+            const histMerger = typeof window.mergeMeetingHistorySafely === 'function' ? window.mergeMeetingHistorySafely : null;
+            const localHist = (window.appState && Array.isArray(window.appState.meetingHistory)) ? window.appState.meetingHistory : [];
+            const incomingHist = Array.isArray(payload.meetingHistory) ? payload.meetingHistory : [];
+            if (histMerger) {
+              payload.meetingHistory = histMerger(localHist, incomingHist);
+            }
+
             if (typeof window.normalizeState === 'function') {
               window.appState = window.normalizeState(payload);
             } else {
               window.appState = payload;
             }
-            if (typeof window.saveLocalState === 'function') window.saveLocalState();
+            if (typeof window.saveLocalState === 'function') window.saveLocalState(true);
             if (typeof window.renderAll === 'function') window.renderAll();
           } else if (evt === 'file:upload' && payload) {
             const state = window.appState;

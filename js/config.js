@@ -364,12 +364,17 @@ window.persistProjectsToCloud = async function(immediate = true) {
 };
 
 // Guaranteed Cloud Persistence for Full State (Meeting, Users, Attendance, History, Projects)
+// Strictly targets the ACTIVE organization's row ID (never hardcoded 'current'!)
 window.persistFullStateToCloud = async function(immediate = true) {
   try {
     if (typeof window.saveLocalState === 'function' && !window._insidePersistCloud) {
       window._insidePersistCloud = true;
       try { window.saveLocalState(); } finally { window._insidePersistCloud = false; }
     }
+
+    const activeRowId = (window.OrgManager && typeof window.OrgManager.getActiveStateRowId === 'function')
+      ? window.OrgManager.getActiveStateRowId()
+      : 'current';
 
     // 1. Supabase adapter scheduleSave & realtime broadcast
     const sb = (window.supabaseSocketAdapter)
@@ -378,7 +383,8 @@ window.persistFullStateToCloud = async function(immediate = true) {
         ? window.socket.engine
         : ((window.socket && typeof window.socket.scheduleSaveToSupabase === 'function') ? window.socket : null));
 
-    if (sb) {
+    if (sb && sb.supabase) {
+      sb.stateRowId = activeRowId;
       if (window.appState && Array.isArray(window.appState.projects)) {
         sb.lastKnownProjects = window.appState.projects;
       }
@@ -386,9 +392,10 @@ window.persistFullStateToCloud = async function(immediate = true) {
       if (typeof sb.broadcastEvent === 'function') {
         sb.broadcastEvent('state:update', window.appState);
       }
+      return;
     }
 
-    // 2. Direct REST API fail-safe push to Supabase (bypasses any WebSocket delay or bridge failure)
+    // 2. Direct REST API fail-safe push ONLY if Supabase JS client isn't initialized yet
     const cfg = window.COMSAN_SUPABASE_CONFIG;
     if (cfg && cfg.url && cfg.anonKey && window.appState) {
       const stateToPush = (sb && typeof sb.prepareStateForBroadcast === 'function')
@@ -396,8 +403,9 @@ window.persistFullStateToCloud = async function(immediate = true) {
         : { ...window.appState, activeStream: null };
 
       stateToPush.projects = Array.isArray(window.appState.projects) ? window.appState.projects : [];
+      const updatedAt = new Date().toISOString();
 
-      fetch(`${cfg.url}/rest/v1/comsan_meeting_state?id=eq.current`, {
+      await fetch(`${cfg.url}/rest/v1/${cfg.tableName || 'comsan_meeting_state'}`, {
         method: 'POST',
         headers: {
           'apikey': cfg.anonKey,
@@ -406,9 +414,9 @@ window.persistFullStateToCloud = async function(immediate = true) {
           'Prefer': 'resolution=merge-duplicates'
         },
         body: JSON.stringify({
-          id: 'current',
+          id: activeRowId,
           state: stateToPush,
-          updated_at: new Date().toISOString()
+          updated_at: updatedAt
         })
       }).catch(err => console.warn('Direct cloud persist warning:', err));
     }

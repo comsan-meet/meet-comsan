@@ -1681,12 +1681,15 @@ async function uploadLocalStateToSupabase() {
   }
 
   try {
+    const activeRowId = (window.OrgManager && typeof window.OrgManager.getActiveStateRowId === 'function')
+      ? window.OrgManager.getActiveStateRowId()
+      : 'current';
     if (window.supabase && typeof window.supabase.createClient === 'function') {
       const client = window.supabase.createClient(url, key);
       const { error } = await client
         .from('comsan_meeting_state')
         .upsert({
-          id: 'current',
+          id: activeRowId,
           state: window.appState,
           updated_at: new Date().toISOString()
         });
@@ -1703,7 +1706,7 @@ async function uploadLocalStateToSupabase() {
           'Prefer': 'resolution=merge-duplicates'
         },
         body: JSON.stringify({
-          id: 'current',
+          id: activeRowId,
           state: window.appState,
           updated_at: new Date().toISOString()
         })
