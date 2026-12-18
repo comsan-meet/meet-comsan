@@ -862,7 +862,7 @@
         const cleanSlots = {};
         ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'].forEach(dk => {
           const arr = Array.isArray(rawSlots[dk]) ? rawSlots[dk] : [];
-          cleanSlots[dk] = Array.from(new Set(arr.map(Number).filter(h => Number.isInteger(h) && h >= 8 && h <= 19))).sort((a, b) => a - b);
+          cleanSlots[dk] = Array.from(new Set(arr.map(Number).filter(h => Number.isInteger(h) && h >= 7 && h <= 21))).sort((a, b) => a - b);
         });
         user.major = major;
         user.year = year;

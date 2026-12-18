@@ -9,15 +9,13 @@
   const FIXED_MAJORS = [
     { code: 'CS', label: 'วิทยาการคอมพิวเตอร์ ภาคปกติ (CS)', short: 'CS', color: '#3b82f6' },
     { code: 'CS-VIP', label: 'วิทยาการคอมพิวเตอร์ ภาคพิเศษ (CS-VIP)', short: 'CS-VIP', color: '#2563eb' },
-    { code: 'IT', label: 'เทคโนโลยีสารสนเทศ (IT)', short: 'IT', color: '#10b981' },
-    { code: 'ITII', label: 'เทคโนโลยีสารสนเทศและนวัตกรรมอัจฉริยะ (ITII)', short: 'ITII', color: '#14b8a6' },
+    { code: 'IT', label: 'เทคโนโลยีสารสนเทศและนวัตกรรมอัจฉริยะ (IT / ITII)', short: 'IT / ITII', color: '#10b981' },
     { code: 'AI', label: 'ปัญญาประดิษฐ์ ภาคปกติ (AI)', short: 'AI', color: '#8b5cf6' },
     { code: 'AI-VIP', label: 'ปัญญาประดิษฐ์ ภาคพิเศษ (AI-VIP)', short: 'AI-VIP', color: '#7c3aed' },
     { code: 'CY', label: 'ความมั่นคงปลอดภัยไซเบอร์ ภาคปกติ (CY)', short: 'CY', color: '#f43f5e' },
     { code: 'CY-VIP', label: 'ความมั่นคงปลอดภัยไซเบอร์ ภาคพิเศษ (CY-VIP)', short: 'CY-VIP', color: '#e11d48' },
     { code: 'GIS', label: 'ภูมิสารสนเทศศาสตร์ ภาคปกติ (GIS)', short: 'GIS', color: '#f59e0b' },
-    { code: 'GIS-VIP', label: 'ภูมิสารสนเทศศาสตร์ ภาคพิเศษ (GIS-VIP)', short: 'GIS-VIP', color: '#d97706' },
-    { code: 'DS', label: 'วิทยาการข้อมูล (DS)', short: 'DS', color: '#06b6d4' }
+    { code: 'GIS-VIP', label: 'ภูมิสารสนเทศศาสตร์ ภาคพิเศษ (GIS-VIP)', short: 'GIS-VIP', color: '#d97706' }
   ];
 
   const FIXED_YEARS = [
@@ -38,7 +36,7 @@
     { key: 'SUN', thShort: 'อา.', thFull: 'อาทิตย์', enShort: 'Sun', enFull: 'Sunday', color: '#ef4444' }
   ];
 
-  const HOURS = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]; // 08:00..20:00
+  const HOURS = [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]; // 07:00..22:00
 
   // Local UI state
   let _viewMode = 'HEATMAP'; // 'HEATMAP' | 'INDIVIDUAL' | 'STATS'
@@ -92,13 +90,11 @@
       if (byParen) return byParen.code;
     }
     const isVip = upper.includes('VIP') || s.includes('พิเศษ');
-    if (upper.includes('ITII') || s.includes('นวัตกรรม')) return 'ITII';
+    if (upper.includes('ITII') || s.includes('นวัตกรรม') || upper === 'IT' || /\bIT\b/.test(upper) || s.includes('เทคโนโลยีสารสนเทศ')) return 'IT';
     if (upper.includes('CY') || s.includes('ไซเบอร์')) return isVip ? 'CY-VIP' : 'CY';
     if (upper.includes('GIS') || s.includes('ภูมิสารสนเทศ')) return isVip ? 'GIS-VIP' : 'GIS';
     if (upper.includes('AI') || s.includes('ปัญญาประดิษฐ์')) return isVip ? 'AI-VIP' : 'AI';
     if (upper.includes('CS') || s.includes('วิทยาการคอม')) return isVip ? 'CS-VIP' : 'CS';
-    if (upper.includes('IT') || s.includes('เทคโนโลยีสารสนเทศ')) return 'IT';
-    if (upper.includes('DS') || s.includes('วิทยาการข้อมูล')) return 'DS';
     return '';
   }
 
@@ -195,14 +191,645 @@
   }
 
   // =========================================================================
-  // SMART PARSERS (1. Timetable Image Grid Detector, 2. .ICS, 3. Reg Text)
+  // SMART MULTI-FORMAT KKU TIMETABLE PARSERS
+  // 1. KKU Reg Mirror (reg-mirror.kku.ac.th - cropped & full-screen)
+  // 2. KKU Reg New UI (reg4.kku.ac.th/register/timetable - cropped & full-screen)
+  // 3. KKU Official PDF (ตารางเรียน.pdf via lazy PDF.js + screenshot of PDF)
+  // 4. Generic Timetable Screenshot fallback, 5. .ICS Calendar, 6. Reg Text
   // =========================================================================
 
+  function rgbToHue(r, g, b) {
+    const rn = r / 255, gn = g / 255, bn = b / 255;
+    const mx = Math.max(rn, gn, bn), mn = Math.min(rn, gn, bn);
+    const d = mx - mn;
+    if (d < 0.001) return -1;
+    let h = 0;
+    if (mx === rn) h = ((gn - bn) / d) % 6;
+    else if (mx === gn) h = (bn - rn) / d + 2;
+    else h = (rn - gn) / d + 4;
+    h = Math.round(h * 60);
+    return h < 0 ? h + 360 : h;
+  }
+
+  function detectRegMirror(getRgb, w, h) {
+    const isCharcoal = (r, g, b) => {
+      const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+      return mx - mn <= 20 && r >= 52 && r <= 118 && g >= 52 && g <= 118 && b >= 52 && b <= 118;
+    };
+    const isLeftGray = (r, g, b) => {
+      const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+      return mx - mn <= 20 && r >= 120 && r <= 185 && g >= 120 && g <= 185 && b >= 120 && b <= 185;
+    };
+
+    const maxBridgeGap = Math.max(48, Math.round(w * 0.08));
+    const candRows = [];
+    for (let y = 0; y < Math.floor(h * 0.55); y++) {
+      let bestSpan = 0, bestX0 = 0, bestX1 = 0, bestCharc = 0;
+      let curX0 = -1, lastCharcX = -1, curCharc = 0;
+      for (let x = 0; x < w; x++) {
+        const [r, g, b] = getRgb(x, y);
+        if (isCharcoal(r, g, b)) {
+          if (curX0 < 0) curX0 = x;
+          lastCharcX = x;
+          curCharc++;
+        } else if (curX0 >= 0 && (x - lastCharcX) > maxBridgeGap) {
+          const span = lastCharcX - curX0 + 1;
+          if (span > bestSpan) { bestSpan = span; bestX0 = curX0; bestX1 = lastCharcX; bestCharc = curCharc; }
+          curX0 = -1; lastCharcX = -1; curCharc = 0;
+        }
+      }
+      if (curX0 >= 0) {
+        const span = lastCharcX - curX0 + 1;
+        if (span > bestSpan) { bestSpan = span; bestX0 = curX0; bestX1 = lastCharcX; bestCharc = curCharc; }
+      }
+      if (bestSpan >= w * 0.28 && bestCharc >= bestSpan * 0.30) {
+        candRows.push({ y, x0: bestX0, x1: bestX1 });
+      }
+    }
+    if (candRows.length < 10) return null;
+
+    const clusters = [];
+    let cur = [candRows[0]];
+    for (let i = 1; i < candRows.length; i++) {
+      const prev = candRows[i - 1];
+      const now = candRows[i];
+      if (now.y - prev.y <= 3 && Math.abs(now.x0 - prev.x0) <= 30 && Math.abs(now.x1 - prev.x1) <= 30) {
+        cur.push(now);
+      } else {
+        clusters.push(cur);
+        cur = [now];
+      }
+    }
+    clusters.push(cur);
+
+    let chosen = null;
+    for (const cl of clusters) {
+      if (cl.length < 14) continue;
+      const hdrY0 = cl[0].y;
+      const hdrY1 = cl[cl.length - 1].y;
+      const hdrH = hdrY1 - hdrY0 + 1;
+
+      let tx0 = w, tx1 = 0;
+      for (let x = 0; x < w; x++) {
+        let darkCnt = 0;
+        for (let y = hdrY0 + 2; y <= hdrY1 - 2; y += 2) {
+          const [r, g, b] = getRgb(x, y);
+          if (isCharcoal(r, g, b)) darkCnt++;
+        }
+        if (darkCnt >= Math.max(3, (hdrH / 2) * 0.40)) {
+          if (x < tx0) tx0 = x;
+          if (x > tx1) tx1 = x;
+        }
+      }
+      if (tx1 - tx0 < w * 0.25) continue;
+
+      const rawDivs = [tx0];
+      let inDiv = false, dStart = 0;
+      for (let x = tx0 + 6; x <= tx1 - 6; x++) {
+        let brightRows = 0, n = 0;
+        for (let y = hdrY0 + 2; y <= hdrY1 - 2; y++) {
+          const [r, g, b] = getRgb(x, y);
+          if ((r + g + b) / 3 >= 115) brightRows++;
+          n++;
+        }
+        const isDiv = n > 0 && (brightRows / n) >= 0.78;
+        if (isDiv && !inDiv) { inDiv = true; dStart = x; }
+        else if (!isDiv && inDiv) {
+          inDiv = false;
+          const cx = Math.round((dStart + x - 1) / 2);
+          if (cx - rawDivs[rawDivs.length - 1] >= 18) rawDivs.push(cx);
+        }
+      }
+      rawDivs.push(tx1);
+
+      let divXs = rawDivs;
+      if (rawDivs.length >= 6) {
+        const gaps = [];
+        for (let i = 2; i < rawDivs.length; i++) gaps.push(rawDivs[i] - rawDivs[i - 1]);
+        gaps.sort((a, b) => a - b);
+        const step = gaps[Math.floor(gaps.length * 0.35)] || gaps[0];
+        if (step >= 18) {
+          const filled = [rawDivs[0], rawDivs[1]];
+          for (let i = 2; i < rawDivs.length; i++) {
+            const prevX = filled[filled.length - 1];
+            const nextX = rawDivs[i];
+            const gap = nextX - prevX;
+            if (gap > step * 1.55) {
+              const sub = Math.round(gap / step);
+              for (let k = 1; k < sub; k++) {
+                filled.push(Math.round(prevX + (gap * k) / sub));
+              }
+            }
+            filled.push(nextX);
+          }
+          divXs = filled;
+        }
+      }
+
+      if (divXs.length >= 10 && (!chosen || divXs.length > chosen.divXs.length)) {
+        chosen = { hdrY0, hdrY1, tx0, tx1, divXs };
+      }
+    }
+    if (!chosen) return null;
+
+    const { hdrY1, divXs } = chosen;
+    const dayColX0 = divXs[0];
+    const dayColX1 = divXs[1];
+
+    const rowDivs = [hdrY1 + 1];
+    let inWhiteLine = false, wlStart = 0;
+    let tableBottomY = h - 1;
+    let nonGrayStreak = 0;
+
+    for (let y = hdrY1 + 2; y < h; y++) {
+      let leftGray = 0, leftWhite = 0, leftN = 0;
+      for (let x = dayColX0 + 3; x <= dayColX1 - 3; x += 2) {
+        const [r, g, b] = getRgb(x, y);
+        leftN++;
+        if (isLeftGray(r, g, b)) leftGray++;
+        if (r >= 205 && g >= 205 && b >= 205) leftWhite++;
+      }
+      let leftAbove170 = 0, leftDivN = 0;
+      for (let x = dayColX0 + 2; x <= dayColX1 - 2; x++) {
+        const [r, g, b] = getRgb(x, y);
+        leftDivN++;
+        if ((r + g + b) / 3 >= 170) leftAbove170++;
+      }
+      const isFullDivider = leftDivN > 0 && (leftAbove170 / leftDivN) >= 0.90;
+
+      if (isFullDivider) {
+        if (!inWhiteLine) { inWhiteLine = true; wlStart = y; }
+      } else {
+        if (inWhiteLine) {
+          inWhiteLine = false;
+          const cy = Math.round((wlStart + y - 1) / 2);
+          if (cy - rowDivs[rowDivs.length - 1] >= 24) rowDivs.push(cy);
+        }
+        const isLeftValid = leftN > 0 && ((leftGray + leftWhite) / leftN) >= 0.65 && leftGray >= 1;
+        if (isLeftValid) {
+          nonGrayStreak = 0;
+          tableBottomY = y;
+        } else {
+          nonGrayStreak++;
+          if (nonGrayStreak >= 10 && rowDivs.length >= 4) break;
+        }
+      }
+    }
+    if (tableBottomY - rowDivs[rowDivs.length - 1] >= 24) rowDivs.push(tableBottomY);
+
+    const rows = [];
+    for (let i = 0; i < rowDivs.length - 1; i++) {
+      const y0 = rowDivs[i] + 1;
+      const y1 = rowDivs[i + 1] - 1;
+      if (y1 - y0 < 20) continue;
+      let grayPx = 0, n = 0;
+      for (let y = y0 + 3; y <= y1 - 3; y += 2) {
+        for (let x = dayColX0 + 3; x <= dayColX1 - 3; x += 2) {
+          const [r, g, b] = getRgb(x, y);
+          n++;
+          if (isLeftGray(r, g, b)) grayPx++;
+        }
+      }
+      if (n > 0 && (grayPx / n) >= 0.45) rows.push({ y0, y1 });
+    }
+    if (rows.length < 3) return null;
+
+    let curDayIdx = -1;
+    const slots = createEmptySlots();
+    let total = 0;
+
+    rows.forEach((row) => {
+      let textPx = 0, cellPx = 0;
+      const yA = row.y0 + 3;
+      const yB = Math.min(row.y1 - 3, row.y0 + 48);
+      for (let y = yA; y <= yB; y++) {
+        for (let x = dayColX0 + 3; x <= dayColX1 - 3; x++) {
+          const [r, g, b] = getRgb(x, y);
+          cellPx++;
+          if (r >= 200 && g >= 200 && b >= 200) textPx++;
+        }
+      }
+      const hasLabel = cellPx > 0 && (textPx / cellPx) >= 0.012;
+      if (hasLabel || curDayIdx === -1) curDayIdx++;
+      if (curDayIdx >= DAYS.length) return;
+      const dayKey = DAYS[curDayIdx].key;
+
+      for (let c = 1; c < divXs.length - 1; c++) {
+        const hour = 8 + (c - 1);
+        if (!HOURS.includes(hour)) continue;
+        const cx0 = divXs[c] + 2;
+        const cx1 = divXs[c + 1] - 2;
+        const cy0 = row.y0 + 3;
+        const cy1 = row.y1 - 3;
+        let classPx = 0, cnt = 0;
+        for (let y = cy0; y <= cy1; y += 2) {
+          for (let x = cx0; x <= cx1; x += 2) {
+            const [r, g, b] = getRgb(x, y);
+            cnt++;
+            const isBlueBlock = (b - r >= 18 && b >= 175 && g >= 160);
+            const isGreenBlock = (g - r >= 22 && g >= 160);
+            if (isBlueBlock || isGreenBlock) classPx++;
+          }
+        }
+        if (cnt > 0 && (classPx / cnt) >= 0.15) {
+          if (!slots[dayKey].includes(hour)) {
+            slots[dayKey].push(hour);
+            total++;
+          }
+        }
+      }
+    });
+
+    DAYS.forEach(d => slots[d.key].sort((a, b) => a - b));
+    return { format: 'KKU_REG_MIRROR', formatLabel: 'KKU Reg (Mirror)', slots, count: total };
+  }
+
+  function detectReg4New(getRgb, w, h) {
+    const isPastelStripe = (r, g, b) => {
+      const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+      const sat = mx === 0 ? 0 : (mx - mn) / mx;
+      return mx >= 180 && sat >= 0.14 && sat <= 0.72 && (r + g + b) >= 440;
+    };
+
+    let bestStripeX = -1, bestSegments = [];
+    for (let x = 2; x < Math.floor(w * 0.40); x += 2) {
+      const segs = [];
+      let inSeg = false, sStart = 0, sumR = 0, sumG = 0, sumB = 0, cnt = 0;
+      for (let y = Math.floor(h * 0.05); y < h - 4; y++) {
+        const [r, g, b] = getRgb(x, y);
+        if (isPastelStripe(r, g, b)) {
+          if (!inSeg) { inSeg = true; sStart = y; sumR = 0; sumG = 0; sumB = 0; cnt = 0; }
+          sumR += r; sumG += g; sumB += b; cnt++;
+        } else {
+          if (inSeg) {
+            if (y - sStart >= 28) segs.push({ y0: sStart, y1: y - 1, r: sumR / cnt, g: sumG / cnt, b: sumB / cnt });
+            inSeg = false;
+          }
+        }
+      }
+      if (inSeg && h - 4 - sStart >= 28) segs.push({ y0: sStart, y1: h - 5, r: sumR / cnt, g: sumG / cnt, b: sumB / cnt });
+
+      if (segs.length >= 4) {
+        let whiteRight = 0, checkCnt = 0;
+        segs.forEach(sg => {
+          const my = Math.floor((sg.y0 + sg.y1) / 2);
+          for (let dx = 14; dx <= 46; dx += 4) {
+            if (x + dx < w) {
+              const [r, g, b] = getRgb(x + dx, my);
+              checkCnt++;
+              if (r >= 240 && g >= 240 && b >= 240) whiteRight++;
+            }
+          }
+        });
+        if (checkCnt > 0 && (whiteRight / checkCnt) >= 0.70) {
+          if (segs.length > bestSegments.length) {
+            bestSegments = segs;
+            bestStripeX = x;
+          }
+        }
+      }
+    }
+    if (bestStripeX < 0 || bestSegments.length < 4) return null;
+
+    const classifyStripeDay = (r, g, b, prevDayIdx) => {
+      const hue = rgbToHue(r, g, b);
+      if (hue >= 38 && hue <= 72) return 0; // Yellow -> MON
+      if (hue >= 100 && hue <= 172) return 2; // Green -> WED
+      if (hue >= 12 && hue < 38) return 3; // Orange -> THU
+      if (hue >= 182 && hue <= 238) return 4; // Sky Blue -> FRI
+      if (hue >= 245 && hue <= 310) return 5; // Purple -> SAT
+      if (hue >= 310 || hue < 12) return prevDayIdx >= 4 ? 6 : 1; // Pink=TUE / Red=SUN
+      return Math.max(0, prevDayIdx);
+    };
+
+    let tableRightX = w - 2;
+    for (let x = w - 4; x > bestStripeX + 200; x--) {
+      let gridHit = 0;
+      for (let i = 0; i < Math.min(4, bestSegments.length); i++) {
+        const y = bestSegments[i].y0 + 10;
+        const [r, g, b] = getRgb(x, y);
+        if (r >= 215 && r <= 242 && Math.abs(r - g) <= 6 && Math.abs(g - b) <= 6) gridHit++;
+      }
+      if (gridHit >= 3) { tableRightX = x; break; }
+    }
+
+    const colLineScores = new Array(w).fill(0);
+    const sampleYs = [];
+    bestSegments.forEach(sg => {
+      for (let y = sg.y0 + 6; y <= sg.y1 - 6; y += 3) sampleYs.push(y);
+    });
+    for (let x = bestStripeX + 20; x <= tableRightX; x++) {
+      let grayCnt = 0;
+      for (let k = 0; k < sampleYs.length; k++) {
+        const [r, g, b] = getRgb(x, sampleYs[k]);
+        const avg = (r + g + b) / 3;
+        const spread = Math.max(r, g, b) - Math.min(r, g, b);
+        if (spread <= 10 && avg >= 215 && avg <= 246) grayCnt++;
+      }
+      colLineScores[x] = sampleYs.length > 0 ? (grayCnt / sampleYs.length) : 0;
+    }
+
+    const peaks = [];
+    for (let x = bestStripeX + 25; x <= tableRightX; x++) {
+      if (colLineScores[x] >= 0.40 && colLineScores[x] >= colLineScores[x - 1] && colLineScores[x] >= (colLineScores[x + 1] || 0)) {
+        if (peaks.length === 0 || x - peaks[peaks.length - 1] >= 25) peaks.push(x);
+      }
+    }
+
+    let colXs = [];
+    if (peaks.length >= 10) {
+      const diffs = [];
+      for (let i = 1; i < peaks.length; i++) {
+        const d = peaks[i] - peaks[i - 1];
+        if (d >= 30 && d <= 140) diffs.push(d);
+      }
+      diffs.sort((a, b) => a - b);
+      const step = diffs.length > 0 ? diffs[Math.floor(diffs.length / 2)] : Math.round((tableRightX - bestStripeX) / 13);
+      let startX = peaks[0];
+      while (startX - step > bestStripeX + step * 0.75) startX -= step;
+      for (let c = 0; c <= 14; c++) {
+        const cx = Math.round(startX + c * step);
+        if (cx <= tableRightX + 12 && cx <= w) colXs.push(cx);
+      }
+    } else {
+      const tblW = tableRightX - bestStripeX;
+      const startX = bestStripeX + Math.round(tblW * 0.095);
+      const step = (tableRightX - startX) / 12;
+      for (let c = 0; c <= 12; c++) colXs.push(Math.round(startX + c * step));
+    }
+
+    const slots = createEmptySlots();
+    let total = 0;
+    let prevDayIdx = 0;
+
+    bestSegments.forEach(sg => {
+      const dIdx = classifyStripeDay(sg.r, sg.g, sg.b, prevDayIdx);
+      prevDayIdx = dIdx;
+      const dayKey = DAYS[dIdx].key;
+      const cy0 = sg.y0 + Math.max(4, Math.floor((sg.y1 - sg.y0) * 0.10));
+      const cy1 = sg.y1 - Math.max(4, Math.floor((sg.y1 - sg.y0) * 0.10));
+
+      for (let c = 0; c < colXs.length - 1; c++) {
+        const hour = 8 + c;
+        if (!HOURS.includes(hour)) continue;
+        const cx0 = colXs[c] + 4;
+        const cx1 = colXs[c + 1] - 4;
+        if (cx1 <= cx0) continue;
+
+        let pastelCardPx = 0, vividOverlayPx = 0, cnt = 0;
+        for (let y = cy0; y <= cy1; y += 2) {
+          for (let x = cx0; x <= cx1; x += 2) {
+            const [r, g, b] = getRgb(x, y);
+            cnt++;
+            const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+            const spread = mx - mn;
+            const sat = mx === 0 ? 0 : spread / mx;
+            const avg = (r + g + b) / 3;
+            if (sat > 0.55 && avg < 210) {
+              vividOverlayPx++;
+            } else if (spread >= 7 || avg < 236) {
+              pastelCardPx++;
+            }
+          }
+        }
+        if (cnt > 0 && (vividOverlayPx / cnt) > 0.08) continue;
+        if (cnt > 0 && (pastelCardPx / cnt) >= 0.18) {
+          if (!slots[dayKey].includes(hour)) {
+            slots[dayKey].push(hour);
+            total++;
+          }
+        }
+      }
+    });
+
+    DAYS.forEach(d => slots[d.key].sort((a, b) => a - b));
+    return { format: 'KKU_REG4_NEW', formatLabel: 'KKU Reg (รุ่นใหม่)', slots, count: total };
+  }
+
   /**
-   * Visual Timetable Screenshot Analyzer (Canvas Pixel Grid Detector)
-   * Works on KKU Reg (reg.kku.ac.th), Google Calendar, and standard weekly timetable screenshots
-   * in BOTH Light and Dark themes! Automatically detects colored class blocks across Mon-Fri/Sun x 08:00-20:00.
+   * Detects Official KKU Reg PDF timetable (rendered via PDF.js OR screenshot of KKU PDF)
+   * Crisp black borders, gray header (08.00-22.00 = 14 cols), light-blue/green class blocks,
+   * white Mon-Fri empty cells & peach/orange Sat-Sun empty cells (explicitly ignored!).
    */
+  function detectKkuPdfGrid(getRgb, w, h) {
+    const isDarkBorder = (r, g, b) => ((r + g + b) / 3) <= 105;
+
+    // 1. Find horizontal black grid lines spanning >= 55% of image width
+    const hLines = [];
+    for (let y = Math.floor(h * 0.04); y < Math.floor(h * 0.96); y++) {
+      let bestSpan = 0, bestX0 = 0, bestX1 = 0;
+      let curX0 = -1, lastDarkX = -1;
+      for (let x = 0; x < w; x++) {
+        const [r, g, b] = getRgb(x, y);
+        if (isDarkBorder(r, g, b)) {
+          if (curX0 < 0) curX0 = x;
+          lastDarkX = x;
+        } else if (curX0 >= 0 && (x - lastDarkX) > 6) {
+          const span = lastDarkX - curX0 + 1;
+          if (span > bestSpan) { bestSpan = span; bestX0 = curX0; bestX1 = lastDarkX; }
+          curX0 = -1; lastDarkX = -1;
+        }
+      }
+      if (curX0 >= 0) {
+        const span = lastDarkX - curX0 + 1;
+        if (span > bestSpan) { bestSpan = span; bestX0 = curX0; bestX1 = lastDarkX; }
+      }
+      if (bestSpan >= w * 0.52) {
+        if (hLines.length === 0 || y - hLines[hLines.length - 1].y >= 18) {
+          hLines.push({ y, x0: bestX0, x1: bestX1 });
+        }
+      }
+    }
+    if (hLines.length < 7) return null;
+
+    // Group horizontal lines that share the same table horizontal span (reject top page separator line!)
+    const mainLines = [];
+    for (let i = 0; i < hLines.length; i++) {
+      const ln = hLines[i];
+      // A real table top/row line has vertical dark border right below it at x0 and x1
+      let vHit = 0;
+      const checkYEnd = Math.min(h - 2, ln.y + 16);
+      for (let dy = 3; dy <= checkYEnd - ln.y; dy++) {
+        const [rL, gL, bL] = getRgb(ln.x0, ln.y + dy);
+        const [rR, gR, bR] = getRgb(ln.x1, ln.y + dy);
+        if (isDarkBorder(rL, gL, bL) || isDarkBorder(rR, gR, bR)) vHit++;
+      }
+      if (vHit >= 6 || (mainLines.length >= 4 && Math.abs(ln.x0 - mainLines[0].x0) <= 15 && Math.abs(ln.x1 - mainLines[0].x1) <= 15)) {
+        mainLines.push(ln);
+      }
+    }
+    if (mainLines.length < 7) return null;
+
+    const hdrY0 = mainLines[0].y;
+    const hdrY1 = mainLines[1].y;
+    const tx0 = mainLines[0].x0;
+    const tx1 = mainLines[0].x1;
+    if (hdrY1 - hdrY0 < 16) return null;
+
+    // 2. Find vertical black column borders inside the header row [hdrY0..hdrY1]
+    const rawCols = [tx0];
+    let inCol = false, cStart = 0;
+    for (let x = tx0 + 8; x <= tx1 - 8; x++) {
+      let darkCnt = 0, n = 0;
+      for (let y = hdrY0 + 3; y <= hdrY1 - 3; y++) {
+        const [r, g, b] = getRgb(x, y);
+        n++;
+        if ((r + g + b) / 3 <= 125) darkCnt++;
+      }
+      const isLine = n > 0 && (darkCnt / n) >= 0.78;
+      if (isLine && !inCol) { inCol = true; cStart = x; }
+      else if (!isLine && inCol) {
+        inCol = false;
+        const cx = Math.round((cStart + x - 1) / 2);
+        if (cx - rawCols[rawCols.length - 1] >= 18) rawCols.push(cx);
+      }
+    }
+    rawCols.push(tx1);
+    if (rawCols.length < 11) return null;
+
+    const dayColX0 = rawCols[0];
+    const dayColX1 = rawCols[1];
+    const slots = createEmptySlots();
+    let total = 0;
+    let curDayIdx = -1;
+
+    // 3. Scan every data row [mainLines[r]..mainLines[r+1]]
+    for (let r = 1; r < mainLines.length - 1; r++) {
+      const y0 = mainLines[r].y + 2;
+      const y1 = mainLines[r + 1].y - 2;
+      if (y1 - y0 < 16) continue;
+
+      // Detect dark Thai day label in left cell (blank overflow row under Friday has ~0% dark text!)
+      let textPx = 0, cellPx = 0;
+      for (let y = y0 + 3; y <= y1 - 3; y++) {
+        for (let x = dayColX0 + 4; x <= dayColX1 - 4; x++) {
+          const [rr, gg, bb] = getRgb(x, y);
+          cellPx++;
+          if ((rr + gg + bb) / 3 <= 115) textPx++;
+        }
+      }
+      const hasLabel = cellPx > 0 && (textPx / cellPx) >= 0.004;
+      if (hasLabel || curDayIdx === -1) curDayIdx++;
+      if (curDayIdx >= DAYS.length) break;
+      const dayKey = DAYS[curDayIdx].key;
+
+      for (let c = 1; c < rawCols.length - 1; c++) {
+        const hour = 8 + (c - 1);
+        if (!HOURS.includes(hour)) continue;
+        const cx0 = rawCols[c] + 3;
+        const cx1 = rawCols[c + 1] - 3;
+        let classPx = 0, cnt = 0;
+        for (let y = y0 + 2; y <= y1 - 2; y += 2) {
+          for (let x = cx0; x <= cx1; x += 2) {
+            const [rr, gg, bb] = getRgb(x, y);
+            cnt++;
+            // Only blue/lavender (#C8D2FA) or green (#00FF00) class blocks!
+            // Explicitly ignores white empty cells AND orange/peach Sat/Sun empty rows (#F9C49A).
+            const isBlueBlock = (bb - rr >= 15 && bb >= 175 && gg >= 155);
+            const isGreenBlock = (gg - rr >= 22 && gg >= 150);
+            if (isBlueBlock || isGreenBlock) classPx++;
+          }
+        }
+        if (cnt > 0 && (classPx / cnt) >= 0.14) {
+          if (!slots[dayKey].includes(hour)) {
+            slots[dayKey].push(hour);
+            total++;
+          }
+        }
+      }
+    }
+
+    DAYS.forEach(d => slots[d.key].sort((a, b) => a - b));
+    return { format: 'KKU_PDF', formatLabel: 'ตารางเรียน KKU (PDF)', slots, count: total };
+  }
+
+  function detectGenericGrid(getRgb, w, h) {
+    const satOf = (r, g, b) => {
+      const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+      return mx === 0 ? 0 : (mx - mn) / mx;
+    };
+    const bgR = [], bgG = [], bgB = [];
+    for (let y = Math.floor(h * 0.12); y < Math.floor(h * 0.92); y += 6) {
+      for (let x = Math.floor(w * 0.12); x < Math.floor(w * 0.96); x += 8) {
+        const [r, g, b] = getRgb(x, y);
+        if (satOf(r, g, b) < 0.10) { bgR.push(r); bgG.push(g); bgB.push(b); }
+      }
+    }
+    const med = (arr, def) => {
+      if (!arr.length) return def;
+      const s = arr.slice().sort((a, b) => a - b);
+      return s[Math.floor(s.length / 2)];
+    };
+    const mR = med(bgR, 250), mG = med(bgG, 250), mB = med(bgB, 250);
+
+    const gridX0 = Math.floor(w * 0.10);
+    const gridW = Math.max(80, Math.floor(w * 0.98) - gridX0);
+    const gridY0 = Math.floor(h * 0.14);
+    const gridH = Math.max(60, Math.floor(h * 0.96) - gridY0);
+    const numDays = (gridW / gridH) < 1.95 ? 7 : 5;
+    const genericHours = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19];
+    const cellW = gridW / genericHours.length;
+    const cellH = gridH / numDays;
+
+    const slots = createEmptySlots();
+    let count = 0;
+    for (let dIdx = 0; dIdx < numDays; dIdx++) {
+      const dayKey = DAYS[dIdx].key;
+      for (let cIdx = 0; cIdx < genericHours.length; cIdx++) {
+        const cx0 = Math.floor(gridX0 + cIdx * cellW + cellW * 0.16);
+        const cx1 = Math.floor(gridX0 + (cIdx + 1) * cellW - cellW * 0.16);
+        const cy0 = Math.floor(gridY0 + dIdx * cellH + cellH * 0.18);
+        const cy1 = Math.floor(gridY0 + (dIdx + 1) * cellH - cellH * 0.18);
+        let totalPx = 0, coloredPx = 0;
+        for (let y = cy0; y <= cy1; y += 2) {
+          for (let x = cx0; x <= cx1; x += 2) {
+            const [r, g, b] = getRgb(x, y);
+            const sat = satOf(r, g, b);
+            const dist = Math.abs(r - mR) + Math.abs(g - mG) + Math.abs(b - mB);
+            totalPx++;
+            if (sat >= 0.14 && dist >= 25) coloredPx++;
+          }
+        }
+        if (totalPx > 0 && (coloredPx / totalPx) >= 0.22) {
+          slots[dayKey].push(genericHours[cIdx]);
+          count++;
+        }
+      }
+    }
+    return { format: 'GENERIC', formatLabel: 'ภาพตารางเรียนทั่วไป', slots, count };
+  }
+
+  function analyzeTimetableCanvas(canvas, preferPdf = false) {
+    const w = canvas.width;
+    const h = canvas.height;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const imgData = ctx.getImageData(0, 0, w, h).data;
+    const getRgb = (x, y) => {
+      const xx = Math.min(w - 1, Math.max(0, x));
+      const yy = Math.min(h - 1, Math.max(0, y));
+      const idx = (yy * w + xx) * 4;
+      return [imgData[idx], imgData[idx + 1], imgData[idx + 2]];
+    };
+
+    if (preferPdf) {
+      const pdfRes = detectKkuPdfGrid(getRgb, w, h);
+      if (pdfRes && pdfRes.count >= 1) return pdfRes;
+    }
+
+    const mirrorRes = detectRegMirror(getRgb, w, h);
+    if (mirrorRes && mirrorRes.count >= 1) return mirrorRes;
+
+    const reg4Res = detectReg4New(getRgb, w, h);
+    if (reg4Res && reg4Res.count >= 1) return reg4Res;
+
+    if (!preferPdf) {
+      const pdfRes = detectKkuPdfGrid(getRgb, w, h);
+      if (pdfRes && pdfRes.count >= 1) return pdfRes;
+    }
+
+    return detectGenericGrid(getRgb, w, h);
+  }
+
   function parseScheduleImageFile(file) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -212,7 +839,7 @@
         img.onerror = () => reject(new Error('ไฟล์รูปภาพไม่ถูกต้อง'));
         img.onload = () => {
           try {
-            const maxW = 1100;
+            const maxW = 1200;
             const scale = img.naturalWidth > maxW ? (maxW / img.naturalWidth) : 1;
             const w = Math.max(120, Math.round(img.naturalWidth * scale));
             const h = Math.max(80, Math.round(img.naturalHeight * scale));
@@ -221,148 +848,8 @@
             canvas.height = h;
             const ctx = canvas.getContext('2d', { willReadFrequently: true });
             ctx.drawImage(img, 0, 0, w, h);
-            const imgData = ctx.getImageData(0, 0, w, h).data;
-
-            const px = (x, y) => {
-              const idx = (Math.min(h - 1, Math.max(0, y)) * w + Math.min(w - 1, Math.max(0, x))) * 4;
-              return [imgData[idx], imgData[idx + 1], imgData[idx + 2]];
-            };
-
-            const satOf = (r, g, b) => {
-              const mx = Math.max(r, g, b);
-              const mn = Math.min(r, g, b);
-              return mx === 0 ? 0 : (mx - mn) / mx;
-            };
-
-            // 1. Estimate dominant neutral background color (from low-saturation pixels across the interior)
-            const bgSamplesR = [];
-            const bgSamplesG = [];
-            const bgSamplesB = [];
-            for (let y = Math.floor(h * 0.12); y < Math.floor(h * 0.92); y += 6) {
-              for (let x = Math.floor(w * 0.12); x < Math.floor(w * 0.96); x += 8) {
-                const [r, g, b] = px(x, y);
-                if (satOf(r, g, b) < 0.10) {
-                  bgSamplesR.push(r);
-                  bgSamplesG.push(g);
-                  bgSamplesB.push(b);
-                }
-              }
-            }
-            const median = (arr, def) => {
-              if (!arr.length) return def;
-              const s = arr.slice().sort((a, b) => a - b);
-              return s[Math.floor(s.length / 2)];
-            };
-            const bgR = median(bgSamplesR, 250);
-            const bgG = median(bgSamplesG, 250);
-            const bgB = median(bgSamplesB, 250);
-
-            // 2. Auto-detect table grid bounds (skip left day-header column ~9-12% and top time-header row ~10-16%)
-            let xStart = Math.floor(w * 0.09);
-            let xEnd = Math.floor(w * 0.985);
-            let yStart = Math.floor(h * 0.13);
-            let yEnd = Math.floor(h * 0.97);
-
-            // Refine bounding box using gridlines or colored block extents
-            const rowActivity = new Array(h).fill(0);
-            const colActivity = new Array(w).fill(0);
-            for (let y = Math.floor(h * 0.05); y < Math.floor(h * 0.98); y += 2) {
-              for (let x = Math.floor(w * 0.05); x < Math.floor(w * 0.98); x += 2) {
-                const [r, g, b] = px(x, y);
-                const dist = Math.abs(r - bgR) + Math.abs(g - bgG) + Math.abs(b - bgB);
-                const sat = satOf(r, g, b);
-                if (dist > 32 || sat > 0.14) {
-                  rowActivity[y]++;
-                  colActivity[x]++;
-                }
-              }
-            }
-
-            // Detect top header bar vs grid body (KKU Reg header row sits at ~8-15% height)
-            let firstActiveY = yStart;
-            for (let y = Math.floor(h * 0.05); y < Math.floor(h * 0.40); y += 2) {
-              if (rowActivity[y] > w * 0.15) {
-                firstActiveY = y;
-                break;
-              }
-            }
-            let lastActiveY = yEnd;
-            for (let y = Math.floor(h * 0.98); y > Math.floor(h * 0.55); y -= 2) {
-              if (rowActivity[y] > w * 0.06) {
-                lastActiveY = y;
-                break;
-              }
-            }
-            let firstActiveX = xStart;
-            for (let x = Math.floor(w * 0.03); x < Math.floor(w * 0.25); x += 2) {
-              if (colActivity[x] > h * 0.15) {
-                firstActiveX = x;
-                break;
-              }
-            }
-            let lastActiveX = xEnd;
-            for (let x = Math.floor(w * 0.99); x > Math.floor(w * 0.70); x -= 2) {
-              if (colActivity[x] > h * 0.10) {
-                lastActiveX = x;
-                break;
-              }
-            }
-
-            const totalTableW = Math.max(100, lastActiveX - firstActiveX);
-            const totalTableH = Math.max(80, lastActiveY - firstActiveY);
-            // Skip left day-label column (~8.5% of table width) and top time-label row (~11% of table height)
-            const gridX0 = firstActiveX + Math.floor(totalTableW * 0.085);
-            const gridW = Math.max(80, lastActiveX - gridX0);
-            const gridY0 = firstActiveY + Math.floor(totalTableH * 0.11);
-            const gridH = Math.max(60, lastActiveY - gridY0);
-
-            // Detect whether screenshot has 5 days (Mon-Fri) or 7 days (Mon-Sun) from aspect ratio
-            const aspect = gridW / gridH;
-            const numDays = aspect < 1.95 ? 7 : 5;
-            const numCols = HOURS.length; // 12 hours (08:00..20:00)
-
-            const cellW = gridW / numCols;
-            const cellH = gridH / numDays;
-            const detected = createEmptySlots();
-            let totalDetected = 0;
-
-            for (let dIdx = 0; dIdx < numDays; dIdx++) {
-              const dayKey = DAYS[dIdx].key;
-              for (let cIdx = 0; cIdx < numCols; cIdx++) {
-                const cx0 = Math.floor(gridX0 + cIdx * cellW + cellW * 0.16);
-                const cx1 = Math.floor(gridX0 + (cIdx + 1) * cellW - cellW * 0.16);
-                const cy0 = Math.floor(gridY0 + dIdx * cellH + cellH * 0.18);
-                const cy1 = Math.floor(gridY0 + (dIdx + 1) * cellH - cellH * 0.18);
-
-                let totalPx = 0;
-                let coloredPx = 0;
-                let nonBgPx = 0;
-                for (let y = cy0; y <= cy1; y += 2) {
-                  for (let x = cx0; x <= cx1; x += 2) {
-                    const [r, g, b] = px(x, y);
-                    const sat = satOf(r, g, b);
-                    const dist = Math.abs(r - bgR) + Math.abs(g - bgG) + Math.abs(b - bgB);
-                    totalPx++;
-                    if (sat >= 0.13 && dist >= 22) coloredPx++;
-                    if (dist >= 42) nonBgPx++;
-                  }
-                }
-                const coloredRatio = totalPx > 0 ? (coloredPx / totalPx) : 0;
-                const nonBgRatio = totalPx > 0 ? (nonBgPx / totalPx) : 0;
-                // A real class block has either a colored tile fill (>=20%) or dense text+tinted box (>=28%)
-                if (coloredRatio >= 0.20 || nonBgRatio >= 0.30) {
-                  detected[dayKey].push(HOURS[cIdx]);
-                  totalDetected++;
-                }
-              }
-            }
-
-            resolve({
-              slots: detected,
-              count: totalDetected,
-              detectedDays: numDays,
-              previewUrl: ev.target.result
-            });
+            const res = analyzeTimetableCanvas(canvas, false);
+            resolve({ ...res, previewUrl: ev.target.result });
           } catch (err) {
             reject(err);
           }
@@ -371,6 +858,44 @@
       };
       reader.readAsDataURL(file);
     });
+  }
+
+  let _pdfJsPromise = null;
+  function loadPdfJs() {
+    if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+    if (_pdfJsPromise) return _pdfJsPromise;
+    _pdfJsPromise = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+      s.async = true;
+      s.onload = () => {
+        if (window.pdfjsLib) {
+          window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+          resolve(window.pdfjsLib);
+        } else {
+          reject(new Error('ไม่สามารถโหลดตัวอ่านไฟล์ PDF ได้'));
+        }
+      };
+      s.onerror = () => reject(new Error('ไม่สามารถเชื่อมต่อไลบรารี PDF.js ได้'));
+      document.head.appendChild(s);
+    });
+    return _pdfJsPromise;
+  }
+
+  async function parseSchedulePdfFile(file) {
+    const pdfjsLib = await loadPdfJs();
+    const buf = await file.arrayBuffer();
+    const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise;
+    const page = await pdf.getPage(1);
+    const viewport = page.getViewport({ scale: 2.0 });
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(viewport.width);
+    canvas.height = Math.round(viewport.height);
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    await page.render({ canvasContext: ctx, viewport }).promise;
+    return analyzeTimetableCanvas(canvas, true);
   }
 
   /**
@@ -537,20 +1062,20 @@
   }
 
   function getCellColorClasses(freePct, hasData, isSelected) {
-    const ring = isSelected ? 'ring-2 ring-primary ring-offset-1 ring-offset-card scale-[1.03] z-10' : '';
+    const sel = isSelected ? 'sched-cell-selected' : '';
     if (!hasData) {
-      return `bg-muted/30 text-muted-foreground/60 border-border/50 ${ring}`;
+      return `bg-muted/20 text-muted-foreground/60 ${sel}`;
     }
     if (freePct >= 85) {
-      return `bg-emerald-500/25 hover:bg-emerald-500/35 text-emerald-700 dark:text-emerald-300 border-emerald-500/40 ${ring}`;
+      return `bg-emerald-500/22 hover:bg-emerald-500/32 text-emerald-700 dark:text-emerald-300 ${sel}`;
     }
     if (freePct >= 65) {
-      return `bg-emerald-500/12 hover:bg-emerald-500/22 text-emerald-700 dark:text-emerald-300 border-emerald-500/25 ${ring}`;
+      return `bg-emerald-500/12 hover:bg-emerald-500/22 text-emerald-700 dark:text-emerald-300 ${sel}`;
     }
     if (freePct >= 45) {
-      return `bg-amber-500/18 hover:bg-amber-500/28 text-amber-700 dark:text-amber-300 border-amber-500/35 ${ring}`;
+      return `bg-amber-500/18 hover:bg-amber-500/28 text-amber-700 dark:text-amber-300 ${sel}`;
     }
-    return `bg-rose-500/18 hover:bg-rose-500/28 text-rose-700 dark:text-rose-300 border-rose-500/35 ${ring}`;
+    return `bg-rose-500/20 hover:bg-rose-500/30 text-rose-700 dark:text-rose-300 ${sel}`;
   }
 
   // =========================================================================
@@ -845,7 +1370,7 @@
       <div class="bg-card border border-border rounded-2xl p-4 sm:p-5 shadow-sm space-y-3.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 class="text-sm font-bold text-foreground">ตารางภาพรวมเวลาว่างรายสัปดาห์ (08:00 – 20:00)</h3>
+            <h3 class="text-sm font-bold text-foreground">ตารางภาพรวมเวลาว่างรายสัปดาห์ (07:00 – 22:00)</h3>
             <p class="text-[11px] text-muted-foreground">แตะที่ช่องเวลาใดก็ได้เพื่อดูรายชื่อคนที่ว่างและคนที่ติดเรียนในเวลานั้น</p>
           </div>
           <div class="flex items-center gap-2 text-[10px] font-semibold text-muted-foreground flex-wrap">
@@ -855,32 +1380,32 @@
           </div>
         </div>
 
-        <div class="overflow-x-auto pb-1">
-          <table class="w-full min-w-[740px] border-separate border-spacing-1 text-center">
+        <div class="sched-table-wrap">
+          <table class="sched-table min-w-[860px] text-center">
             <thead>
               <tr>
-                <th class="w-16 py-1.5 text-[11px] font-bold text-muted-foreground text-left pl-1">วัน / เวลา</th>
-                ${HOURS.map(h => `<th class="py-1.5 text-[10px] font-mono font-bold text-muted-foreground">${formatHourShort(h)}</th>`).join('')}
+                <th class="sched-day-col w-[76px] text-[11px] font-bold text-muted-foreground text-center">วัน / เวลา</th>
+                ${HOURS.map(h => `<th class="text-[10px] font-mono font-bold text-muted-foreground leading-tight">${formatHourShort(h)}<div class="text-[8px] font-normal opacity-65">–${formatHourShort(h + 1)}</div></th>`).join('')}
               </tr>
             </thead>
             <tbody>
               ${DAYS.map(d => `
                 <tr>
-                  <td class="text-left pl-1 pr-2 py-1">
-                    <span class="inline-flex items-center gap-1.5 text-xs font-bold text-foreground whitespace-nowrap">
+                  <td class="sched-day-col">
+                    <div class="h-11 px-2 flex items-center justify-center gap-1.5 text-xs font-bold text-foreground whitespace-nowrap">
                       <span class="w-2 h-2 rounded-full shrink-0" style="background-color:${d.color}"></span>
                       <span>${esc(d.thShort)}</span>
-                    </span>
+                    </div>
                   </td>
                   ${HOURS.map(h => {
                     const cell = heat.matrix[d.key][h];
                     const isSel = Boolean(_selectedCell && _selectedCell.dayKey === d.key && _selectedCell.hour === h);
                     const cls = getCellColorClasses(cell.freePct, heat.total > 0, isSel);
                     return `
-                      <td class="p-0">
+                      <td>
                         <button type="button" onclick="selectAvailabilityCell('${d.key}', ${h})"
                           title="${esc(d.thFull)} ${formatHourRange(h)} · ว่าง ${cell.free.length}/${cell.total} คน"
-                          class="w-full h-11 rounded-xl border transition flex flex-col items-center justify-center cursor-pointer ${cls}">
+                          class="sched-grid-cell h-11 transition flex-col cursor-pointer ${cls}">
                           <span class="text-[11px] font-extrabold leading-none">${heat.total > 0 ? `${cell.free.length}/${cell.total}` : '-'}</span>
                           <span class="text-[9px] opacity-80 mt-0.5 leading-none">${heat.total > 0 ? `${cell.freePct}%` : ''}</span>
                         </button>
@@ -977,24 +1502,29 @@
             </div>
 
             ${activeUploaded ? `
-              <div class="overflow-x-auto pb-1">
-                <table class="w-full min-w-[620px] border-separate border-spacing-1 text-center">
+              <div class="sched-table-wrap">
+                <table class="sched-table min-w-[820px] text-center">
                   <thead>
                     <tr>
-                      <th class="w-14 py-1 text-[10px] font-bold text-muted-foreground text-left pl-1">วัน</th>
-                      ${HOURS.map(h => `<th class="py-1 text-[10px] font-mono font-bold text-muted-foreground">${formatHourShort(h)}</th>`).join('')}
+                      <th class="sched-day-col w-[66px] text-[10px] font-bold text-muted-foreground text-center">วัน</th>
+                      ${HOURS.map(h => `<th class="text-[10px] font-mono font-bold text-muted-foreground leading-tight">${formatHourShort(h)}</th>`).join('')}
                     </tr>
                   </thead>
                   <tbody>
                     ${DAYS.map(d => `
                       <tr>
-                        <td class="text-left pl-1 text-xs font-bold text-foreground whitespace-nowrap">${esc(d.thShort)}</td>
+                        <td class="sched-day-col">
+                          <div class="h-10 px-1.5 flex items-center justify-center gap-1.5 text-xs font-bold text-foreground whitespace-nowrap">
+                            <span class="w-2 h-2 rounded-full shrink-0" style="background-color:${d.color}"></span>
+                            <span>${esc(d.thShort)}</span>
+                          </div>
+                        </td>
                         ${HOURS.map(h => {
                           const busy = isUserBusyAt(activeUser, d.key, h);
                           return `
-                            <td class="p-0">
+                            <td>
                               <div title="${esc(d.thFull)} ${formatHourRange(h)} · ${busy ? 'มีเรียน' : 'ว่าง'}"
-                                class="w-full h-9 rounded-lg border flex items-center justify-center text-[10px] font-bold ${busy ? 'bg-rose-500/22 border-rose-500/45 text-rose-700 dark:text-rose-300' : 'bg-emerald-500/10 border-emerald-500/20 text-emerald-700/70 dark:text-emerald-300/70'}">
+                                class="sched-grid-cell h-10 text-[10px] font-bold ${busy ? 'bg-rose-500/24 text-rose-700 dark:text-rose-200' : 'bg-emerald-500/[0.06] text-emerald-700/65 dark:text-emerald-300/65'}">
                                 ${busy ? 'เรียน' : 'ว่าง'}
                               </div>
                             </td>
@@ -1113,7 +1643,7 @@
             </span>
             <div class="min-w-0">
               <h3 class="text-base sm:text-lg font-extrabold text-foreground leading-tight">อัปโหลดตารางเรียนของฉัน</h3>
-              <p class="text-[11px] text-muted-foreground mt-0.5">เลือกสาขาและชั้นปีมาตรฐาน จากนั้นอัปโหลดภาพตารางเรียน, ไฟล์ .ics หรือแตะเลือกเวลาเรียนได้เลย</p>
+              <p class="text-[11px] text-muted-foreground mt-0.5">เลือกสาขาและชั้นปีมาตรฐาน จากนั้นอัปโหลดภาพตารางเรียน, ไฟล์ PDF, ไฟล์ .ics หรือแตะเลือกเวลาเรียนได้เลย</p>
             </div>
           </div>
           <button type="button" onclick="closeScheduleUploadModal()" aria-label="ปิดหน้าต่าง"
@@ -1148,11 +1678,11 @@
             <div class="space-y-1">
               <p class="text-xs font-bold text-foreground flex items-center gap-1.5">
                 <i data-lucide="image" class="w-4 h-4 text-primary"></i>
-                <span>อัปโหลดรูปตารางเรียน / ไฟล์ .ics</span>
+                <span>อัปโหลดรูปตารางเรียน / ไฟล์ PDF / .ics</span>
               </p>
-              <p class="text-[11px] text-muted-foreground">รองรับภาพแคปหน้าจอตารางเรียนจาก KKU Reg (.png, .jpg) หรือไฟล์ปฏิทิน (.ics) ระบบจะสแกนช่องที่มีเรียนให้อัตโนมัติ</p>
+              <p class="text-[11px] text-muted-foreground">รองรับภาพแคปหน้าจอ KKU Reg (ทั้งรุ่นเก่า & รุ่นใหม่), ไฟล์ตารางเรียน PDF (.pdf) หรือไฟล์ปฏิทิน (.ics) ระบบจะสแกนช่องที่มีเรียนให้อัตโนมัติ</p>
             </div>
-            <input id="schedUploadFileInput" type="file" accept="image/*,.ics" class="hidden" onchange="handleScheduleFileUpload(this)" />
+            <input id="schedUploadFileInput" type="file" accept="image/*,.pdf,.ics" class="hidden" onchange="handleScheduleFileUpload(this)" />
             <div class="flex items-center gap-2">
               <button type="button" onclick="document.getElementById('schedUploadFileInput')?.click()"
                 class="flex-1 h-9 px-3.5 rounded-full bg-primary text-primary-foreground text-xs font-bold shadow-xs hover:opacity-95 transition inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
@@ -1224,40 +1754,42 @@
     if (badge) badge.textContent = `มีเรียน ${busyCount} ชม./สัปดาห์`;
 
     wrap.innerHTML = `
-      <table class="w-full min-w-[620px] border-separate border-spacing-1 text-center">
-        <thead>
-          <tr>
-            <th class="w-14 py-1 text-[10px] font-bold text-muted-foreground text-left pl-1">วัน</th>
-            ${HOURS.map(h => `<th class="py-1 text-[10px] font-mono font-bold text-muted-foreground">${formatHourShort(h)}</th>`).join('')}
-          </tr>
-        </thead>
-        <tbody>
-          ${DAYS.map(d => `
+      <div class="sched-table-wrap">
+        <table class="sched-table min-w-[820px] text-center">
+          <thead>
             <tr>
-              <td class="text-left pl-1 text-xs font-bold text-foreground whitespace-nowrap">
-                <span class="inline-flex items-center gap-1.5">
-                  <span class="w-2 h-2 rounded-full" style="background-color:${d.color}"></span>
-                  <span>${esc(d.thShort)}</span>
-                </span>
-              </td>
-              ${HOURS.map(h => {
-                const busy = _draftSlots[d.key].includes(h);
-                return `
-                  <td class="p-0">
-                    <button type="button"
-                      data-sched-day="${d.key}" data-sched-hour="${h}"
-                      onpointerdown="startPaintDraftSlot('${d.key}', ${h})"
-                      onpointerenter="continuePaintDraftSlot('${d.key}', ${h})"
-                      class="w-full h-9 rounded-lg border text-[10px] font-bold transition cursor-pointer touch-none ${busy ? 'bg-rose-500/25 border-rose-500/50 text-rose-700 dark:text-rose-200 shadow-2xs' : 'bg-emerald-500/10 hover:bg-emerald-500/20 border-emerald-500/25 text-emerald-700/75 dark:text-emerald-300/75'}">
-                      ${busy ? 'เรียน' : 'ว่าง'}
-                    </button>
-                  </td>
-                `;
-              }).join('')}
+              <th class="sched-day-col w-[64px] text-[10px] font-bold text-muted-foreground text-center">วัน</th>
+              ${HOURS.map(h => `<th class="text-[10px] font-mono font-bold text-muted-foreground leading-tight">${formatHourShort(h)}</th>`).join('')}
             </tr>
-          `).join('')}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            ${DAYS.map(d => `
+              <tr>
+                <td class="sched-day-col">
+                  <div class="h-10 px-1.5 flex items-center justify-center gap-1.5 text-xs font-bold text-foreground whitespace-nowrap">
+                    <span class="w-2 h-2 rounded-full shrink-0" style="background-color:${d.color}"></span>
+                    <span>${esc(d.thShort)}</span>
+                  </div>
+                </td>
+                ${HOURS.map(h => {
+                  const busy = _draftSlots[d.key].includes(h);
+                  return `
+                    <td>
+                      <button type="button"
+                        data-sched-day="${d.key}" data-sched-hour="${h}"
+                        onpointerdown="startPaintDraftSlot('${d.key}', ${h})"
+                        onpointerenter="continuePaintDraftSlot('${d.key}', ${h})"
+                        class="sched-grid-cell h-10 text-[10px] font-bold transition cursor-pointer touch-none ${busy ? 'bg-rose-500/26 hover:bg-rose-500/34 text-rose-700 dark:text-rose-200' : 'bg-emerald-500/[0.06] hover:bg-emerald-500/18 text-emerald-700/70 dark:text-emerald-300/70'}">
+                        ${busy ? 'เรียน' : 'ว่าง'}
+                      </button>
+                    </td>
+                  `;
+                }).join('')}
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
     `;
   }
 
@@ -1271,7 +1803,7 @@
     const btn = document.querySelector(`button[data-sched-day="${dayKey}"][data-sched-hour="${hour}"]`);
     if (btn) {
       btn.textContent = isBusy ? 'เรียน' : 'ว่าง';
-      btn.className = `w-full h-9 rounded-lg border text-[10px] font-bold transition cursor-pointer touch-none ${isBusy ? 'bg-rose-500/25 border-rose-500/50 text-rose-700 dark:text-rose-200 shadow-2xs' : 'bg-emerald-500/10 hover:bg-emerald-500/20 border-emerald-500/25 text-emerald-700/75 dark:text-emerald-300/75'}`;
+      btn.className = `sched-grid-cell h-10 text-[10px] font-bold transition cursor-pointer touch-none ${isBusy ? 'bg-rose-500/26 hover:bg-rose-500/34 text-rose-700 dark:text-rose-200' : 'bg-emerald-500/[0.06] hover:bg-emerald-500/18 text-emerald-700/70 dark:text-emerald-300/70'}`;
     }
     const badge = document.getElementById('schedDraftBusyCountBadge');
     if (badge) badge.textContent = `มีเรียน ${countBusyHours(_draftSlots)} ชม./สัปดาห์`;
@@ -1304,7 +1836,8 @@
       statusEl.classList.remove('hidden');
     }
     try {
-      if (file.name.toLowerCase().endsWith('.ics') || file.type === 'text/calendar') {
+      const lowerName = (file.name || '').toLowerCase();
+      if (lowerName.endsWith('.ics') || file.type === 'text/calendar') {
         const text = await file.text();
         const res = parseScheduleIcs(text);
         _draftSlots = cloneSlots(res.slots);
@@ -1312,15 +1845,22 @@
         renderDraftInteractiveGrid();
         if (statusEl) statusEl.textContent = `อ่านไฟล์ .ics สำเร็จ · พบเวลาเรียน ${res.count} ชม./สัปดาห์ (ตรวจสอบและปรับแก้ด้านล่างได้)`;
         if (typeof window.showToast === 'function') window.showToast(`อ่านตารางเรียนจากไฟล์ .ics พบ ${res.count} ชม./สัปดาห์`, 'success');
+      } else if (lowerName.endsWith('.pdf') || file.type === 'application/pdf') {
+        const res = await parseSchedulePdfFile(file);
+        _draftSlots = cloneSlots(res.slots);
+        _draftSource = 'PDF';
+        renderDraftInteractiveGrid();
+        if (statusEl) statusEl.textContent = `สแกนไฟล์ PDF สำเร็จ (${res.formatLabel || 'KKU PDF'}) · พบเวลาเรียน ${res.count} ชม./สัปดาห์`;
+        if (typeof window.showToast === 'function') window.showToast(`อ่านตารางเรียน PDF สำเร็จ พบ ${res.count} ชม./สัปดาห์`, 'success');
       } else if (file.type.startsWith('image/')) {
         const res = await parseScheduleImageFile(file);
         _draftSlots = cloneSlots(res.slots);
-        _draftSource = 'IMAGE';
+        _draftSource = res.format || 'IMAGE';
         renderDraftInteractiveGrid();
-        if (statusEl) statusEl.textContent = `สแกนภาพตารางเรียนสำเร็จ · ตรวจพบช่องที่มีเรียน ${res.count} ชม./สัปดาห์ (แตะช่องเพื่อปรับแก้ให้ตรง 100%)`;
-        if (typeof window.showToast === 'function') window.showToast(`สแกนภาพตารางเรียนพบ ${res.count} ชม./สัปดาห์ กรุณาตรวจสอบความถูกต้องก่อนบันทึก`, 'success');
+        if (statusEl) statusEl.textContent = `สแกนภาพสำเร็จ (${res.formatLabel || 'ตารางเรียน'}) · พบเวลาเรียน ${res.count} ชม./สัปดาห์ (แตะช่องเพื่อปรับแก้ได้)`;
+        if (typeof window.showToast === 'function') window.showToast(`สแกนตารางเรียน (${res.formatLabel || 'ภาพ'}) พบ ${res.count} ชม./สัปดาห์`, 'success');
       } else {
-        if (typeof window.showToast === 'function') window.showToast('รองรับเฉพาะไฟล์รูปภาพ (.png, .jpg) หรือไฟล์ปฏิทิน (.ics)', 'warning');
+        if (typeof window.showToast === 'function') window.showToast('รองรับไฟล์รูปภาพ (.png, .jpg), ไฟล์ PDF (.pdf) หรือไฟล์ปฏิทิน (.ics)', 'warning');
       }
     } catch (err) {
       console.error('Schedule parse error:', err);

@@ -1601,9 +1601,9 @@ input[type="checkbox"]:not(.sr-only) {
    ========================================================================= */
 
 /* 1. All standard interactive buttons in Main & Modals -> Crisp Slim Single-Line Pill (9999px)
-   Excludes multi-line KPI/stat cards, tile buttons, menu cards, calendar cells, and seat nodes */
-main button:not(.calendar-day-cell):not(.seat-node):not(.platform-select-btn):not([class*="aspect-"]):not([class*="flex-col"]):not(.text-left):not(.p-4):not(.p-5):not(.p-6),
-[id$="Modal"] button:not(.calendar-day-cell):not(.seat-node):not(.platform-select-btn):not([class*="aspect-"]):not([class*="flex-col"]):not(.text-left):not(.p-4):not(.p-5):not(.p-6),
+   Excludes multi-line KPI/stat cards, tile buttons, menu cards, calendar cells, timetable cells, and seat nodes */
+main button:not(.calendar-day-cell):not(.sched-grid-cell):not(.seat-node):not(.platform-select-btn):not([class*="aspect-"]):not([class*="flex-col"]):not(.text-left):not(.p-4):not(.p-5):not(.p-6),
+[id$="Modal"] button:not(.calendar-day-cell):not(.sched-grid-cell):not(.seat-node):not(.platform-select-btn):not([class*="aspect-"]):not([class*="flex-col"]):not(.text-left):not(.p-4):not(.p-5):not(.p-6),
 header button {
   border-radius: 9999px !important;
   white-space: nowrap;
@@ -1633,7 +1633,7 @@ main button.text-left.p-4,
 main button.text-left.p-5,
 main button.text-left.p-6,
 main button.platform-select-btn,
-main button[class*="flex-col"]:not([id^="mNav_"]):not(.rounded-full),
+main button[class*="flex-col"]:not([id^="mNav_"]):not(.rounded-full):not(.sched-grid-cell),
 [id$="Modal"] button.rounded-2xl.p-4,
 [id$="Modal"] button.text-left.p-4 {
   border-radius: 24px !important;
@@ -1669,4 +1669,64 @@ main .rounded-2xl:not(button):not(input):not(select) {
 /* 4. Consistent Pill Badges & Action Links */
 main a[class*="px-"][class*="py-"] {
   border-radius: 9999px !important;
+}
+
+/* 5. Real Rectangular Timetable Grid (Availability Heatmap, Individual & Interactive Editor) */
+.sched-table-wrap {
+  border-radius: 14px !important;
+  overflow-x: auto;
+  border: 1px solid hsl(var(--border) / 0.9);
+  background: hsl(var(--card));
+}
+.sched-table {
+  width: 100%;
+  border-collapse: collapse !important;
+  border-spacing: 0 !important;
+  table-layout: fixed;
+}
+.sched-table thead th {
+  background: hsl(var(--muted) / 0.55);
+  border-bottom: 1px solid hsl(var(--border) / 0.9) !important;
+  border-right: 1px solid hsl(var(--border) / 0.65) !important;
+  padding: 0.45rem 0.2rem !important;
+  border-radius: 0 !important;
+}
+.sched-table thead th:last-child,
+.sched-table tbody td:last-child {
+  border-right: none !important;
+}
+.sched-table tbody td {
+  border-bottom: 1px solid hsl(var(--border) / 0.7) !important;
+  border-right: 1px solid hsl(var(--border) / 0.6) !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  vertical-align: middle;
+}
+.sched-table tbody tr:last-child td {
+  border-bottom: none !important;
+}
+.sched-table td.sched-day-col,
+.sched-table th.sched-day-col {
+  background: hsl(var(--muted) / 0.4);
+  border-right: 1.5px solid hsl(var(--border) / 0.95) !important;
+  position: sticky;
+  left: 0;
+  z-index: 2;
+}
+main .sched-grid-cell,
+[id$="Modal"] .sched-grid-cell,
+main button.sched-grid-cell,
+[id$="Modal"] button.sched-grid-cell {
+  border-radius: 0 !important;
+  border: none !important;
+  box-shadow: none !important;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+main button.sched-grid-cell.sched-cell-selected {
+  box-shadow: inset 0 0 0 2px hsl(var(--primary)) !important;
+  position: relative;
+  z-index: 3;
 }
