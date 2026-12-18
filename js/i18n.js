@@ -348,8 +348,31 @@
     'ปี 2': 'Year 2',
     'ปี 3': 'Year 3',
     'ปี 4': 'Year 4',
-    'อื่นๆ': 'Other'
+    'อื่นๆ': 'Other',
+    'ไฟล์': 'files',
+    'บัญชี': 'accounts',
+    'รายการ': 'items',
+    'คน': 'members',
+    'เสียง': 'votes',
+    'องค์กร': 'orgs',
+    'ลำดับปกติ': 'Normal',
+    '+ ขอแนบไฟล์': '+ Request Upload',
+    'ขอแนบไฟล์': 'Request Upload',
+    'แนะนำ': 'Featured',
+    '360p (ประหยัดเน็ต)': '360p (Data Saver)',
+    '480p (มาตรฐาน)': '480p (Standard)',
+    'Prompt (ค่าเริ่มต้น)': 'Prompt (Default)',
+    'Sarabun (ทางการ / สารบรรณ)': 'Sarabun (Formal)',
+    'Kanit (โมเดิร์น)': 'Kanit (Modern)',
+    'Mitr (มิตร)': 'Mitr (Rounded)'
   };
+
+  // Merge exhaustive compiled dictionary (js/i18n-dict-en.js) beneath curated core labels
+  const FULL_DICT = Object.assign(
+    {},
+    (window.COMSAN_I18N_EN_DICT && typeof window.COMSAN_I18N_EN_DICT === 'object') ? window.COMSAN_I18N_EN_DICT : {},
+    EXACT_DICT
+  );
 
   // Prefix / dynamic phrase rules for strings with interpolated values
   const PREFIX_RULES = [
@@ -357,15 +380,22 @@
     ['เลขที่สมาชิกใน ', 'Member No. in '],
     ['แต่งตั้งสิทธิ์ผู้ดูแลระบบ (ADMIN) · ', 'Grant Admin Role · '],
     ['สรุปผลการประชุมล่าสุด:', 'Latest meeting summary:'],
+    ['การประชุมล่าสุด:', 'Latest meeting:'],
+    ['วันเวลาที่จัด:', 'Date & Time:'],
     ['กำลังเปิดดูสรุปผลย้อนหลัง:', 'Viewing historical summary:'],
     ['นำสมาชิกออกจาก ', 'Remove member from '],
     ['คำขอที่ถูกปฏิเสธ (', 'Rejected Requests ('],
     ['เหตุผล: ', 'Reason: '],
+    ['เหตุผลลา: ', 'Leave Reason: '],
+    ['เวลาเข้า: ', 'Check-In Time: '],
     ['ทุกหมวดหมู่ (', 'All Categories ('],
     ['ล่าสุด: ', 'Latest: '],
     ['[เปิดโหวต] ', '[Open] '],
     ['สวัสดี, คุณ', 'Hello, '],
     ['สวัสดี, ', 'Hello, '],
+    ['บัญชีสมาชิกทั้งหมด:', 'Total Member Accounts:'],
+    ['กรองตามองค์กร:', 'Filter by Org:'],
+    ['รายการที่อยู่ในวงล้อสุ่ม (', 'Wheel Entries ('],
     ['อนุมัติคำขอสร้างบัญชี แก้ไขข้อมูล และจัดการสิทธิ์สมาชิก (', 'Approve account requests, edit profiles, and manage member roles (']
   ];
 
@@ -384,6 +414,8 @@
     [/^งดออกเสียง\s*\((\d+)\)$/, 'Abstain ($1)'],
     [/^ยังไม่โหวต\s*\((\d+)\)$/, 'Not Voted ($1)'],
     [/^สมาชิกทั้งหมด\s+(\d+)\s+คน$/, 'Total $1 members'],
+    [/^บัญชีสมาชิกทั้งหมด:\s*(\d+)\s*บัญชี$/, 'Total Member Accounts: $1 accounts'],
+    [/^รายการที่อยู่ในวงล้อสุ่ม\s*\((\d+)\s*รายการ\)$/, 'Wheel Entries ($1 items)'],
     [/^(\d+)\s+เสียง$/, '$1 votes'],
     [/^(\d+)\s+บัญชี$/, '$1 accounts'],
     [/^(\d+)\s+องค์กร$/, '$1 orgs'],
@@ -394,39 +426,68 @@
     [/^ปี\s+(\d+)$/, 'Year $1']
   ];
 
+  // Safe inline UI token replacements for compound dynamic strings (dates, IDs, counts, member meta)
+  const INLINE_TOKEN_RULES = [
+    [/\bการประชุมล่าสุด:/g, 'Latest meeting:'],
+    [/\bวันเวลาที่จัด:/g, 'Date & Time:'],
+    [/\s*น\.$/g, ''],
+    [/บัญชีสมาชิกทั้งหมด:/g, 'Total Member Accounts:'],
+    [/กรองตามองค์กร:/g, 'Filter by Org:'],
+    [/รายการที่อยู่ในวงล้อสุ่ม\s*\(/g, 'Wheel Entries ('],
+    [/(\d+)\s*รายการ\)/g, '$1 items)'],
+    [/(\d+)\s*บัญชี\b/g, '$1 accounts'],
+    [/(\d+)\s*ไฟล์\b/g, '$1 files'],
+    [/(\d+)\s*คน\b/g, '$1 members'],
+    [/(\d+)\s*โน้ต\b/g, '$1 notes'],
+    [/(\d+)\s*เสียง\b/g, '$1 votes'],
+    [/รหัส\s+([0-9\-]+)/g, 'ID $1'],
+    [/\sปี\s+(\d+)/g, ' Year $1'],
+    [/\(ตัวเลขเท่านั้น · ห้ามซ้ำ\)/g, '(numbers only · unique)'],
+    [/\(เสร็จสิ้นแล้ว\)/g, '(Ended)']
+  ];
+
   const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'CODE', 'PRE', 'SVG', 'CANVAS', 'TEXTAREA']);
 
   function translateText(raw) {
     if (!raw || typeof raw !== 'string') return raw;
-    const trimmed = raw.trim();
-    if (!trimmed) return raw;
+    const norm = raw.replace(/\s+/g, ' ').trim();
+    if (!norm) return raw;
 
     // Fast skip if string has no Thai characters at all
-    if (!/[\u0E00-\u0E7F]/.test(trimmed)) return raw;
+    if (!/[\u0E00-\u0E7F]/.test(norm)) return raw;
 
     const leading = raw.match(/^\s*/)[0];
     const trailing = raw.match(/\s*$/)[0];
 
-    if (Object.prototype.hasOwnProperty.call(EXACT_DICT, trimmed)) {
-      return leading + EXACT_DICT[trimmed] + trailing;
-    }
-
-    for (let i = 0; i < PREFIX_RULES.length; i++) {
-      const [thPre, enPre] = PREFIX_RULES[i];
-      if (trimmed.startsWith(thPre)) {
-        const rest = trimmed.slice(thPre.length)
-          .replace('(ตัวเลขเท่านั้น · ห้ามซ้ำ)', '(numbers only · unique)')
-          .replace('(เสร็จสิ้นแล้ว)', '(Ended)')
-          .replace(/\s*บัญชี\)$/, ' accounts)');
-        return leading + enPre + rest + trailing;
-      }
+    if (Object.prototype.hasOwnProperty.call(FULL_DICT, norm)) {
+      return leading + FULL_DICT[norm] + trailing;
     }
 
     for (let i = 0; i < REGEX_RULES.length; i++) {
       const [re, rep] = REGEX_RULES[i];
-      if (re.test(trimmed)) {
-        return leading + trimmed.replace(re, rep) + trailing;
+      if (re.test(norm)) {
+        return leading + norm.replace(re, rep) + trailing;
       }
+    }
+
+    for (let i = 0; i < PREFIX_RULES.length; i++) {
+      const [thPre, enPre] = PREFIX_RULES[i];
+      if (norm.startsWith(thPre)) {
+        let rest = norm.slice(thPre.length);
+        for (let j = 0; j < INLINE_TOKEN_RULES.length; j++) {
+          rest = rest.replace(INLINE_TOKEN_RULES[j][0], INLINE_TOKEN_RULES[j][1]);
+        }
+        return leading + enPre + rest + trailing;
+      }
+    }
+
+    // Inline structural token pass for mixed dynamic strings (e.g. "รหัส 683380137-8 • ... ปี 2")
+    let out = norm;
+    for (let j = 0; j < INLINE_TOKEN_RULES.length; j++) {
+      out = out.replace(INLINE_TOKEN_RULES[j][0], INLINE_TOKEN_RULES[j][1]);
+    }
+    if (out !== norm) {
+      return leading + out + trailing;
     }
 
     return raw;
