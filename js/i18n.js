@@ -344,6 +344,11 @@
     'สิทธิ์การอัปโหลดของสมาชิก': 'Member Upload Permissions',
     'อัปโหลดเอกสารประกอบการประชุมสำหรับสมาชิก': 'Upload meeting documents and materials for members',
     'ยังไม่มีประวัติการสุ่มในรอบนี้': 'No randomizer history in this session',
+    'คลิกดูรายละเอียด': 'Click to view details',
+    'บาท': 'THB',
+    'ฝ่ายงาน': 'divisions',
+    'สิ้นสุดแล้ว': 'Completed',
+    'เตรียมการ': 'Planning',
     'ปี 1': 'Year 1',
     'ปี 2': 'Year 2',
     'ปี 3': 'Year 3',
@@ -396,10 +401,43 @@
     ['บัญชีสมาชิกทั้งหมด:', 'Total Member Accounts:'],
     ['กรองตามองค์กร:', 'Filter by Org:'],
     ['รายการที่อยู่ในวงล้อสุ่ม (', 'Wheel Entries ('],
-    ['อนุมัติคำขอสร้างบัญชี แก้ไขข้อมูล และจัดการสิทธิ์สมาชิก (', 'Approve account requests, edit profiles, and manage member roles (']
+    ['อนุมัติคำขอสร้างบัญชี แก้ไขข้อมูล และจัดการสิทธิ์สมาชิก (', 'Approve account requests, edit profiles, and manage member roles ('],
+    ['คลิกดูรายละเอียด ', 'Click to view details: ']
   ];
 
   const REGEX_RULES = [
+    // Locked meeting/activity cards (Admin Check-In, Voting, Queue, Stream + User Vote, User Raise Hand)
+    [/^(?:การประชุม|กิจกรรม)จบลงแล้ว\s*[—–-]\s*ปิดระบบเช็คชื่อ$/, 'Session Ended — Check-In Closed'],
+    [/^(?:การประชุม|กิจกรรม)รอบนี้สิ้นสุดลงแล้ว ระบบจึงปิดส่วนการเช็คชื่อทั้งหมด.*$/, 'This session has ended and check-in is closed. To check in members again, please start a new session in Meeting Setup.'],
+    [/^ต้องเปิด(?:การประชุม|กิจกรรม)ก่อนจึงจะสามารถเช็คชื่อเข้า(?:การประชุม|กิจกรรม)ได้$/, 'Start the Session First to Enable Check-In'],
+    [/^ส่วนของการเช็คชื่อทั้งแบบ On-site และแบบ Online ถูกระงับไว้.*$/, 'On-site and Online check-in are locked until the session starts. Please start the session in Meeting Setup first.'],
+
+    [/^(?:การประชุม|กิจกรรม)จบลงแล้ว\s*[—–-]\s*ปิดระบบการโหวต$/, 'Session Ended — Voting Closed'],
+    [/^(?:การประชุม|กิจกรรม)รอบนี้สิ้นสุดลงแล้ว ระบบจึงปิดการเปิดญัตติและการโหวตทั้งหมด.*$/, 'This session has ended and voting is closed. To open new motions, please start a new session in Meeting Setup.'],
+    [/^ต้องเปิด(?:การประชุม|กิจกรรม)ก่อนจึงจะสามารถเปิดการโหวตได้$/, 'Start the Session First to Open Voting'],
+    [/^ระบบการสร้างและลงคะแนนโหวตญัตติจะเปิดใช้งานเมื่อเริ่ม.*$/, 'Motion creation and live voting are enabled once the session starts. Please start the session first.'],
+
+    [/^(?:การประชุม|กิจกรรม)จบลงแล้ว\s*[—–-]\s*ปิดระบบคิวยกมือ$/, 'Session Ended — Speaker Queue Closed'],
+    [/^(?:การประชุม|กิจกรรม)รอบนี้สิ้นสุดลงแล้ว ระบบจึงปิดการรับคิวยกมือพูดทั้งหมด.*$/, 'This session has ended and the speaker queue is closed. To use it again, please start a new session in Meeting Setup.'],
+    [/^ต้องเปิด(?:การประชุม|กิจกรรม)ก่อนจึงจะสามารถจัดการคิวยกมือได้$/, 'Start the Session First to Manage Speaker Queue'],
+    [/^ระบบคิวผู้ขอยกมือพูดหรือซักถามจะเปิดใช้งานเมื่อเริ่ม.*$/, 'The speaker queue is enabled once the session starts. Please start the session first.'],
+
+    [/^(?:การประชุม|กิจกรรม)จบลงแล้ว\s*[—–-]\s*ปิดระบบถ่ายทอดสด$/, 'Session Ended — Live Stream Closed'],
+    [/^(?:การประชุม|กิจกรรม)รอบนี้สิ้นสุดลงแล้ว ระบบจึงปิดการถ่ายทอดสดและการแชร์หน้าจอทั้งหมด.*$/, 'This session has ended and live streaming is closed. To stream again, please start a new session in Meeting Setup.'],
+    [/^ต้องเปิด(?:การประชุม|กิจกรรม)ก่อนจึงจะสามารถถ่ายทอดสดได้$/, 'Start the Session First to Live Stream'],
+    [/^ระบบเปิดกล้องและแชร์หน้าจอถ่ายทอดสดจะเปิดใช้งานเมื่อเริ่ม.*$/, 'Camera streaming and screen sharing are enabled once the session starts. Please start the session first.'],
+
+    [/^(?:การประชุม|กิจกรรม)จบลงแล้ว\s*[—–-]\s*ปิดระบบลงมติ$/, 'Session Ended — Voting Closed'],
+    [/^(?:การประชุม|กิจกรรม)รอบนี้สิ้นสุดลงแล้ว ระบบจึงปิดการลงมติในวาระทั้งหมด$/, 'This session has ended and voting on all motions is now closed.'],
+    [/^ต้องเปิด(?:การประชุม|กิจกรรม)ก่อนจึงจะสามารถลงมติได้$/, 'Waiting for Session to Start Before Voting'],
+    [/^ระบบการลงคะแนนโหวตญัตติจะเปิดให้ใช้งานเมื่อเริ่ม.*$/, 'Voting will open automatically once an administrator starts the session.'],
+
+    [/^(?:การประชุม|กิจกรรม)จบลงแล้ว\s*[—–-]\s*ปิดระบบยกมือขอพูด$/, 'Session Ended — Raise Hand Closed'],
+    [/^(?:การประชุม|กิจกรรม)รอบนี้สิ้นสุดลงแล้ว ระบบจึงปิดการส่งคำขอยกมือพูด$/, 'This session has ended and speaker requests are now closed.'],
+    [/^ต้องเปิด(?:การประชุม|กิจกรรม)ก่อนจึงจะสามารถยกมือขอพูดได้$/, 'Waiting for Session to Start Before Raising Hand'],
+    [/^ระบบส่งคำขอยกมือซักถามจะเปิดให้ใช้งานเมื่อเริ่ม.*$/, 'Raise-hand requests will open automatically once an administrator starts the session.'],
+
+    // Analytics, seating, project filter pills & count badges
     [/^เข้าประชุมจริง\s+(\d+)\s+จาก\s+(\d+)\s+คน\s*\(([^)]+)\)$/, 'Attended $1 of $2 members ($3)'],
     [/^เข้าร่วมจริง\s+(\d+)\s+จาก\s+(\d+)\s+คน\s*\(([^)]+)\)$/, 'Participated $1 of $2 members ($3)'],
     [/^ใช้สิทธิ์แล้ว\s+(\d+)\s+จาก\s+(\d+)\s+คน\s*\(([^)]+)\)$/, 'Voted $1 of $2 members ($3)'],
@@ -413,9 +451,15 @@
     [/^ไม่เห็นด้วย\s*\((\d+)\)$/, 'Reject ($1)'],
     [/^งดออกเสียง\s*\((\d+)\)$/, 'Abstain ($1)'],
     [/^ยังไม่โหวต\s*\((\d+)\)$/, 'Not Voted ($1)'],
+    [/^ทั้งหมด\s*\((\d+)\)$/, 'All ($1)'],
+    [/^กำลังดำเนินการ\s*\((\d+)\)$/, 'In Progress ($1)'],
+    [/^สิ้นสุดแล้ว\s*\((\d+)\)$/, 'Completed ($1)'],
+    [/^เตรียมการ\s*\((\d+)\)$/, 'Planning ($1)'],
     [/^สมาชิกทั้งหมด\s+(\d+)\s+คน$/, 'Total $1 members'],
     [/^บัญชีสมาชิกทั้งหมด:\s*(\d+)\s*บัญชี$/, 'Total Member Accounts: $1 accounts'],
     [/^รายการที่อยู่ในวงล้อสุ่ม\s*\((\d+)\s*รายการ\)$/, 'Wheel Entries ($1 items)'],
+    [/^(\d+)\s+ฝ่ายงาน$/, '$1 divisions'],
+    [/^(\d+)\s+สมาชิก$/, '$1 members'],
     [/^(\d+)\s+เสียง$/, '$1 votes'],
     [/^(\d+)\s+บัญชี$/, '$1 accounts'],
     [/^(\d+)\s+องค์กร$/, '$1 orgs'],
@@ -427,19 +471,23 @@
   ];
 
   // Safe inline UI token replacements for compound dynamic strings (dates, IDs, counts, member meta)
+  // NOTE: Do NOT use \b after Thai characters because JS RegExp \b only matches ASCII word boundaries!
   const INLINE_TOKEN_RULES = [
-    [/\bการประชุมล่าสุด:/g, 'Latest meeting:'],
-    [/\bวันเวลาที่จัด:/g, 'Date & Time:'],
+    [/การประชุมล่าสุด:/g, 'Latest meeting:'],
+    [/วันเวลาที่จัด:/g, 'Date & Time:'],
     [/\s*น\.$/g, ''],
     [/บัญชีสมาชิกทั้งหมด:/g, 'Total Member Accounts:'],
     [/กรองตามองค์กร:/g, 'Filter by Org:'],
     [/รายการที่อยู่ในวงล้อสุ่ม\s*\(/g, 'Wheel Entries ('],
     [/(\d+)\s*รายการ\)/g, '$1 items)'],
-    [/(\d+)\s*บัญชี\b/g, '$1 accounts'],
-    [/(\d+)\s*ไฟล์\b/g, '$1 files'],
-    [/(\d+)\s*คน\b/g, '$1 members'],
-    [/(\d+)\s*โน้ต\b/g, '$1 notes'],
-    [/(\d+)\s*เสียง\b/g, '$1 votes'],
+    [/(\d+)\s*บัญชี(?![\u0E00-\u0E7F])/g, '$1 accounts'],
+    [/(\d+)\s*ไฟล์(?![\u0E00-\u0E7F])/g, '$1 files'],
+    [/(\d+)\s*คน(?![\u0E00-\u0E7F])/g, '$1 members'],
+    [/(\d+)\s*สมาชิก(?![\u0E00-\u0E7F])/g, '$1 members'],
+    [/(\d+)\s*ฝ่ายงาน(?![\u0E00-\u0E7F])/g, '$1 divisions'],
+    [/(\d+)\s*โน้ต(?![\u0E00-\u0E7F])/g, '$1 notes'],
+    [/(\d+)\s*เสียง(?![\u0E00-\u0E7F])/g, '$1 votes'],
+    [/\s+บาท(?![\u0E00-\u0E7F])/g, ' THB'],
     [/รหัส\s+([0-9\-]+)/g, 'ID $1'],
     [/\sปี\s+(\d+)/g, ' Year $1'],
     [/\(ตัวเลขเท่านั้น · ห้ามซ้ำ\)/g, '(numbers only · unique)'],
