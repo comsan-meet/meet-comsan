@@ -1,0 +1,529 @@
+/**
+ * COMSAN Meeting System - Bilingual Internationalization Engine (TH <-> EN)
+ * Translates static HTML and dynamically rendered UI seamlessly with zero-overhead Thai default
+ * and instant reversible switching via WeakMap + debounced MutationObserver.
+ */
+(function () {
+  'use strict';
+
+  const LANG_STORAGE_KEY = 'comsan_lang';
+  const origTextMap = new WeakMap();
+  const origAttrMap = new WeakMap();
+  let _observer = null;
+  let _pendingNodes = new Set();
+  let _rafId = null;
+  let _isApplying = false;
+
+  function getAppLanguage() {
+    try {
+      const saved = String(localStorage.getItem(LANG_STORAGE_KEY) || 'th').toLowerCase();
+      return saved === 'en' ? 'en' : 'th';
+    } catch (e) {
+      return 'th';
+    }
+  }
+
+  // Exact Thai -> English dictionary (UI labels, headings, buttons, statuses, placeholders)
+  const EXACT_DICT = {
+    // --- Navigation & Sidebar ---
+    'เมนูหลัก': 'Main Menu',
+    'ระบบจัดการ (ADMIN)': 'Admin Console',
+    'หน้าหลัก': 'Home',
+    'การลงมติ (โหวต)': 'Voting',
+    'ยกมือขอพูด': 'Raise Hand',
+    'โปรไฟล์': 'Profile',
+    'โปรไฟล์ของฉัน': 'My Profile',
+    'ตั้งค่าการประชุม': 'Meeting Setup',
+    'ตั้งค่าข้อมูลการประชุม': 'Meeting Configuration',
+    'เช็คชื่อ': 'Check-In',
+    'เช็คชื่อเข้าประชุม': 'Meeting Check-In',
+    'การโหวต': 'Voting',
+    'คิวยกมือ': 'Speaker Queue',
+    'สุ่มหรรษา': 'Randomizer',
+    'การถ่ายทอดสด': 'Live Stream',
+    'ถ่ายทอดสด': 'Live Stream',
+    'เอกสารแนบ': 'Files',
+    'จัดการเอกสาร': 'File Management',
+    'เอกสารการประชุม': 'Meeting Files',
+    'เอกสารการประชุมทั้งหมด': 'All Meeting Files',
+    'โน้ต': 'Notes',
+    'โน้ตสรุปการประชุม': 'Meeting Notes',
+    'โน้ตสรุปการประชุมของสมาชิก (PDF)': 'Member Meeting Notes (PDF)',
+    'ปฏิทินงาน': 'Calendar',
+    'จัดการปฏิทิน': 'Calendar Management',
+    'จัดการปฏิทินงานชมรม': 'Organization Calendar',
+    'โครงการ': 'Projects',
+    'จัดการโครงการของชมรม (Projects)': 'Organization Projects',
+    'สรุปผล': 'Summary',
+    'สรุปผลการประชุม': 'Meeting Summary',
+    'สมาชิก': 'Member',
+    'ผู้ดูแลระบบ': 'Admin',
+    'จัดการบัญชีผู้ใช้': 'Account Management',
+    'ปรับแต่งระบบ': 'Customize',
+    'ฐานข้อมูล': 'Database',
+    'แชต': 'Chat',
+    'ข้อความ': 'Messages',
+    'ผังที่นั่ง': 'Seating',
+
+    // --- Common Actions & Buttons ---
+    'ตั้งค่าระบบ': 'System Settings',
+    'การตั้งค่า': 'Settings',
+    'ออกจากระบบ': 'Sign Out',
+    'เข้าสู่ระบบ': 'Sign In',
+    'สมัครสมาชิก': 'Sign Up',
+    'สร้างบัญชีใหม่': 'Create Account',
+    'สร้างบัญชี': 'Create Account',
+    'บันทึก': 'Save',
+    'บันทึกการเปลี่ยนแปลง': 'Save Changes',
+    'บันทึกข้อมูล': 'Save Data',
+    'บันทึกองค์กร': 'Save Organization',
+    'บันทึกรูปโปรไฟล์': 'Save Profile Photo',
+    'ยกเลิก': 'Cancel',
+    'แก้ไข': 'Edit',
+    'แก้ไขโปรไฟล์': 'Edit Profile',
+    'แก้ไขข้อมูลบัญชีผู้ใช้': 'Edit User Account',
+    'แก้ไขข้อมูลและโลโก้องค์กร': 'Edit Organization & Logo',
+    'ลบ': 'Delete',
+    'ปิด': 'Close',
+    'ปิดหน้าต่าง': 'Close',
+    'ยืนยัน': 'Confirm',
+    'ค้นหา': 'Search',
+    'รีเซ็ต': 'Reset',
+    'เพิ่ม': 'Add',
+    'สร้างโครงการใหม่': 'New Project',
+    'เพิ่มองค์กรใหม่': 'Add Organization',
+    'เพิ่มตารางงานใหม่': 'New Event',
+    'โหลด Template Excel': 'Download Excel Template',
+    'ดาวน์โหลด (.xlsx)': 'Download (.xlsx)',
+    'ประวัติย้อนหลัง': 'History',
+    'ประวัติการประชุมที่บันทึกไว้ในระบบ': 'Saved Meeting History',
+    'แสดงทั้งหมด': 'Show All',
+    'แสดงเฉพาะคนขาด / ลา': 'Absent / Leave Only',
+    'อนุมัติ': 'Approve',
+    'ปฏิเสธ': 'Reject',
+    'อนุมัติภายหลัง': 'Approve Later',
+    'ทุกองค์กร': 'All Organizations',
+    'สลับเข้าองค์กรนี้': 'Switch to this Org',
+    'กำลังใช้งานอยู่': 'Active',
+    'ตั้งค่า Drive': 'Configure Drive',
+    'ยังไม่ได้ตั้งค่า': 'Not Configured',
+    'อัปโหลดจากเครื่อง': 'Upload from Device',
+    'แนบด้วยลิงก์ Drive': 'Attach Drive Link',
+    'นำเข้า .ics': 'Import .ics',
+    'โหลด .ics': 'Export .ics',
+    'รายการงาน': 'List View',
+    'ปฏิทินเดือน': 'Month View',
+    'วันนี้': 'Today',
+    'เปลี่ยนธีม (สว่าง/มืด)': 'Toggle Theme (Light/Dark)',
+    'เปลี่ยนภาษา': 'Switch Language',
+    'นำออกจากองค์กรนี้': 'Remove from this org',
+    'ลบบัญชีผู้ใช้ถาวร': 'Delete account permanently',
+    'ถอดสิทธิ์ Admin ในองค์กรนี้': 'Revoke Admin in this org',
+    'แต่งตั้งเป็น Admin ในองค์กรนี้': 'Grant Admin in this org',
+    'ระงับการใช้งานชั่วคราว': 'Suspend temporarily',
+    'เปิดใช้งานบัญชีอีกครั้ง': 'Reactivate account',
+    'เชื่อมต่อ': 'Connect',
+    'เชื่อมบัตร': 'Link Card',
+    'จัดการ': 'Manage',
+    'เชื่อมแล้ว': 'Connected',
+    'ยังไม่เชื่อม': 'Not Linked',
+    'เชื่อมต่อแล้ว': 'Connected',
+    'ยังไม่เชื่อมต่อ': 'Not Connected',
+    'เลือกรูปภาพใหม่': 'Choose New Photo',
+    'เปลี่ยนรูปโปรไฟล์': 'Change Profile Photo',
+    'ถัดไป': 'Next',
+    'ข้าม': 'Skip',
+    'เริ่มต้นใช้งาน': 'Get Started',
+
+    // --- Settings Modal ---
+    'ภาษา': 'Language',
+    'เลือกภาษาที่คุณต้องการ': 'Choose your preferred language',
+    'English (อังกฤษ)': 'English',
+    'ไทย': 'ไทย (Thai)',
+    'โหมดการแสดงผล': 'Appearance',
+    'เลือกธีมสว่างหรือมืด': 'Choose Light or Dark theme',
+    'โหมดสว่าง': 'Light Mode',
+    'โหมดมืด': 'Dark Mode',
+    'ธีมสี': 'Accent Color',
+    'เลือกสีหลักของระบบ': 'Choose your primary accent color',
+    'เอฟเฟกต์การแสดงผล': 'Visual Effects',
+    'ปรับแต่งลูกเล่นและแอนิเมชันของระบบ': 'Customize visual animations & effects',
+    'องค์กรและโหมดการใช้งาน': 'Organization & Workspace',
+    'สลับองค์กร': 'Switch Organization',
+
+    // --- Dashboard & Analytics ---
+    'สถิติและสรุปผลภาพรวม': 'Overview Analytics',
+    'เลือกดูสรุปผลโหวต หรืออัตราการเข้าร่วมประชุม พร้อมปรับเปลี่ยนประเภทกราฟได้ตามต้องการ': 'View voting results or attendance rates with customizable chart types',
+    'อัตราการเข้าประชุม': 'Attendance Rate',
+    'สรุปผลโหวต': 'Voting Results',
+    'ประเภทกราฟ:': 'Chart Type:',
+    'โดนัท': 'Donut',
+    'พาย': 'Pie',
+    'แท่ง': 'Bar',
+
+    // --- Summary & Attendance ---
+    'รายชื่อสมาชิกชมรม': 'Member Roster',
+    'รหัส / ชื่อเล่น': 'ID / Nickname',
+    'ชื่อ-นามสกุล (ตำแหน่ง)': 'Full Name (Position)',
+    'สถานะปัจจุบัน': 'Status',
+    'เวลาเข้า / เหตุผลลา': 'Check-In / Leave Reason',
+    'เปลี่ยนสถานะ': 'Update Status',
+    'มาทันเวลา': 'On Time',
+    'มาสาย': 'Late',
+    'ลาประชุม': 'On Leave',
+    'ขาดประชุม': 'Absent',
+    'มาทัน': 'On Time',
+    'สาย': 'Late',
+    'ลา': 'Leave',
+    'ขาด': 'Absent',
+    'ทั้งหมด': 'Total',
+    'กลับไปรอบปัจจุบัน': 'Back to Current Meeting',
+    'บันทึกอัตโนมัติเมื่อกดจบการประชุม': 'Auto-saved when meeting ends',
+    'ไม่มีรายชื่อสมาชิกที่ตรงกับเงื่อนไข': 'No members match the current filter',
+    'สามารถเปลี่ยนสถานะสมาชิก (ลา / ขาด / มาสาย / มาทัน) ได้โดยตรงก่อนส่งออกไฟล์ Excel': 'Update member attendance status directly before exporting to Excel',
+
+    // --- Members & Account Manager ---
+    'รออนุมัติ (Pending)': 'Pending Approval',
+    'คำขอสมัครสมาชิกใหม่': 'New account requests',
+    'บัญชีที่ใช้งานอยู่': 'Active Accounts',
+    'สมาชิกที่อนุมัติแล้ว': 'Approved members',
+    'เชื่อมต่อ @kkumail.com': 'Linked @kkumail.com',
+    'ผู้ดูแลระบบ (Admin)': 'Administrators',
+    'บัญชีที่มีสิทธิ์ผู้ดูแล': 'Accounts with Admin access',
+    'รออนุมัติ': 'Pending',
+    'ถูกระงับ': 'Suspended',
+    'สมาชิกเดิม': 'Legacy Member',
+    'ยังไม่สังกัดองค์กร': 'No organization assigned',
+    'ไม่มีคำขอสร้างบัญชีที่รออนุมัติในขณะนี้': 'No pending account requests right now',
+    'ไม่พบบัญชีผู้ใช้ที่ตรงกับเงื่อนไข': 'No accounts match your filter',
+    'สิทธิ์เข้าใช้งานองค์กร': 'Organization Access',
+    'เลือกได้มากกว่า 1': 'Multiple allowed',
+    'ชื่อจริง *': 'First Name *',
+    'นามสกุล': 'Last Name',
+    'ชื่อเล่น *': 'Nickname *',
+    'รหัสนักศึกษา': 'Student ID',
+    'ชั้นปี': 'Year',
+    'สาขาวิชา': 'Major',
+    'ฝ่าย / ตำแหน่ง': 'Department / Position',
+    'ตำแหน่ง / ฝ่าย': 'Position / Department',
+    'สถานะบัญชี': 'Account Status',
+    'เปิดใช้งานปกติ (Approved)': 'Active (Approved)',
+    'ระงับการใช้งานชั่วคราว (Suspended)': 'Suspended',
+    'อีเมลบัญชี / KKU Mail': 'Account Email / KKU Mail',
+    'ตั้งรหัสผ่านใหม่ (เว้นว่างหากไม่เปลี่ยน)': 'New Password (leave blank to keep current)',
+    'หากผู้ใช้สังกัดมากกว่า 1 องค์กร ระบบจะแสดงหน้าเลือกองค์กรให้หลังจากเข้าสู่ระบบ': 'If a user belongs to multiple organizations, an organization picker will appear after login',
+
+    // --- Profile, Virtual ID Card & Scanner ---
+    'การเชื่อมต่อบัญชี': 'Account Connections',
+    'บัตรนักศึกษา (NFC)': 'Student ID Card (NFC)',
+    'ผูกบัญชี @kkumail.com เพื่อล็อกอิน': 'Link @kkumail.com for one-click sign-in',
+    'แตะบัตรนักศึกษาเพื่อผูกกับโปรไฟล์': 'Tap your student ID card to link with your profile',
+    'แตะที่รูปโปรไฟล์เพื่อเปลี่ยนรูปภาพ': 'Tap profile photo to change picture',
+    'อัปเดตข้อมูลส่วนตัวของคุณ (ซิงก์อัตโนมัติทุกองค์กร)': 'Update your personal profile (auto-synced across organizations)',
+    'ลากและซูมเพื่อปรับตำแหน่งรูปของคุณให้พอดี': 'Drag and zoom to adjust your photo',
+    'กล้องสแกน QR': 'QR Camera',
+    'แตะบัตร NFC': 'Tap NFC Card',
+    'สแกน QR / แตะบัตร NFC': 'Scan QR / Tap NFC Card',
+    'เปิด NFC ค้างไว้': 'Keep NFC Active',
+    'เช็คชื่ออัตโนมัติเมื่อแตะบัตร': 'Auto Check-In on Card Tap',
+    'สแกนจากรูป': 'Scan from Image',
+
+    // --- Customize & Organizations ---
+    'จัดการองค์กร (Organizations)': 'Organizations',
+    'ชื่อองค์กร *': 'Organization Name *',
+    'ชื่อย่อ (Short Code) *': 'Short Code *',
+    'ประเภทองค์กร': 'Organization Type',
+    'รหัสนำหน้าสมาชิก (Member ID Prefix) *': 'Member ID Prefix *',
+    'คำอธิบาย / สังกัด': 'Subtitle / Affiliation',
+    'สีประจำองค์กร': 'Brand Color',
+    'ใช้ตัวอักษรย่อ': 'Use Initials',
+
+    // --- Auth Page (/auth) ---
+    'ยินดีต้อนรับกลับมา': 'Welcome Back',
+    'เข้าสู่ระบบเพื่อเริ่มต้นการประชุมชมรมของคุณ': 'Sign in to join your organization meetings',
+    'เข้าสู่ระบบด้วย KKU Account': 'Sign in with KKU Account',
+    'หรือเข้าสู่ระบบด้วยอีเมล': 'Or sign in with email',
+    'อีเมล': 'Email',
+    'รหัสผ่าน': 'Password',
+    'จดจำฉันไว้': 'Remember me',
+    'ยังไม่มีบัญชี?': "Don't have an account?",
+    'มีบัญชีอยู่แล้ว?': 'Already have an account?',
+    'เลือกองค์กรที่ต้องการเข้าใช้งาน': 'Select Organization',
+    'คุณสังกัดมากกว่า 1 องค์กร กรุณาเลือกองค์กรที่ต้องการเข้าสู่ระบบ': 'You belong to multiple organizations. Choose one to enter.',
+    'ยืนยันตัวตนแล้ว': 'Verified',
+    'รอการอนุมัติจากผู้ดูแลระบบ': 'Pending Admin Approval',
+    'ตรวจสอบสถานะ': 'Check Status',
+    'กลับหน้าเข้าสู่ระบบ': 'Back to Sign In',
+
+    // --- Projects & Calendar ---
+    'กำลังดำเนินการ': 'In Progress',
+    'เสร็จสิ้นแล้ว': 'Completed',
+    'วางแผน': 'Planning',
+    'ทั้งหมด': 'Total',
+    'ไม่มีกำหนดการในเดือนนี้': 'No events scheduled this month',
+    'ยังไม่มีเอกสารประกอบการประชุมในขณะนี้': 'No meeting files uploaded yet',
+    'ระบบจัดเก็บ Google Drive': 'Google Drive Storage',
+    'สิทธิ์การอัปโหลดของสมาชิก': 'Member Upload Permissions',
+    'อัปโหลดเอกสารประกอบการประชุมสำหรับสมาชิก': 'Upload meeting documents and materials for members',
+    'ยังไม่มีประวัติการสุ่มในรอบนี้': 'No randomizer history in this session',
+    'ปี 1': 'Year 1',
+    'ปี 2': 'Year 2',
+    'ปี 3': 'Year 3',
+    'ปี 4': 'Year 4',
+    'อื่นๆ': 'Other'
+  };
+
+  // Prefix / dynamic phrase rules for strings with interpolated values
+  const PREFIX_RULES = [
+    ['ฝ่าย / ตำแหน่ง (', 'Department / Position ('],
+    ['เลขที่สมาชิกใน ', 'Member No. in '],
+    ['แต่งตั้งสิทธิ์ผู้ดูแลระบบ (ADMIN) · ', 'Grant Admin Role · '],
+    ['สรุปผลการประชุมล่าสุด:', 'Latest meeting summary:'],
+    ['กำลังเปิดดูสรุปผลย้อนหลัง:', 'Viewing historical summary:'],
+    ['นำสมาชิกออกจาก ', 'Remove member from '],
+    ['คำขอที่ถูกปฏิเสธ (', 'Rejected Requests ('],
+    ['เหตุผล: ', 'Reason: '],
+    ['ทุกหมวดหมู่ (', 'All Categories (']
+  ];
+
+  const REGEX_RULES = [
+    [/^(\d+)\s+บัญชี$/, '$1 accounts'],
+    [/^(\d+)\s+องค์กร$/, '$1 orgs'],
+    [/^(\d+)\s+รายการ$/, '$1 items'],
+    [/^(\d+)\s+ไฟล์$/, '$1 files'],
+    [/^(\d+)\s+โน้ต$/, '$1 notes'],
+    [/^(\d+)\s+คน$/, '$1 members'],
+    [/^ปี\s+(\d+)$/, 'Year $1']
+  ];
+
+  const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'CODE', 'PRE', 'SVG', 'CANVAS', 'TEXTAREA']);
+
+  function translateText(raw) {
+    if (!raw || typeof raw !== 'string') return raw;
+    const trimmed = raw.trim();
+    if (!trimmed) return raw;
+
+    // Fast skip if string has no Thai characters at all
+    if (!/[\u0E00-\u0E7F]/.test(trimmed)) return raw;
+
+    const leading = raw.match(/^\s*/)[0];
+    const trailing = raw.match(/\s*$/)[0];
+
+    if (Object.prototype.hasOwnProperty.call(EXACT_DICT, trimmed)) {
+      return leading + EXACT_DICT[trimmed] + trailing;
+    }
+
+    for (let i = 0; i < PREFIX_RULES.length; i++) {
+      const [thPre, enPre] = PREFIX_RULES[i];
+      if (trimmed.startsWith(thPre)) {
+        const rest = trimmed.slice(thPre.length)
+          .replace('(ตัวเลขเท่านั้น · ห้ามซ้ำ)', '(numbers only · unique)')
+          .replace('(เสร็จสิ้นแล้ว)', '(Ended)');
+        return leading + enPre + rest + trailing;
+      }
+    }
+
+    for (let i = 0; i < REGEX_RULES.length; i++) {
+      const [re, rep] = REGEX_RULES[i];
+      if (re.test(trimmed)) {
+        return leading + trimmed.replace(re, rep) + trailing;
+      }
+    }
+
+    return raw;
+  }
+
+  function processElementAttrs(el, lang) {
+    if (!el || el.nodeType !== 1) return;
+    if (el.hasAttribute && el.hasAttribute('data-no-i18n')) return;
+    const attrs = ['placeholder', 'title', 'aria-label'];
+    let saved = origAttrMap.get(el);
+    for (let i = 0; i < attrs.length; i++) {
+      const attr = attrs[i];
+      if (!el.hasAttribute(attr)) continue;
+      const cur = el.getAttribute(attr);
+      if (lang === 'en') {
+        if (!saved) { saved = {}; origAttrMap.set(el, saved); }
+        if (!(attr in saved) && /[\u0E00-\u0E7F]/.test(cur || '')) {
+          saved[attr] = cur;
+        }
+        const source = (attr in saved) ? saved[attr] : cur;
+        const next = translateText(source);
+        if (next !== cur) el.setAttribute(attr, next);
+      } else if (saved && (attr in saved)) {
+        if (cur !== saved[attr]) el.setAttribute(attr, saved[attr]);
+      }
+    }
+  }
+
+  function processTextNode(node, lang) {
+    if (!node || node.nodeType !== 3) return;
+    const parent = node.parentElement;
+    if (!parent || SKIP_TAGS.has(parent.tagName)) return;
+    if (parent.closest && parent.closest('[data-no-i18n]')) return;
+
+    const cur = node.nodeValue;
+    if (lang === 'en') {
+      if (!origTextMap.has(node) && /[\u0E00-\u0E7F]/.test(cur || '')) {
+        origTextMap.set(node, cur);
+      }
+      const source = origTextMap.has(node) ? origTextMap.get(node) : cur;
+      const next = translateText(source);
+      if (next !== cur) node.nodeValue = next;
+    } else if (origTextMap.has(node)) {
+      const orig = origTextMap.get(node);
+      if (cur !== orig) node.nodeValue = orig;
+    }
+  }
+
+  function applyTree(root, lang) {
+    if (!root) return;
+    _isApplying = true;
+    try {
+      if (root.nodeType === 3) {
+        processTextNode(root, lang);
+        return;
+      }
+      if (root.nodeType === 1) {
+        processElementAttrs(root, lang);
+        if (SKIP_TAGS.has(root.tagName)) return;
+      }
+      const walker = document.createTreeWalker(
+        root,
+        NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT,
+        null
+      );
+      let curNode;
+      while ((curNode = walker.nextNode())) {
+        if (curNode.nodeType === 3) {
+          processTextNode(curNode, lang);
+        } else if (curNode.nodeType === 1) {
+          processElementAttrs(curNode, lang);
+        }
+      }
+    } finally {
+      _isApplying = false;
+    }
+  }
+
+  function flushPendingNodes() {
+    _rafId = null;
+    const lang = getAppLanguage();
+    if (lang !== 'en') {
+      _pendingNodes.clear();
+      return;
+    }
+    const batch = Array.from(_pendingNodes);
+    _pendingNodes.clear();
+    batch.forEach((n) => {
+      if (n && n.isConnected) applyTree(n, 'en');
+    });
+  }
+
+  function ensureObserver() {
+    if (_observer || typeof MutationObserver === 'undefined' || !document.body) return;
+    _observer = new MutationObserver((mutations) => {
+      if (_isApplying || getAppLanguage() !== 'en') return;
+      for (let i = 0; i < mutations.length; i++) {
+        const m = mutations[i];
+        if (m.type === 'characterData' && m.target) {
+          _pendingNodes.add(m.target);
+        } else if (m.type === 'childList') {
+          m.addedNodes.forEach((n) => {
+            if (n.nodeType === 1 || n.nodeType === 3) _pendingNodes.add(n);
+          });
+        }
+      }
+      if (_pendingNodes.size > 0 && !_rafId) {
+        _rafId = requestAnimationFrame(flushPendingNodes);
+      }
+    });
+    _observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      characterData: true
+    });
+  }
+
+  function updateLanguageUiControls(lang) {
+    document.documentElement.lang = lang;
+    if (document.body) document.body.dataset.lang = lang;
+
+    // Sidebar & Auth toggle pills
+    document.querySelectorAll('[data-lang-toggle-label]').forEach((el) => {
+      el.textContent = lang.toUpperCase();
+    });
+    const sidebarBtn = document.getElementById('sidebarLangBtn');
+    if (sidebarBtn) {
+      sidebarBtn.textContent = lang.toUpperCase();
+      sidebarBtn.title = lang === 'en' ? 'Switch Language (EN → TH)' : 'เปลี่ยนภาษา (TH → EN)';
+    }
+
+    // Settings Modal cards
+    const cardEn = document.getElementById('langOptionCard_en');
+    const cardTh = document.getElementById('langOptionCard_th');
+    const activeCls = 'flex items-center space-x-3 p-4 rounded-xl border-2 border-primary bg-primary/5 transition-all cursor-pointer';
+    const idleCls = 'flex items-center space-x-3 p-4 rounded-xl border-2 border-border hover:border-primary/40 bg-card hover:bg-muted/40 transition-all cursor-pointer';
+    if (cardEn) cardEn.className = lang === 'en' ? activeCls : idleCls;
+    if (cardTh) cardTh.className = lang === 'th' ? activeCls : idleCls;
+    const badgeEn = document.getElementById('langActiveCheck_en');
+    const badgeTh = document.getElementById('langActiveCheck_th');
+    if (badgeEn) badgeEn.classList.toggle('hidden', lang !== 'en');
+    if (badgeTh) badgeTh.classList.toggle('hidden', lang !== 'th');
+  }
+
+  function setAppLanguage(nextLang, options = {}) {
+    const lang = String(nextLang || 'th').toLowerCase() === 'en' ? 'en' : 'th';
+    try {
+      localStorage.setItem(LANG_STORAGE_KEY, lang);
+    } catch (e) {}
+
+    updateLanguageUiControls(lang);
+    if (document.body) {
+      applyTree(document.body, lang);
+      if (lang === 'en') ensureObserver();
+    }
+
+    if (!options.silent && typeof window.showToast === 'function') {
+      window.showToast(
+        lang === 'en' ? 'Language switched to English (EN)' : 'เปลี่ยนภาษาเป็น ภาษาไทย (TH) แล้ว',
+        'success'
+      );
+    }
+  }
+
+  function toggleAppLanguage() {
+    const next = getAppLanguage() === 'en' ? 'th' : 'en';
+    setAppLanguage(next);
+  }
+
+  function initI18n() {
+    const lang = getAppLanguage();
+    updateLanguageUiControls(lang);
+    if (lang === 'en' && document.body) {
+      applyTree(document.body, 'en');
+      ensureObserver();
+      // Re-apply once after initial async renders settle
+      setTimeout(() => {
+        if (getAppLanguage() === 'en' && document.body) applyTree(document.body, 'en');
+      }, 600);
+    }
+  }
+
+  window.getAppLanguage = getAppLanguage;
+  window.setAppLanguage = setAppLanguage;
+  window.toggleAppLanguage = toggleAppLanguage;
+  window.ComsanI18n = {
+    getLanguage: getAppLanguage,
+    setLanguage: setAppLanguage,
+    toggleLanguage: toggleAppLanguage,
+    translateText,
+    applyTree
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initI18n);
+  } else {
+    initI18n();
+  }
+})();

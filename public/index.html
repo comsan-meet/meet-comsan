@@ -831,16 +831,19 @@
           <p class="text-sm text-muted-foreground">เลือกภาษาที่คุณต้องการ</p>
         </div>
         <div class="p-6 pt-0 grid gap-3">
-          <div onclick="showToast('ภาษาอังกฤษเปิดให้บริการเร็วๆ นี้', 'info')" class="flex items-center space-x-3 p-4 rounded-lg border-2 border-border bg-muted/40 opacity-70 cursor-not-allowed select-none transition-all">
-            <i data-lucide="globe" class="h-5 w-5 text-muted-foreground shrink-0"></i>
+          <div id="langOptionCard_en" onclick="setAppLanguage('en')" class="flex items-center space-x-3 p-4 rounded-xl border-2 border-border hover:border-primary/40 bg-card hover:bg-muted/40 transition-all cursor-pointer select-none">
+            <i data-lucide="globe" class="h-5 w-5 text-primary shrink-0"></i>
             <div class="flex-1 flex items-center justify-between gap-2">
-              <span class="font-medium text-muted-foreground">English (อังกฤษ)</span>
-              <span class="text-xs px-2 py-0.5 rounded-full bg-muted text-muted-foreground border border-border">เร็วๆ นี้</span>
+              <span class="font-medium text-foreground" data-no-i18n>English (EN)</span>
+              <span id="langActiveCheck_en" class="hidden inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-primary/15 text-primary border border-primary/25 whitespace-nowrap shrink-0">Active</span>
             </div>
           </div>
-          <div class="flex items-center space-x-3 p-4 rounded-lg border-2 border-primary bg-primary/5 transition-all cursor-pointer">
-            <i data-lucide="globe" class="h-5 w-5 shrink-0"></i>
-            <span class="flex-1 font-medium">ไทย</span>
+          <div id="langOptionCard_th" onclick="setAppLanguage('th')" class="flex items-center space-x-3 p-4 rounded-xl border-2 border-primary bg-primary/5 transition-all cursor-pointer select-none">
+            <i data-lucide="globe" class="h-5 w-5 text-primary shrink-0"></i>
+            <div class="flex-1 flex items-center justify-between gap-2">
+              <span class="font-medium text-foreground" data-no-i18n>ไทย (TH)</span>
+              <span id="langActiveCheck_th" class="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-primary/15 text-primary border border-primary/25 whitespace-nowrap shrink-0">ใช้งานอยู่</span>
+            </div>
           </div>
         </div>
       </div>
@@ -4009,7 +4012,7 @@
             <button type="button" onclick="toggleTheme()" class="h-8 w-8 inline-flex items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors cursor-pointer" title="เปลี่ยนธีม (สว่าง/มืด)" id="sidebarThemeBtn">
               <i data-lucide="sun" id="sidebarThemeIcon" class="theme-toggle-icon h-4 w-4"></i>
             </button>
-            <button type="button" onclick="showToast('ภาษาปัจจุบัน: ไทย (TH)', 'info')" class="h-8 px-2.5 inline-flex items-center justify-center rounded-full text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors cursor-pointer" title="เปลี่ยนภาษา">
+            <button type="button" id="sidebarLangBtn" onclick="toggleAppLanguage()" class="h-8 px-2.5 inline-flex items-center justify-center rounded-full text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors cursor-pointer" title="เปลี่ยนภาษา (TH → EN)">
               TH
             </button>
           </div>
@@ -7071,5 +7074,6 @@
   <script src="js/views/userView.js?v=20261218_03"></script>
   <script src="js/views/adminView.js?v=20261218_03"></script>
   <script src="js/app.js?v=20261217_25"></script>
+  <script src="js/i18n.js?v=20261218_05"></script>
 </body>
 </html>

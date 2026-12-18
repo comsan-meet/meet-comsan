@@ -368,6 +368,10 @@
 
   <!-- Floating Top-Right Minimal Controls (Desktop >= sm) -->
   <div class="hidden sm:flex fixed top-6 right-6 z-30 items-center gap-2">
+    <button type="button" onclick="toggleAppLanguage()" title="Switch Language (TH / EN)"
+      class="h-9 px-3 rounded-full border border-slate-200/90 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold flex items-center justify-center transition cursor-pointer shadow-2xs backdrop-blur-md">
+      <span data-lang-toggle-label>TH</span>
+    </button>
     <button type="button" onclick="toggleTheme()" title="สลับธีมสว่าง/มืด"
       class="w-9 h-9 rounded-full border border-slate-200/90 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center transition cursor-pointer shadow-2xs backdrop-blur-md">
       <i data-lucide="sun" id="themeSunIcon" class="w-4 h-4 hidden"></i>
@@ -387,6 +391,10 @@
         <span class="font-poppins font-bold text-sm tracking-tight text-slate-900 dark:text-white/95">Meeting by Comsan</span>
       </div>
       <div class="flex items-center gap-1.5">
+        <button type="button" onclick="toggleAppLanguage()" title="Switch Language (TH / EN)"
+          class="h-8 px-2.5 rounded-full border border-slate-200/90 dark:border-white/15 bg-white/85 dark:bg-white/10 hover:bg-white dark:hover:bg-white/15 text-slate-700 dark:text-slate-100 text-[11px] font-bold flex items-center justify-center transition cursor-pointer shadow-2xs backdrop-blur-md">
+          <span data-lang-toggle-label>TH</span>
+        </button>
         <button type="button" onclick="toggleTheme()" title="สลับธีมสว่าง/มืด"
           class="w-8 h-8 rounded-full border border-slate-200/90 dark:border-white/15 bg-white/85 dark:bg-white/10 hover:bg-white dark:hover:bg-white/15 text-slate-600 dark:text-slate-200 flex items-center justify-center transition cursor-pointer shadow-2xs backdrop-blur-md">
           <i data-lucide="sun" id="mobileThemeSunIcon" class="w-3.5 h-3.5 hidden"></i>
@@ -998,5 +1006,6 @@
   <script src="js/state.js?v=20261215_01"></script>
   <script src="js/utils/format.js?v=20261214_01"></script>
   <script src="js/auth.js?v=20261218_02"></script>
+  <script src="js/i18n.js?v=20261218_05"></script>
 </body>
 </html>
