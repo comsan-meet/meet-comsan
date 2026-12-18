@@ -6913,6 +6913,17 @@
         </datalist>
 
         <div class="space-y-1">
+          <label id="editAccMemberNumLabel" class="block font-semibold text-muted-foreground pl-1" for="editAccMemberNum">เลขที่สมาชิก (ตัวเลขเท่านั้น · ห้ามซ้ำในองค์กร)</label>
+          <div class="flex items-center gap-2">
+            <span id="editAccMemberPrefixTag" class="h-10 px-3.5 rounded-full bg-primary/10 border border-primary/25 text-primary font-mono text-xs font-bold inline-flex items-center whitespace-nowrap shrink-0">COMSAN-</span>
+            <input type="text" id="editAccMemberNum" inputmode="numeric" pattern="[0-9]*" placeholder="เช่น 01, 02, 15"
+              oninput="this.value=this.value.replace(/[^0-9]/g,'')"
+              class="flex-1 h-10 px-3.5 rounded-full border border-input bg-background text-foreground text-sm font-mono focus:outline-none focus:ring-2 focus:ring-primary/30" />
+          </div>
+          <p class="text-[10px] text-muted-foreground pl-1">ระบบจะเรียงรายชื่อสมาชิกจากเลขที่น้อยไปมากให้อัตโนมัติ (แก้ไขรหัสนำหน้าองค์กรได้ที่หน้า ปรับแต่งระบบ)</p>
+        </div>
+
+        <div class="space-y-1">
           <label class="block font-semibold text-muted-foreground pl-1" for="editAccEmail">อีเมลบัญชี / KKU Mail</label>
           <input type="email" id="editAccEmail" placeholder="เช่น name@kkumail.com เพื่อเชื่อมบัญชี KKU Account"
             class="w-full h-10 px-3.5 rounded-full border border-input bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/30" />
@@ -7032,9 +7043,9 @@
 <!-- ======================================================== -->
   <!-- MODULAR JAVASCRIPT ARCHITECTURE                          -->
   <!-- ======================================================== -->
-  <script src="js/services/actionReducer.js?v=20261217_25"></script>
+  <script src="js/services/actionReducer.js?v=20261218_01"></script>
   <script src="js/supabaseConfig.js?v=20261210_05"></script>
-  <script src="js/orgManager.js?v=20261217_26"></script>
+  <script src="js/orgManager.js?v=20261218_01"></script>
   <script src="js/services/supabaseAdapter.js?v=20261217_26"></script>
   <script src="js/config.js?v=20261217_07"></script>
   <script src="js/defaultProjects.js?v=20261209_01"></script>
@@ -7043,9 +7054,9 @@
   <script src="js/utils/ui.js?v=20261217_15"></script>
   <script src="js/utils/logoAsset.js?v=20261209_01"></script>
   <script src="js/utils/export.js?v=20261209_01"></script>
-  <script src="js/components/accountManager.js?v=20261217_26"></script>
+  <script src="js/components/accountManager.js?v=20261218_01"></script>
   <script src="js/components/onboardingSettings.js?v=20261217_26"></script>
-  <script src="js/components/orgAdminUI.js?v=20261217_26"></script>
+  <script src="js/components/orgAdminUI.js?v=20261218_01"></script>
   <script src="js/components/virtualIdCard.js?v=20261217_25"></script>
   <script src="js/components/seatingChart.js?v=20261104_08"></script>
   <script src="js/components/voting.js?v=20261217_27"></script>
@@ -7058,7 +7069,7 @@
   <script src="js/components/projects.js?v=20261217_27"></script>
   <script src="js/views/navigation.js?v=20261217_25"></script>
   <script src="js/views/userView.js?v=20261217_27"></script>
-  <script src="js/views/adminView.js?v=20261217_23"></script>
+  <script src="js/views/adminView.js?v=20261218_01"></script>
   <script src="js/app.js?v=20261217_25"></script>
 </body>
 </html>

@@ -1238,7 +1238,10 @@ function renderSummarySection() {
     `;
   }
 
-  const filtered = window.summaryFilterMode === 'ABSENT_LEAVE' ? users.filter(u => !u.checkedIn || u.isLeave) : users;
+  const rawFiltered = window.summaryFilterMode === 'ABSENT_LEAVE' ? users.filter(u => !u.checkedIn || u.isLeave) : users;
+  const filtered = (window.OrgManager && typeof window.OrgManager.sortUsersByMemberNumber === 'function')
+    ? window.OrgManager.sortUsersByMemberNumber(rawFiltered)
+    : rawFiltered;
 
   // 1. Mobile Cards Render (#summaryMembersMobileList)
   const mobileList = document.getElementById('summaryMembersMobileList');

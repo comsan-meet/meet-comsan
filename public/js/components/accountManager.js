@@ -545,7 +545,7 @@
     }
 
     if (rosterEl && mode !== 'PENDING') {
-      const filteredUsers = users.filter(u => {
+      let filteredUsers = users.filter(u => {
         if (!u) return false;
         if (mode === 'APPROVED' && u.accountStatus === 'SUSPENDED') return false;
         if (mode === 'SUSPENDED' && u.accountStatus !== 'SUSPENDED') return false;
@@ -561,6 +561,10 @@
         if (orgFilter !== 'ALL' && window.OrgManager && !window.OrgManager.userHasOrgAccess(u, orgFilter)) return false;
         return matchesSearch(u, q);
       });
+
+      if (window.OrgManager && typeof window.OrgManager.sortUsersByMemberNumber === 'function') {
+        filteredUsers = window.OrgManager.sortUsersByMemberNumber(filteredUsers, targetOrgForScope);
+      }
 
       const countEl = document.getElementById('adminAccountsFilteredCount');
       if (countEl) countEl.textContent = `${filteredUsers.length} บัญชี`;
@@ -715,8 +719,15 @@
     const orgPosition = (typeof window.getMemberPosition === 'function')
       ? window.getMemberPosition(user, targetOrg)
       : (user.position || 'สมาชิกชมรม');
+    const orgPrefix = (window.OrgManager && typeof window.OrgManager.getOrgIdPrefix === 'function')
+      ? window.OrgManager.getOrgIdPrefix(targetOrg)
+      : 'COMSAN';
+    const curMemberNum = (window.OrgManager && typeof window.OrgManager.getMemberNumber === 'function')
+      ? window.OrgManager.getMemberNumber(user, targetOrg, allUsers)
+      : 1;
 
     setVal('editAccUserId', user.id);
+    setVal('editAccMemberNum', (Number.isFinite(curMemberNum) && curMemberNum > 0 && curMemberNum < 999999) ? String(curMemberNum).padStart(2, '0') : '');
     setVal('editAccEmail', user.email || '');
     setVal('editAccFirstName', user.firstName || '');
     setVal('editAccLastName', user.lastName || '');
@@ -727,6 +738,11 @@
     setVal('editAccPosition', orgPosition);
     setVal('editAccNewPassword', '');
     setVal('editAccStatus', user.accountStatus || 'APPROVED');
+
+    const numLabel = document.getElementById('editAccMemberNumLabel');
+    if (numLabel) numLabel.textContent = `เลขที่สมาชิกใน ${targetOrg.name} (ตัวเลขเท่านั้น · ห้ามซ้ำ)`;
+    const prefixTag = document.getElementById('editAccMemberPrefixTag');
+    if (prefixTag) prefixTag.textContent = `${orgPrefix}-`;
 
     const posLabel = document.getElementById('editAccPositionLabel');
     if (posLabel) posLabel.textContent = `ฝ่าย / ตำแหน่ง (${targetOrg.name})`;
@@ -799,9 +815,35 @@
       return;
     }
 
+    const rawMemberNumStr = (document.getElementById('editAccMemberNum')?.value || '').replace(/[^0-9]/g, '');
+    let parsedMemberNum = null;
+    if (rawMemberNumStr) {
+      parsedMemberNum = parseInt(rawMemberNumStr, 10);
+      if (!Number.isFinite(parsedMemberNum) || parsedMemberNum < 1) {
+        if (typeof window.showToast === 'function') window.showToast('เลขที่สมาชิกต้องเป็นตัวเลขตั้งแต่ 1 ขึ้นไปเท่านั้น', 'error');
+        return;
+      }
+      if (selectedOrgs.includes(targetOrgId)) {
+        const allUsers = getGlobalAccountUsersList();
+        const dupUser = allUsers.find(u => {
+          if (!u || u.id === userId) return false;
+          if (!window.OrgManager || !window.OrgManager.userHasOrgAccess(u, targetOrgId)) return false;
+          return window.OrgManager.getMemberNumber(u, targetOrgId, allUsers) === parsedMemberNum;
+        });
+        if (dupUser) {
+          const prefix = (window.OrgManager && window.OrgManager.getOrgIdPrefix) ? window.OrgManager.getOrgIdPrefix(targetOrgId) : 'ORG';
+          if (typeof window.showToast === 'function') {
+            window.showToast(`เลขที่สมาชิก ${prefix}-${String(parsedMemberNum).padStart(2, '0')} ซ้ำกับ "${dupUser.nickname || dupUser.firstName}" ในองค์กรนี้ กรุณาใช้เลขอื่น`, 'error');
+          }
+          return;
+        }
+      }
+    }
+
     const payload = {
       userId,
       orgId: targetOrgId,
+      memberNum: parsedMemberNum,
       email: document.getElementById('editAccEmail')?.value || '',
       firstName: document.getElementById('editAccFirstName')?.value || '',
       lastName: document.getElementById('editAccLastName')?.value || '',
@@ -843,8 +885,19 @@
         const nextOrgMemberIds = (existingGlobal.orgMemberIds && typeof existingGlobal.orgMemberIds === 'object')
           ? { ...existingGlobal.orgMemberIds }
           : {};
+        const nextOrgMemberNums = (existingGlobal.orgMemberNums && typeof existingGlobal.orgMemberNums === 'object')
+          ? { ...existingGlobal.orgMemberNums }
+          : {};
+        if (parsedMemberNum && selectedOrgs.includes(targetOrgId)) {
+          const prefix = (window.OrgManager && window.OrgManager.getOrgIdPrefix) ? window.OrgManager.getOrgIdPrefix(targetOrgId) : 'ORG';
+          nextOrgMemberNums[targetOrgId] = parsedMemberNum;
+          nextOrgMemberIds[targetOrgId] = `${prefix}-${String(parsedMemberNum).padStart(2, '0')}`;
+        }
         Object.keys(nextOrgMemberIds).forEach(oid => {
           if (!selectedOrgs.includes(oid)) delete nextOrgMemberIds[oid];
+        });
+        Object.keys(nextOrgMemberNums).forEach(oid => {
+          if (!selectedOrgs.includes(oid)) delete nextOrgMemberNums[oid];
         });
 
         const updatedGlobal = {
@@ -864,6 +917,7 @@
           isAdmin: nextAdminOrgs.length > 0,
           orgAccess: selectedOrgs,
           orgMemberIds: nextOrgMemberIds,
+          orgMemberNums: nextOrgMemberNums,
           ...(payload.password ? { password: payload.password } : {}),
           accountUpdatedAt: Date.now()
         };
@@ -1398,7 +1452,7 @@
   async function persistUserAvatarUrl(newAvatarUrl) {
     const uid = window.currentUserId || localStorage.getItem('comsan_user_id');
     if (!uid) return;
-    const res = await emitAction('user:updateAvatar', { userId: uid, avatarUrl: newAvatarUrl });
+    const res = await emitAccountAction('user:updateAvatar', { userId: uid, avatarUrl: newAvatarUrl });
     if (res && res.ok) {
       await saveAccountsRegistryDirect(window.appState, res.user);
       // Force update DOM avatar immediately
@@ -1589,7 +1643,7 @@
                     <span class="text-xs font-bold text-foreground truncate">KKU Mail</span>
                     <span id="selfEditKkuStatusBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-muted text-muted-foreground whitespace-nowrap shrink-0">ยังไม่เชื่อม</span>
                   </div>
-                  <p id="selfEditKkuSubText" class="text-[11px] font-mono text-muted-foreground truncate mt-0.5">ผูกบัญชี @kkumail.com เพื่อล็อกอิน</p>
+                  <p id="selfEditKkuSubText" class="text-[11px] text-muted-foreground truncate mt-0.5">ผูกบัญชี @kkumail.com เพื่อล็อกอิน</p>
                 </div>
               </div>
               <button type="button" id="btnSelfEditKkuAction" onclick="startLinkKkuFromProfile()"
@@ -1609,7 +1663,7 @@
                     <span class="text-xs font-bold text-foreground truncate">บัตรนักศึกษา (NFC)</span>
                     <span id="selfEditNfcStatusBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-muted text-muted-foreground whitespace-nowrap shrink-0">ยังไม่เชื่อม</span>
                   </div>
-                  <p id="selfEditNfcSubText" class="text-[11px] font-mono text-muted-foreground truncate mt-0.5">แตะบัตรนักศึกษาเพื่อผูกกับโปรไฟล์</p>
+                  <p id="selfEditNfcSubText" class="text-[11px] text-muted-foreground truncate mt-0.5">แตะบัตรนักศึกษาเพื่อผูกกับโปรไฟล์</p>
                 </div>
               </div>
               <button type="button" id="btnSelfEditNfcAction" onclick="if(typeof openNfcLinkModal==='function') openNfcLinkModal()"
@@ -1657,6 +1711,7 @@
     }
     if (kkuSub) {
       kkuSub.textContent = isKkuLinked ? em : 'ผูกบัญชี @kkumail.com เพื่อล็อกอิน';
+      kkuSub.classList.toggle('font-mono', isKkuLinked);
     }
     if (kkuBtn) {
       if (isKkuLinked) {
@@ -1684,6 +1739,7 @@
     }
     if (nfcSub) {
       nfcSub.textContent = hasNfc ? `UID: ${nfcUid}` : 'แตะบัตรนักศึกษาเพื่อผูกกับโปรไฟล์';
+      nfcSub.classList.toggle('font-mono', hasNfc);
     }
     if (nfcBtn) {
       nfcBtn.innerHTML = hasNfc ? '<span>จัดการ</span>' : '<span>เชื่อมบัตร</span>';
@@ -1788,7 +1844,7 @@
     };
 
     try {
-      const res = await emitAction('user:updateSelfProfile', payload);
+      const res = await emitAccountAction('user:updateSelfProfile', payload);
       if (res && res.ok) {
         await saveAccountsRegistryDirect(window.appState, res.user);
         if (typeof window.renderAll === 'function') window.renderAll();

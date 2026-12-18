@@ -501,6 +501,17 @@
           </div>
 
           <div class="space-y-1">
+            <label class="block text-xs font-semibold text-muted-foreground" for="orgFormMemberPrefix">รหัสนำหน้าสมาชิก (Member ID Prefix) *</label>
+            <div class="flex items-center gap-2">
+              <input type="text" id="orgFormMemberPrefix" required maxlength="10" placeholder="เช่น COMSAN, SMO, CP"
+                oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,''); var p=document.getElementById('orgFormPrefixExample'); if(p) p.textContent=(this.value||'ORG')+'-01';"
+                class="flex-1 px-4 py-2.5 rounded-full bg-background border border-input text-sm font-mono uppercase text-foreground" />
+              <span id="orgFormPrefixExample" class="h-10 px-3.5 rounded-full bg-primary/10 border border-primary/25 text-primary font-mono text-xs font-bold inline-flex items-center whitespace-nowrap shrink-0">COMSAN-01</span>
+            </div>
+            <p class="text-[11px] text-muted-foreground pl-1">ใช้เหมือนกันทั้งองค์กร (ตัวอักษรภาษาอังกฤษ A–Z / ตัวเลขเท่านั้น) เพื่อให้ง่ายต่อการดึงและเรียงข้อมูล</p>
+          </div>
+
+          <div class="space-y-1">
             <label class="block text-xs font-semibold text-muted-foreground" for="orgFormSubtitle">คำอธิบาย / สังกัด</label>
             <input type="text" id="orgFormSubtitle" placeholder="เช่น สโมสรนักศึกษา วิทยาลัยการคอมพิวเตอร์ มข."
               class="w-full px-4 py-2.5 rounded-full bg-background border border-input text-sm text-foreground" />
@@ -591,18 +602,23 @@
     const titleEl = document.getElementById('adminOrgEditorTitle');
     const nameEl = document.getElementById('orgFormName');
     const shortEl = document.getElementById('orgFormShortName');
+    const prefixEl = document.getElementById('orgFormMemberPrefix');
+    const prefixExampleEl = document.getElementById('orgFormPrefixExample');
     const badgeEl = document.getElementById('orgFormBadge');
     const subEl = document.getElementById('orgFormSubtitle');
     const logoUrlEl = document.getElementById('orgFormLogoUrlInput');
 
     if (orgId && window.OrgManager) {
       const org = window.OrgManager.getOrgById(orgId);
+      const curPrefix = window.OrgManager.getOrgIdPrefix ? window.OrgManager.getOrgIdPrefix(org) : (org.memberIdPrefix || 'ORG');
       _editingOrgId = org.id;
       _selectedOrgColor = org.color || '#4f46e5';
       _draftLogoUrl = org.logoUrl || '';
       if (titleEl) titleEl.innerHTML = '<i data-lucide="pencil" class="w-4 h-4 text-primary"></i><span>แก้ไขข้อมูลและโลโก้องค์กร</span>';
       if (nameEl) nameEl.value = org.name || '';
       if (shortEl) shortEl.value = org.shortName || '';
+      if (prefixEl) prefixEl.value = curPrefix;
+      if (prefixExampleEl) prefixExampleEl.textContent = `${curPrefix}-01`;
       if (badgeEl) badgeEl.value = org.badge || 'องค์กร';
       if (subEl) subEl.value = org.subtitle || '';
       if (logoUrlEl) {
@@ -617,6 +633,8 @@
       if (titleEl) titleEl.innerHTML = '<i data-lucide="plus-circle" class="w-5 h-5 text-primary"></i><span>เพิ่มองค์กรใหม่</span>';
       if (nameEl) nameEl.value = '';
       if (shortEl) shortEl.value = '';
+      if (prefixEl) prefixEl.value = '';
+      if (prefixExampleEl) prefixExampleEl.textContent = 'ORG-01';
       if (badgeEl) badgeEl.value = 'สโมสร';
       if (subEl) subEl.value = 'วิทยาลัยการคอมพิวเตอร์ มหาวิทยาลัยขอนแก่น';
       if (logoUrlEl) {
@@ -647,6 +665,8 @@
 
     const name = (document.getElementById('orgFormName')?.value || '').trim();
     const shortName = (document.getElementById('orgFormShortName')?.value || '').trim();
+    const rawPrefix = (document.getElementById('orgFormMemberPrefix')?.value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10);
+    const memberIdPrefix = rawPrefix || shortName.split(/\s+/)[0].toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8) || 'ORG';
     const badge = (document.getElementById('orgFormBadge')?.value || 'องค์กร').trim();
     const subtitle = (document.getElementById('orgFormSubtitle')?.value || '').trim();
 
@@ -667,6 +687,7 @@
         if (target) {
           target.name = name;
           target.shortName = shortName;
+          target.memberIdPrefix = memberIdPrefix;
           target.badge = badge || 'องค์กร';
           target.subtitle = subtitle;
           target.color = _selectedOrgColor || target.color;
@@ -678,6 +699,7 @@
           id: newId,
           name,
           shortName,
+          memberIdPrefix,
           badge: badge || 'องค์กร',
           subtitle,
           color: _selectedOrgColor || '#0ea5e9',
@@ -698,7 +720,8 @@
       closeAdminOrgEditorModal();
       renderAdminOrganizationsCard();
       renderActiveOrgBranding();
-      if (typeof window.renderAdminAccountsManager === 'function') window.renderAdminAccountsManager();
+      if (typeof window.renderAdminAccountsManager === 'function') window.renderAdminAccountsManager(true);
+      if (typeof window.renderAll === 'function') window.renderAll();
       toast(_editingOrgId ? `อัปเดตข้อมูล "${name}" เรียบร้อยแล้ว` : `เพิ่มองค์กร "${name}" เรียบร้อยแล้ว`, 'success');
     } finally {
       if (btn) btn.disabled = false;

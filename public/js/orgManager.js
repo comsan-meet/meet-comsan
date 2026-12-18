@@ -17,6 +17,7 @@
       id: 'org_comsan',
       name: 'ชมรมคมสัน',
       shortName: 'COMSAN',
+      memberIdPrefix: 'COMSAN',
       subtitle: 'ชมรมสันทนาการ วิทยาลัยการคอมพิวเตอร์ มข.',
       badge: 'ชมรม',
       color: '#4f46e5',
@@ -30,6 +31,7 @@
       id: 'org_smo',
       name: 'สโมสรนักศึกษา',
       shortName: 'SMO CP',
+      memberIdPrefix: 'SMO',
       subtitle: 'สโมสรนักศึกษา วิทยาลัยการคอมพิวเตอร์ มข.',
       badge: 'สโมสร',
       color: '#0ea5e9',
@@ -59,10 +61,13 @@
     if (!raw || typeof raw !== 'object' || !raw.id) return null;
     const id = String(raw.id).trim();
     const isComsan = id === 'org_comsan';
+    const rawPrefix = String(raw.memberIdPrefix || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10);
+    const defaultPrefix = isComsan ? 'COMSAN' : (id === 'org_smo' ? 'SMO' : '');
     return {
       id,
       name: String(raw.name || (isComsan ? 'ชมรมคมสัน' : id)).trim(),
       shortName: String(raw.shortName || (isComsan ? 'COMSAN' : id.toUpperCase().slice(0, 8))).trim(),
+      memberIdPrefix: rawPrefix || defaultPrefix,
       subtitle: String(raw.subtitle || '').trim(),
       badge: String(raw.badge || (isComsan ? 'ชมรม' : 'องค์กร')).trim(),
       color: String(raw.color || (isComsan ? '#4f46e5' : '#0ea5e9')).trim(),
@@ -417,14 +422,96 @@
       ? orgOrId
       : (typeof orgOrId === 'string' && orgOrId ? getOrgById(orgOrId) : getActiveOrg());
     const id = org && org.id ? String(org.id) : 'org_comsan';
+    const explicit = String((org && org.memberIdPrefix) || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10);
+    if (explicit) return explicit;
     if (id === 'org_comsan') return 'COMSAN';
     if (id === 'org_smo') return 'SMO';
-    const raw = String((org && (org.memberIdPrefix || org.shortName)) || '').trim().toUpperCase();
+    const raw = String((org && org.shortName) || '').trim().toUpperCase();
     const firstToken = raw.split(/\s+/)[0] || '';
     const clean = firstToken.replace(/[^A-Z0-9]/g, '').slice(0, 8);
     if (clean) return clean;
     const fromId = id.replace(/^org_/i, '').replace(/[^a-z0-9]/gi, '').toUpperCase().slice(0, 6);
     return fromId || 'ORG';
+  }
+
+  function parseNumericSuffix(str) {
+    const m = String(str || '').trim().match(/(\d+)\s*$/);
+    if (!m) return null;
+    const n = parseInt(m[1], 10);
+    return Number.isFinite(n) && n > 0 ? n : null;
+  }
+
+  function getMemberNumber(user, orgOrId, usersList) {
+    if (!user) return 999999;
+    const org = (orgOrId && typeof orgOrId === 'object')
+      ? orgOrId
+      : (typeof orgOrId === 'string' && orgOrId ? getOrgById(orgOrId) : getActiveOrg());
+    const orgId = (org && org.id) ? String(org.id) : 'org_comsan';
+
+    if (!userHasOrgAccess(user, orgId)) {
+      const userOrgs = getUserOrgIds(user);
+      const fallbackOrgId = userOrgs[0] || 'org_comsan';
+      if (fallbackOrgId !== orgId) {
+        return getMemberNumber(user, fallbackOrgId, usersList);
+      }
+      return parseNumericSuffix(user.id) || 999999;
+    }
+
+    // 1. Explicit numeric member number stored per org
+    if (user.orgMemberNums && typeof user.orgMemberNums === 'object' && user.orgMemberNums[orgId] != null) {
+      const n = parseInt(user.orgMemberNums[orgId], 10);
+      if (Number.isFinite(n) && n > 0) return n;
+    }
+
+    // 2. Explicit per-org member ID string stored on user
+    if (user.orgMemberIds && typeof user.orgMemberIds === 'object' && user.orgMemberIds[orgId]) {
+      const n = parseNumericSuffix(user.orgMemberIds[orgId]);
+      if (n) return n;
+    }
+
+    // 3. Preserve legacy COMSAN-XX numbering for org_comsan
+    if (orgId === 'org_comsan') {
+      const legacyNum = parseNumericSuffix(user.id);
+      if (legacyNum) return legacyNum;
+    }
+
+    // 4. Deterministic sequential number per organization among actual org members
+    const list = Array.isArray(usersList)
+      ? usersList
+      : ((window.appState && Array.isArray(window.appState.users)) ? window.appState.users : []);
+    const orgMembers = list.filter(u => u && userHasOrgAccess(u, orgId));
+    const usedNums = new Set();
+    orgMembers.forEach(u => {
+      if (u.orgMemberNums && u.orgMemberNums[orgId] != null) {
+        const n = parseInt(u.orgMemberNums[orgId], 10);
+        if (Number.isFinite(n) && n > 0) { usedNums.add(n); return; }
+      }
+      const assigned = u.orgMemberIds && u.orgMemberIds[orgId];
+      if (assigned) {
+        const n = parseNumericSuffix(assigned);
+        if (n) { usedNums.add(n); return; }
+      }
+      if (orgId === 'org_comsan') {
+        const ln = parseNumericSuffix(u.id);
+        if (ln) usedNums.add(ln);
+      }
+    });
+
+    let nextNum = 1;
+    for (let i = 0; i < orgMembers.length; i++) {
+      const u = orgMembers[i];
+      const hasExplicit = (u.orgMemberNums && parseInt(u.orgMemberNums[orgId], 10) > 0) ||
+        (u.orgMemberIds && parseNumericSuffix(u.orgMemberIds[orgId])) ||
+        (orgId === 'org_comsan' && parseNumericSuffix(u.id));
+      if (hasExplicit) continue;
+      while (usedNums.has(nextNum)) nextNum++;
+      const assignedNum = nextNum;
+      usedNums.add(assignedNum);
+      nextNum++;
+      if (u.id === user.id) return assignedNum;
+    }
+
+    return 1;
   }
 
   function getMemberDisplayId(user, orgOrId, usersList) {
@@ -433,7 +520,6 @@
       ? orgOrId
       : (typeof orgOrId === 'string' && orgOrId ? getOrgById(orgOrId) : getActiveOrg());
     const orgId = (org && org.id) ? String(org.id) : 'org_comsan';
-    const prefix = getOrgIdPrefix(org);
 
     // 1. If user does NOT belong to orgId, NEVER fabricate an ID for orgId — show their primary org's ID!
     if (!userHasOrgAccess(user, orgId)) {
@@ -445,46 +531,33 @@
       return String(user.id || '-');
     }
 
-    // 2. Explicit per-org member ID stored on user
-    if (user.orgMemberIds && typeof user.orgMemberIds === 'object' && user.orgMemberIds[orgId]) {
-      return String(user.orgMemberIds[orgId]);
+    const prefix = getOrgIdPrefix(org);
+    const num = getMemberNumber(user, org, usersList);
+    if (Number.isFinite(num) && num > 0 && num < 999999) {
+      return `${prefix}-${String(num).padStart(2, '0')}`;
     }
+    return String(user.id || `${prefix}-01`);
+  }
 
-    // 3. Preserve legacy COMSAN-XX IDs for org_comsan
-    if (orgId === 'org_comsan') {
-      return String(user.id || 'COMSAN-01');
-    }
-
-    // 4. Deterministic sequential ID per organization ONLY among members who actually belong to orgId
-    const list = Array.isArray(usersList)
-      ? usersList
-      : ((window.appState && Array.isArray(window.appState.users)) ? window.appState.users : []);
-    const orgMembers = list.filter(u => u && userHasOrgAccess(u, orgId));
-    const usedNums = new Set();
-    const re = new RegExp(`^${prefix}-(\\d+)$`, 'i');
-    orgMembers.forEach(u => {
-      const assigned = u.orgMemberIds && u.orgMemberIds[orgId];
-      if (assigned) {
-        const m = String(assigned).match(re);
-        if (m) usedNums.add(parseInt(m[1], 10));
-      }
+  function sortUsersByMemberNumber(users, orgOrId) {
+    if (!Array.isArray(users)) return [];
+    const org = (orgOrId && typeof orgOrId === 'object')
+      ? orgOrId
+      : (typeof orgOrId === 'string' && orgOrId ? getOrgById(orgOrId) : getActiveOrg());
+    const numMap = new Map();
+    users.forEach((u, idx) => {
+      if (!u) return;
+      numMap.set(u, { num: getMemberNumber(u, org, users), idx });
     });
-
-    let nextNum = 1;
-    for (let i = 0; i < orgMembers.length; i++) {
-      const u = orgMembers[i];
-      if (u.orgMemberIds && u.orgMemberIds[orgId]) {
-        if (u.id === user.id) return String(u.orgMemberIds[orgId]);
-        continue;
-      }
-      while (usedNums.has(nextNum)) nextNum++;
-      const assignedCode = `${prefix}-${String(nextNum).padStart(2, '0')}`;
-      usedNums.add(nextNum);
-      nextNum++;
-      if (u.id === user.id) return assignedCode;
-    }
-
-    return `${prefix}-01`;
+    return [...users].sort((a, b) => {
+      const ma = numMap.get(a) || { num: 999999, idx: 0 };
+      const mb = numMap.get(b) || { num: 999999, idx: 0 };
+      if (ma.num !== mb.num) return ma.num - mb.num;
+      const na = String(a?.nickname || a?.firstName || '');
+      const nb = String(b?.nickname || b?.firstName || '');
+      const cmp = na.localeCompare(nb, 'th');
+      return cmp !== 0 ? cmp : (ma.idx - mb.idx);
+    });
   }
 
   function switchActiveOrganization(orgId) {
@@ -499,6 +572,8 @@
   }
 
   window.getMemberDisplayId = getMemberDisplayId;
+  window.getMemberNumber = getMemberNumber;
+  window.sortUsersByMemberNumber = sortUsersByMemberNumber;
   window.getMemberPosition = getMemberPosition;
   window.isUserAdminInOrg = isUserAdminInOrg;
   window.OrgManager = {
@@ -513,6 +588,10 @@
     getOrgById,
     getActiveOrgId,
     getActiveOrg,
+    getOrgIdPrefix,
+    getMemberNumber,
+    getMemberDisplayId,
+    sortUsersByMemberNumber,
     setActiveOrgId,
     getActiveStateRowId,
     getActiveChannelName,

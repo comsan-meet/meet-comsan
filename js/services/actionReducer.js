@@ -664,11 +664,44 @@
           user.adminOrgs = user.adminOrgs.filter(id => allowedOrgs.includes(id));
           user.isAdmin = user.adminOrgs.length > 0;
         }
-        // Keep orgMemberIds in sync with allowedOrgs
+        // Keep orgMemberIds & orgMemberNums in sync with allowedOrgs
         if (!user.orgMemberIds || typeof user.orgMemberIds !== 'object') user.orgMemberIds = {};
+        if (!user.orgMemberNums || typeof user.orgMemberNums !== 'object') user.orgMemberNums = {};
+        if (data.memberNum !== undefined && data.memberNum !== null && String(data.memberNum).trim() !== '' && allowedOrgs.includes(targetOrgId)) {
+          const parsedNum = parseInt(String(data.memberNum).replace(/[^0-9]/g, ''), 10);
+          if (!Number.isFinite(parsedNum) || parsedNum < 1) {
+            result = { ok: false, message: 'เลขที่สมาชิกต้องเป็นตัวเลขจำนวนเต็มบวกเท่านั้น (ตั้งแต่ 1 ขึ้นไป)' };
+            shouldPersist = false;
+            break;
+          }
+          const dupNumUser = (state.users || []).find(u => {
+            if (!u || u.id === userId) return false;
+            if (typeof window !== 'undefined' && window.OrgManager && typeof window.OrgManager.userHasOrgAccess === 'function') {
+              if (!window.OrgManager.userHasOrgAccess(u, targetOrgId)) return false;
+              return window.OrgManager.getMemberNumber(u, targetOrgId, state.users) === parsedNum;
+            }
+            return false;
+          });
+          if (dupNumUser) {
+            result = { ok: false, message: `เลขที่สมาชิก ${String(parsedNum).padStart(2, '0')} ซ้ำกับ "${dupNumUser.nickname || dupNumUser.firstName}" ในองค์กรนี้` };
+            shouldPersist = false;
+            break;
+          }
+          const prefix = (typeof window !== 'undefined' && window.OrgManager && typeof window.OrgManager.getOrgIdPrefix === 'function')
+            ? window.OrgManager.getOrgIdPrefix(targetOrgId)
+            : (targetOrgId === 'org_comsan' ? 'COMSAN' : 'ORG');
+          user.orgMemberNums[targetOrgId] = parsedNum;
+          user.orgMemberIds[targetOrgId] = `${prefix}-${String(parsedNum).padStart(2, '0')}`;
+        }
         Object.keys(user.orgMemberIds).forEach(oid => {
           if (!allowedOrgs.includes(oid)) delete user.orgMemberIds[oid];
         });
+        Object.keys(user.orgMemberNums).forEach(oid => {
+          if (!allowedOrgs.includes(oid)) delete user.orgMemberNums[oid];
+        });
+        if (typeof window !== 'undefined' && window.OrgManager && typeof window.OrgManager.sortUsersByMemberNumber === 'function' && Array.isArray(state.users)) {
+          state.users = window.OrgManager.sortUsersByMemberNumber(state.users);
+        }
         if (data.password && String(data.password).trim()) user.password = String(data.password).trim();
         user.accountUpdatedAt = Date.now();
         result = { ok: true, user };
