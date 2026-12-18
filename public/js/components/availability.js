@@ -40,6 +40,7 @@
 
   // Local UI state
   let _viewMode = 'HEATMAP'; // 'HEATMAP' | 'INDIVIDUAL' | 'STATS'
+  let _heatMetric = 'FREE'; // 'FREE' | 'BUSY'
   let _filterMajor = 'ALL';
   let _filterYear = 'ALL';
   let _searchQuery = '';
@@ -1335,21 +1336,73 @@
     return { uploadedUsers, total, matrix, bestSlots };
   }
 
+  function lerpStopsColor(stops, ratio) {
+    const t = Math.max(0, Math.min(1, Number(ratio) || 0));
+    let i = 0;
+    while (i < stops.length - 2 && t > stops[i + 1].p) i++;
+    const a = stops[i];
+    const b = stops[i + 1];
+    const span = Math.max(0.0001, b.p - a.p);
+    const localT = Math.max(0, Math.min(1, (t - a.p) / span));
+    const r = Math.round(a.c[0] + (b.c[0] - a.c[0]) * localT);
+    const g = Math.round(a.c[1] + (b.c[1] - a.c[1]) * localT);
+    const bl = Math.round(a.c[2] + (b.c[2] - a.c[2]) * localT);
+    const lum = (0.2126 * r + 0.7152 * g + 0.0722 * bl) / 255;
+    return {
+      bg: `rgb(${r}, ${g}, ${bl})`,
+      fg: lum >= 0.50 ? '#0f172a' : '#ffffff'
+    };
+  }
+
+  function getHeatmapCellVars(freePct, hasData) {
+    if (!hasData) return '';
+    const freeRatio = Math.max(0, Math.min(1, Number(freePct || 0) / 100));
+    const busyRatio = 1 - freeRatio;
+
+    if (_heatMetric === 'BUSY') {
+      // Cool mint/slate (0% busy) -> Amber -> Deep Crimson (100% busy)
+      const lightBusyStops = [
+        { p: 0.00, c: [236, 253, 245] },
+        { p: 0.25, c: [254, 240, 138] },
+        { p: 0.55, c: [251, 146, 60] },
+        { p: 0.80, c: [244, 63, 94] },
+        { p: 1.00, c: [190, 18, 60] }
+      ];
+      const darkBusyStops = [
+        { p: 0.00, c: [20, 38, 48] },
+        { p: 0.25, c: [133, 77, 14] },
+        { p: 0.55, c: [194, 65, 12] },
+        { p: 0.80, c: [225, 29, 72] },
+        { p: 1.00, c: [159, 18, 57] }
+      ];
+      const l = lerpStopsColor(lightBusyStops, busyRatio);
+      const d = lerpStopsColor(darkBusyStops, busyRatio);
+      return `--heat-bg-light:${l.bg};--heat-fg-light:${l.fg};--heat-bg-dark:${d.bg};--heat-fg-dark:${d.fg};`;
+    }
+
+    // Default FREE Heatmap: Crimson (0% free) -> Coral/Orange -> Amber -> Lime -> Saturated Emerald (100% free)
+    const lightFreeStops = [
+      { p: 0.00, c: [225, 29, 72] },
+      { p: 0.30, c: [251, 146, 60] },
+      { p: 0.55, c: [253, 224, 71] },
+      { p: 0.80, c: [110, 231, 183] },
+      { p: 1.00, c: [16, 185, 129] }
+    ];
+    const darkFreeStops = [
+      { p: 0.00, c: [190, 18, 60] },
+      { p: 0.30, c: [194, 65, 12] },
+      { p: 0.55, c: [202, 138, 4] },
+      { p: 0.80, c: [16, 185, 129] },
+      { p: 1.00, c: [5, 150, 105] }
+    ];
+    const l = lerpStopsColor(lightFreeStops, freeRatio);
+    const d = lerpStopsColor(darkFreeStops, freeRatio);
+    return `--heat-bg-light:${l.bg};--heat-fg-light:${l.fg};--heat-bg-dark:${d.bg};--heat-fg-dark:${d.fg};`;
+  }
+
   function getCellColorClasses(freePct, hasData, isSelected) {
     const sel = isSelected ? 'sched-cell-selected' : '';
-    if (!hasData) {
-      return `bg-muted/20 text-muted-foreground/60 ${sel}`;
-    }
-    if (freePct >= 85) {
-      return `bg-emerald-500/22 hover:bg-emerald-500/32 text-emerald-700 dark:text-emerald-300 ${sel}`;
-    }
-    if (freePct >= 65) {
-      return `bg-emerald-500/12 hover:bg-emerald-500/22 text-emerald-700 dark:text-emerald-300 ${sel}`;
-    }
-    if (freePct >= 45) {
-      return `bg-amber-500/18 hover:bg-amber-500/28 text-amber-700 dark:text-amber-300 ${sel}`;
-    }
-    return `bg-rose-500/20 hover:bg-rose-500/30 text-rose-700 dark:text-rose-300 ${sel}`;
+    return hasData ? `sched-heat-cell font-bold ${sel}` : `bg-muted/20 text-muted-foreground/60 ${sel}`;
   }
 
   // =========================================================================
@@ -1524,7 +1577,7 @@
           <div class="grid grid-cols-3 bg-muted/60 p-1 rounded-full border border-border/80 w-full lg:w-auto lg:min-w-[290px] h-10 shrink-0 gap-0.5">
             <button type="button" onclick="setAvailabilityViewMode('HEATMAP')"
               class="h-full px-3 rounded-full text-xs font-bold transition whitespace-nowrap cursor-pointer ${_viewMode === 'HEATMAP' ? 'bg-card text-primary shadow-2xs border border-primary/25' : 'text-muted-foreground hover:text-foreground'}">
-              ภาพรวมเวลาว่าง
+              Heatmap
             </button>
             <button type="button" onclick="setAvailabilityViewMode('INDIVIDUAL')"
               class="h-full px-3 rounded-full text-xs font-bold transition whitespace-nowrap cursor-pointer ${_viewMode === 'INDIVIDUAL' ? 'bg-card text-primary shadow-2xs border border-primary/25' : 'text-muted-foreground hover:text-foreground'}">
@@ -1628,45 +1681,55 @@
       `
       : '';
 
-    return `
-      <!-- Best Meeting Times -->
-      <div class="space-y-2.5">
-        <div class="flex items-center justify-between">
-          <h3 class="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-emerald-500"></i>
-            <span>ช่วงเวลาที่สมาชิกว่างมากที่สุด (แนะนำสำหรับนัดประชุม)</span>
-          </h3>
-        </div>
-        ${bestHtml}
-      </div>
+    const bestKeySet = new Set(heat.bestSlots.map(s => `${s.dayKey}:${s.hour}`));
+    const isBusyMode = _heatMetric === 'BUSY';
+    const scaleGradient = isBusyMode
+      ? 'linear-gradient(90deg, #a7f3d0 0%, #fde047 30%, #fb923c 60%, #e11d48 100%)'
+      : 'linear-gradient(90deg, #e11d48 0%, #fb923c 30%, #fde047 55%, #6ee7b7 80%, #10b981 100%)';
 
-      <!-- Weekly Availability Heatmap Table -->
+    return `
+      <!-- Weekly Availability Heatmap Matrix (Primary Hero View) -->
       <div class="bg-card border border-border rounded-2xl p-4 sm:p-5 shadow-sm space-y-3.5">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 class="text-sm font-bold text-foreground">ตารางภาพรวมเวลาว่างรายสัปดาห์ (07:00 – 22:00)</h3>
-            <p class="text-[11px] text-muted-foreground">แตะที่ช่องเวลาใดก็ได้เพื่อดูรายชื่อคนที่ว่างและคนที่ติดเรียนในเวลานั้น</p>
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          <div class="min-w-0">
+            <h3 class="text-sm sm:text-base font-extrabold text-foreground flex items-center gap-2">
+              <i data-lucide="grid" class="w-4 h-4 text-emerald-500 shrink-0"></i>
+              <span>Heatmap ตารางเรียน & เวลาว่างรายสัปดาห์ (07:00 – 22:00)</span>
+            </h3>
+            <p class="text-[11px] text-muted-foreground mt-0.5">สีเข้มสดตามสัดส่วนจริง (${isBusyMode ? 'สีแดงเข้ม = ติดเรียนหนาแน่น' : 'สีเขียวสด = ว่างตรงกันมากที่สุด · สีแดง = ติดเรียนเยอะ'}) · แตะช่องเพื่อดูรายชื่อ</p>
           </div>
-          <div class="flex items-center gap-2 text-[10px] font-semibold text-muted-foreground flex-wrap">
-            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500/35 border border-emerald-500/50"></span> ว่างมาก (≥85%)</span>
-            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-amber-500/25 border border-amber-500/40"></span> ปานกลาง</span>
-            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-rose-500/25 border border-rose-500/40"></span> ติดเรียนเยอะ</span>
+          <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+            <div class="inline-flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground">
+              <span>${isBusyMode ? '0% ว่าง' : '0%'}</span>
+              <span class="w-24 sm:w-28 h-2.5 rounded-full border border-border/60 inline-block" style="background:${scaleGradient}"></span>
+              <span>${isBusyMode ? '100% เรียน' : '100% ว่าง'}</span>
+            </div>
+            <div class="inline-flex bg-muted/70 p-0.5 rounded-full border border-border/80 h-8 gap-0.5">
+              <button type="button" onclick="setAvailabilityHeatMetric('FREE')"
+                class="h-full px-2.5 rounded-full text-[11px] font-bold transition whitespace-nowrap cursor-pointer ${!isBusyMode ? 'bg-card text-emerald-600 dark:text-emerald-400 shadow-2xs border border-emerald-500/30' : 'text-muted-foreground hover:text-foreground'}">
+                สีตามคนว่าง
+              </button>
+              <button type="button" onclick="setAvailabilityHeatMetric('BUSY')"
+                class="h-full px-2.5 rounded-full text-[11px] font-bold transition whitespace-nowrap cursor-pointer ${isBusyMode ? 'bg-card text-rose-600 dark:text-rose-400 shadow-2xs border border-rose-500/30' : 'text-muted-foreground hover:text-foreground'}">
+                สีตามคนเรียน
+              </button>
+            </div>
           </div>
         </div>
 
         <div class="sched-table-wrap">
-          <table class="sched-table min-w-[860px] text-center">
+          <table class="sched-table min-w-[650px] text-center">
             <thead>
               <tr>
-                <th class="sched-day-col w-[76px] text-[11px] font-bold text-muted-foreground text-center">วัน / เวลา</th>
-                ${HOURS.map(h => `<th class="text-[10px] font-mono font-bold text-muted-foreground leading-tight">${formatHourShort(h)}<div class="text-[8px] font-normal opacity-65">–${formatHourShort(h + 1)}</div></th>`).join('')}
+                <th class="sched-day-col w-[58px] text-[10px] font-bold text-muted-foreground text-center">วัน</th>
+                ${HOURS.map(h => `<th class="text-[10px] font-mono font-bold text-muted-foreground leading-tight">${formatHourShort(h)}<div class="text-[8px] font-normal opacity-60 hidden xl:block">–${formatHourShort(h + 1)}</div></th>`).join('')}
               </tr>
             </thead>
             <tbody>
               ${DAYS.map(d => `
                 <tr>
                   <td class="sched-day-col">
-                    <div class="h-11 px-2 flex items-center justify-center gap-1.5 text-xs font-bold text-foreground whitespace-nowrap">
+                    <div class="h-11 px-1.5 flex items-center justify-center gap-1.5 text-xs font-bold text-foreground whitespace-nowrap">
                       <span class="w-2 h-2 rounded-full shrink-0" style="background-color:${d.color}"></span>
                       <span>${esc(d.thShort)}</span>
                     </div>
@@ -1674,14 +1737,21 @@
                   ${HOURS.map(h => {
                     const cell = heat.matrix[d.key][h];
                     const isSel = Boolean(_selectedCell && _selectedCell.dayKey === d.key && _selectedCell.hour === h);
+                    const isBest = heat.total > 0 && bestKeySet.has(`${d.key}:${h}`);
                     const cls = getCellColorClasses(cell.freePct, heat.total > 0, isSel);
+                    const styleVars = getHeatmapCellVars(cell.freePct, heat.total > 0);
+                    const busyPct = heat.total > 0 ? (100 - cell.freePct) : 0;
+                    const primaryNum = heat.total > 0 ? (isBusyMode ? `${cell.busy.length}/${cell.total}` : `${cell.free.length}/${cell.total}`) : '-';
+                    const primaryPct = heat.total > 0 ? `${isBusyMode ? busyPct : cell.freePct}%` : '';
                     return `
                       <td>
                         <button type="button" onclick="selectAvailabilityCell('${d.key}', ${h})"
-                          title="${esc(d.thFull)} ${formatHourRange(h)} · ว่าง ${cell.free.length}/${cell.total} คน"
-                          class="sched-grid-cell h-11 transition flex-col cursor-pointer ${cls}">
-                          <span class="text-[11px] font-extrabold leading-none">${heat.total > 0 ? `${cell.free.length}/${cell.total}` : '-'}</span>
-                          <span class="text-[9px] opacity-80 mt-0.5 leading-none">${heat.total > 0 ? `${cell.freePct}%` : ''}</span>
+                          style="${styleVars}"
+                          title="${esc(d.thFull)} ${formatHourRange(h)} · ว่าง ${cell.free.length}/${cell.total} คน (${cell.freePct}%) · ติดเรียน ${cell.busy.length} คน"
+                          class="sched-grid-cell h-11 flex-col cursor-pointer relative ${cls}">
+                          ${isBest && !isBusyMode ? '<span class="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-white/90 shadow-2xs pointer-events-none"></span>' : ''}
+                          <span class="text-[11px] font-extrabold leading-none">${primaryNum}</span>
+                          <span class="text-[9px] font-semibold opacity-90 mt-0.5 leading-none">${primaryPct}</span>
                         </button>
                       </td>
                     `;
@@ -1695,6 +1765,17 @@
 
       <!-- Clicked Cell Detail Panel -->
       ${inspectorHtml}
+
+      <!-- Best Meeting Times -->
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-emerald-500"></i>
+            <span>ช่วงเวลาที่สมาชิกว่างมากที่สุด (แนะนำสำหรับนัดประชุม)</span>
+          </h3>
+        </div>
+        ${bestHtml}
+      </div>
     `;
   }
 
@@ -2356,6 +2437,11 @@
     renderAllAvailabilityViews();
   }
 
+  function setAvailabilityHeatMetric(metric) {
+    _heatMetric = metric === 'BUSY' ? 'BUSY' : 'FREE';
+    renderAllAvailabilityViews();
+  }
+
   function setAvailabilityMajorFilter(code) {
     _filterMajor = code || 'ALL';
     _selectedCell = null;
@@ -2412,6 +2498,7 @@
   window.continuePaintDraftSlot = continuePaintDraftSlot;
   window.saveMyClassSchedule = saveMyClassSchedule;
   window.setAvailabilityViewMode = setAvailabilityViewMode;
+  window.setAvailabilityHeatMetric = setAvailabilityHeatMetric;
   window.setAvailabilityMajorFilter = setAvailabilityMajorFilter;
   window.setAvailabilityYearFilter = setAvailabilityYearFilter;
   window.setAvailabilitySearch = setAvailabilitySearch;

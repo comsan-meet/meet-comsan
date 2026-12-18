@@ -1707,11 +1707,14 @@ main a[class*="px-"][class*="py-"] {
 }
 .sched-table td.sched-day-col,
 .sched-table th.sched-day-col {
-  background: hsl(var(--muted) / 0.4);
+  background: hsl(var(--card));
   border-right: 1.5px solid hsl(var(--border) / 0.95) !important;
   position: sticky;
   left: 0;
   z-index: 2;
+}
+.sched-table th.sched-day-col {
+  background: hsl(var(--muted));
 }
 main .sched-grid-cell,
 [id$="Modal"] .sched-grid-cell,
@@ -1725,8 +1728,21 @@ main button.sched-grid-cell,
   align-items: center;
   justify-content: center;
 }
+main button.sched-grid-cell.sched-heat-cell {
+  background-color: var(--heat-bg-light, hsl(var(--muted) / 0.22));
+  color: var(--heat-fg-light, hsl(var(--muted-foreground)));
+  transition: filter 0.14s ease, box-shadow 0.14s ease;
+}
+html.dark main button.sched-grid-cell.sched-heat-cell {
+  background-color: var(--heat-bg-dark, hsl(var(--muted) / 0.22));
+  color: var(--heat-fg-dark, hsl(var(--muted-foreground)));
+}
+main button.sched-grid-cell.sched-heat-cell:hover {
+  filter: brightness(1.08);
+  z-index: 2;
+}
 main button.sched-grid-cell.sched-cell-selected {
-  box-shadow: inset 0 0 0 2px hsl(var(--primary)) !important;
+  box-shadow: inset 0 0 0 2px #ffffff, inset 0 0 0 4px hsl(var(--primary)) !important;
   position: relative;
   z-index: 3;
 }
