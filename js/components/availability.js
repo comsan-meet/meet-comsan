@@ -1299,6 +1299,10 @@
   // ANALYTICS COMPUTATIONS
   // =========================================================================
 
+  function isStatEligibleSlot(dayKey, hour) {
+    return dayKey !== 'SAT' && dayKey !== 'SUN' && hour >= 8 && hour < 20;
+  }
+
   function computeHeatmapData(filteredUsers) {
     const uploadedUsers = filteredUsers.filter(hasUploadedSchedule);
     const total = uploadedUsers.length;
@@ -1317,18 +1321,19 @@
         const freePct = total > 0 ? Math.round((free.length / total) * 100) : 0;
         const cell = { dayKey: d.key, day: d, hour: h, free, busy, total, freePct };
         matrix[d.key][h] = cell;
-        if (total > 0) slotScores.push(cell);
+        // Statistics & recommendations exclude 07:00-08:00, 20:00+, Saturday, and Sunday
+        // while still keeping all slots rendered normally in the Heatmap table.
+        if (total > 0 && isStatEligibleSlot(d.key, h)) {
+          slotScores.push(cell);
+        }
       });
     });
 
-    // Rank best meeting windows (prefer weekdays or high free%, then earlier reasonable hours 09..19)
+    // Rank best meeting windows strictly within Mon-Fri 08:00-20:00
     const bestSlots = slotScores
       .slice()
       .sort((a, b) => {
         if (b.free.length !== a.free.length) return b.free.length - a.free.length;
-        const aWknd = (a.dayKey === 'SAT' || a.dayKey === 'SUN') ? 1 : 0;
-        const bWknd = (b.dayKey === 'SAT' || b.dayKey === 'SUN') ? 1 : 0;
-        if (aWknd !== bWknd) return aWknd - bWknd;
         return a.hour - b.hour;
       })
       .slice(0, 4);
@@ -1768,11 +1773,12 @@
 
       <!-- Best Meeting Times -->
       <div class="space-y-2.5">
-        <div class="flex items-center justify-between">
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <h3 class="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
             <i data-lucide="sparkles" class="w-3.5 h-3.5 text-emerald-500"></i>
             <span>ช่วงเวลาที่สมาชิกว่างมากที่สุด (แนะนำสำหรับนัดประชุม)</span>
           </h3>
+          <span class="text-[11px] font-medium text-muted-foreground">คิดสถิติเฉพาะ จ.–ศ. · 08:00–20:00</span>
         </div>
         ${bestHtml}
       </div>

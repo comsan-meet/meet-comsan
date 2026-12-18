@@ -72,6 +72,7 @@
     'ดูรายบุคคล': 'Individual',
     'สถิติสาขา/ชั้นปี': 'Major / Year Stats',
     'ช่วงเวลาที่สมาชิกว่างมากที่สุด (แนะนำสำหรับนัดประชุม)': 'Top Recommended Meeting Times',
+    'คิดสถิติเฉพาะ จ.–ศ. · 08:00–20:00': 'Stats calculated for Mon–Fri · 08:00–20:00 only',
     'ตารางภาพรวมเวลาว่างรายสัปดาห์ (07:00 – 22:00)': 'Weekly Free-Time Heatmap (07:00 – 22:00)',
     'Heatmap ตารางเรียน & เวลาว่างรายสัปดาห์ (07:00 – 22:00)': 'Weekly Class & Free-Time Heatmap (07:00 – 22:00)',
     'สีตามคนว่าง': 'Free % Scale',
