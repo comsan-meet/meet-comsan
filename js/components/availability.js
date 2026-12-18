@@ -403,7 +403,7 @@
       });
     };
 
-    const lines = text.split(/\r?\n|;/);
+    const lines = text.split(/\r?\n|;|,/);
     let currentDay = null;
     lines.forEach(line => {
       const low = line.toLowerCase();
@@ -713,11 +713,11 @@
 
           <div class="grid grid-cols-2 lg:flex lg:items-center gap-2 w-full lg:w-auto shrink-0">
             <select onchange="setAvailabilityMajorFilter(this.value)"
-              class="w-full lg:w-[190px] h-10 px-3.5 rounded-full border border-border bg-background text-xs font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 cursor-pointer">
+              class="w-full lg:w-[170px] xl:w-[215px] h-10 px-3 rounded-full border border-border bg-background text-xs font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 cursor-pointer">
               ${majorOptionsHtml}
             </select>
             <select onchange="setAvailabilityYearFilter(this.value)"
-              class="w-full lg:w-[135px] h-10 px-3.5 rounded-full border border-border bg-background text-xs font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 cursor-pointer">
+              class="w-full lg:w-[130px] xl:w-[140px] h-10 px-3 rounded-full border border-border bg-background text-xs font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 cursor-pointer">
               ${yearOptionsHtml}
             </select>
           </div>
