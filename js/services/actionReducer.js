@@ -866,12 +866,24 @@
         });
         user.major = major;
         user.year = year;
+        const cleanFile = (data.uploadedFile && typeof data.uploadedFile === 'object' && data.uploadedFile.previewUrl)
+          ? {
+              name: String(data.uploadedFile.name || 'schedule.jpg').slice(0, 120),
+              mime: String(data.uploadedFile.mime || 'image/jpeg').slice(0, 60),
+              previewUrl: String(data.uploadedFile.previewUrl),
+              uploadedAt: Number(data.uploadedFile.uploadedAt || Date.now())
+            }
+          : (user.classSchedule && user.classSchedule.uploadedFile && data.clearUploadedFile !== true
+              ? user.classSchedule.uploadedFile
+              : null);
         user.classSchedule = {
           majorCode,
           major,
           year,
           slots: cleanSlots,
           source: String(data.source || 'MANUAL'),
+          uploadedFile: cleanFile,
+          updatedBy: String(data.updatedBy || userId),
           updatedAt: Number(data.updatedAt || Date.now())
         };
         user.accountUpdatedAt = Date.now();

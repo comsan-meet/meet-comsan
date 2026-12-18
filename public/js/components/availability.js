@@ -48,10 +48,16 @@
   let _selectedMemberId = null;
 
   // Draft editor state (inside upload/edit modal)
+  let _editingTargetUserId = null;
   let _draftSlots = createEmptySlots();
   let _draftSource = 'MANUAL';
+  let _draftUploadedFile = null; // { name, mime, localDataUrl, previewUrl, uploadedAt, isNew }
   let _isPainting = false;
   let _paintTargetState = true;
+
+  function isCurrentSessionAdmin() {
+    return window.currentRole === 'ADMIN' && window.isAdminAuthenticated === true;
+  }
 
   function createEmptySlots() {
     const s = {};
@@ -980,7 +986,10 @@
             const ctx = canvas.getContext('2d', { willReadFrequently: true });
             ctx.drawImage(img, 0, 0, w, h);
             const res = analyzeTimetableCanvas(canvas, false);
-            resolve({ ...res, previewUrl: ev.target.result });
+            const compactPreview = (() => {
+              try { return canvas.toDataURL('image/jpeg', 0.84); } catch (e) { return ev.target.result; }
+            })();
+            resolve({ ...res, previewUrl: compactPreview });
           } catch (err) {
             reject(err);
           }
@@ -1414,9 +1423,11 @@
   // MAIN RENDERER (Used for BOTH Admin #aTab_AVAILABILITY & User #uToolSec_AVAILABILITY)
   // =========================================================================
 
-  function renderAvailabilityInto(containerId) {
+  function renderAvailabilityInto(containerId, asAdmin = null) {
     const root = document.getElementById(containerId);
     if (!root) return;
+
+    const isAdminView = (asAdmin !== null ? Boolean(asAdmin) : (containerId === 'aTab_AVAILABILITY')) && isCurrentSessionAdmin();
 
     const orgUsers = getOrgUsers();
     const myUid = window.currentUserId || localStorage.getItem('comsan_user_id');
@@ -1424,7 +1435,8 @@
     const myUploaded = hasUploadedSchedule(me);
     const myBusyHours = myUploaded ? countBusyHours(me.classSchedule.slots) : 0;
 
-    // Count per major & per year across orgUsers with uploaded schedules
+    // Aggregate calculations: User view ALWAYS uses full orgUsers (no per-member filtering or individual leakage);
+    // Admin view supports searching & filtering by major / year.
     const uploadedAll = orgUsers.filter(hasUploadedSchedule);
     const majorCounts = {};
     const yearCounts = {};
@@ -1435,34 +1447,82 @@
       if (yc) yearCounts[yc] = (yearCounts[yc] || 0) + 1;
     });
 
-    // Apply active filters
-    const q = _searchQuery.trim().toLowerCase();
-    const filteredUsers = orgUsers.filter(u => {
-      if (_filterMajor !== 'ALL' && getUserMajorCode(u) !== _filterMajor) return false;
-      if (_filterYear !== 'ALL' && getUserYearCode(u) !== _filterYear) return false;
-      if (q) {
-        const hay = [
-          u.nickname, u.firstName, u.lastName, u.studentId,
-          (typeof window.getMemberDisplayId === 'function' ? window.getMemberDisplayId(u) : u.id),
-          getUserMajorCode(u)
-        ].join(' ').toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
+    const q = isAdminView ? _searchQuery.trim().toLowerCase() : '';
+    const filteredUsers = isAdminView
+      ? orgUsers.filter(u => {
+          if (_filterMajor !== 'ALL' && getUserMajorCode(u) !== _filterMajor) return false;
+          if (_filterYear !== 'ALL' && getUserYearCode(u) !== _filterYear) return false;
+          if (q) {
+            const hay = [
+              u.nickname, u.firstName, u.lastName, u.studentId,
+              (typeof window.getMemberDisplayId === 'function' ? window.getMemberDisplayId(u) : u.id),
+              getUserMajorCode(u)
+            ].join(' ').toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        })
+      : orgUsers;
 
     const heat = computeHeatmapData(filteredUsers);
     const bestSlot = heat.bestSlots[0] || null;
     const activeMajorsCount = Object.keys(majorCounts).length;
     const activeYearsCount = Object.keys(yearCounts).length;
 
-    // Default selected cell to best slot if none selected yet
-    if (!_selectedCell && bestSlot) {
+    if (isAdminView && !_selectedCell && bestSlot) {
       _selectedCell = { dayKey: bestSlot.dayKey, hour: bestSlot.hour };
     }
 
     const activeOrg = (window.OrgManager && window.OrgManager.getActiveOrg) ? window.OrgManager.getActiveOrg() : { name: 'องค์กร' };
 
+    // =========================================================================
+    // USER VIEW: STRICTLY ONLY Upload/Edit My Schedule Card + Combined Heatmap
+    // (No KPI cards, no member names, no individual schedules, no stats tabs)
+    // =========================================================================
+    if (!isAdminView) {
+      const userHeatmapHtml = renderHeatmapMatrixCardHtml(heat, false);
+      root.innerHTML = `
+        <div class="space-y-5">
+          <div class="bg-card text-card-foreground border border-border rounded-2xl p-4 sm:p-6 shadow-sm">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+              <div class="flex items-start gap-3.5 min-w-0 flex-1">
+                <span class="w-11 h-11 rounded-2xl bg-primary/15 text-primary border border-primary/25 flex items-center justify-center shrink-0 mt-0.5">
+                  <i data-lucide="calendar-clock" class="h-5 w-5"></i>
+                </span>
+                <div class="min-w-0 flex-1 space-y-1.5">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <h2 class="text-lg sm:text-xl font-extrabold text-foreground leading-snug">ตารางเรียน</h2>
+                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-primary/10 text-primary border border-primary/20 whitespace-nowrap shrink-0">${esc(activeOrg.name)}</span>
+                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold inline-flex items-center gap-1 whitespace-nowrap shrink-0 border ${myUploaded ? 'bg-emerald-500/12 border-emerald-500/30 text-emerald-700 dark:text-emerald-300' : 'bg-muted/70 border-border text-muted-foreground'}">
+                      <i data-lucide="${myUploaded ? 'check-circle-2' : 'clock'}" class="w-3 h-3 shrink-0"></i>
+                      <span>${myUploaded ? `อัปโหลดแล้ว · เรียน ${myBusyHours} ชม./สัปดาห์` : 'ยังไม่ได้อัปโหลดตารางเรียน'}</span>
+                    </span>
+                  </div>
+                  <p class="text-xs text-muted-foreground leading-relaxed">อัปโหลดตารางเรียนของคุณเพื่อนำมารวมคำนวณใน Heatmap เวลาว่างขององค์กร</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 w-full lg:w-auto shrink-0">
+                <button type="button" onclick="openScheduleUploadModal()"
+                  class="w-full sm:w-auto h-10 px-5 rounded-full gradient-primary text-white text-xs font-bold shadow-sm hover:opacity-95 transition active:scale-95 inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
+                  <i data-lucide="${myUploaded ? 'calendar-check' : 'upload'}" class="w-3.5 h-3.5 shrink-0"></i>
+                  <span>${myUploaded ? 'แก้ไขตารางเรียนของฉัน' : 'อัปโหลดตารางเรียนของฉัน'}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          ${userHeatmapHtml}
+        </div>
+      `;
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        try { window.lucide.createIcons({ nodes: [root] }); } catch (e) { window.lucide.createIcons(); }
+      }
+      return;
+    }
+
+    // =========================================================================
+    // ADMIN VIEW: Full Analytics, Individual Schedule Viewer/Editor, Saved Proof & Stats
+    // =========================================================================
     const majorOptionsHtml = [
       `<option value="ALL" ${_filterMajor === 'ALL' ? 'selected' : ''}>ทุกสาขา (${uploadedAll.length})</option>`,
       ...FIXED_MAJORS.map(m => {
@@ -1507,7 +1567,7 @@
                     <span>${myUploaded ? `อัปโหลดแล้ว · เรียน ${myBusyHours} ชม./สัปดาห์` : 'ยังไม่ได้อัปโหลดตารางเรียน'}</span>
                   </span>
                 </div>
-                <p class="text-xs text-muted-foreground leading-relaxed">อัปโหลดตารางเรียนเพื่อวิเคราะห์ช่วงเวลาว่างของสมาชิกทั้งองค์กร แยกตามสาขา ชั้นปี หรือดูรายบุคคลสำหรับนัดประชุมและทำกิจกรรม</p>
+                <p class="text-xs text-muted-foreground leading-relaxed">วิเคราะห์ช่วงเวลาว่าง ตรวจดูและแก้ไขตารางเรียนรายบุคคล แยกตามสาขา และชั้นปี</p>
               </div>
             </div>
             <div class="flex items-center gap-2 w-full lg:w-auto shrink-0">
@@ -1605,6 +1665,96 @@
     }
   }
 
+  function renderHeatmapMatrixCardHtml(heat, interactiveForAdmin = true) {
+    const bestKeySet = new Set(heat.bestSlots.map(s => `${s.dayKey}:${s.hour}`));
+    const isBusyMode = _heatMetric === 'BUSY';
+    const scaleGradient = isBusyMode
+      ? 'linear-gradient(90deg, #a7f3d0 0%, #fde047 30%, #fb923c 60%, #e11d48 100%)'
+      : 'linear-gradient(90deg, #e11d48 0%, #fb923c 30%, #fde047 55%, #6ee7b7 80%, #10b981 100%)';
+
+    const subtitle = interactiveForAdmin
+      ? `สีเข้มสดตามสัดส่วนจริง (${isBusyMode ? 'สีแดงเข้ม = ติดเรียนหนาแน่น' : 'สีเขียวสด = ว่างตรงกันมากที่สุด · สีแดง = ติดเรียนเยอะ'}) · แตะช่องเพื่อดูรายชื่อ`
+      : `ภาพรวมเวลาว่างของสมาชิกทั้งหมด (${heat.total} คนที่ส่งข้อมูล · คิดสถิติ จ.–ศ. 08:00–20:00) · สีเขียว = ว่างมาก · สีแดง = ติดเรียนเยอะ`;
+
+    return `
+      <div class="bg-card border border-border rounded-2xl p-4 sm:p-5 shadow-sm space-y-3.5">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          <div class="min-w-0">
+            <h3 class="text-sm sm:text-base font-extrabold text-foreground flex items-center gap-2">
+              <i data-lucide="grid" class="w-4 h-4 text-emerald-500 shrink-0"></i>
+              <span>Heatmap ตารางเรียน & เวลาว่างรายสัปดาห์ (07:00 – 22:00)</span>
+            </h3>
+            <p class="text-[11px] text-muted-foreground mt-0.5">${subtitle}</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+            <div class="inline-flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground">
+              <span>${isBusyMode ? '0% ว่าง' : '0%'}</span>
+              <span class="w-24 sm:w-28 h-2.5 rounded-full border border-border/60 inline-block" style="background:${scaleGradient}"></span>
+              <span>${isBusyMode ? '100% เรียน' : '100% ว่าง'}</span>
+            </div>
+            <div class="inline-flex bg-muted/70 p-0.5 rounded-full border border-border/80 h-8 gap-0.5">
+              <button type="button" onclick="setAvailabilityHeatMetric('FREE')"
+                class="h-full px-2.5 rounded-full text-[11px] font-bold transition whitespace-nowrap cursor-pointer ${!isBusyMode ? 'bg-card text-emerald-600 dark:text-emerald-400 shadow-2xs border border-emerald-500/30' : 'text-muted-foreground hover:text-foreground'}">
+                สีตามคนว่าง
+              </button>
+              <button type="button" onclick="setAvailabilityHeatMetric('BUSY')"
+                class="h-full px-2.5 rounded-full text-[11px] font-bold transition whitespace-nowrap cursor-pointer ${isBusyMode ? 'bg-card text-rose-600 dark:text-rose-400 shadow-2xs border border-rose-500/30' : 'text-muted-foreground hover:text-foreground'}">
+                สีตามคนเรียน
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="sched-table-wrap">
+          <table class="sched-table min-w-[650px] text-center">
+            <thead>
+              <tr>
+                <th class="sched-day-col w-[58px] text-[10px] font-bold text-muted-foreground text-center">วัน</th>
+                ${HOURS.map(h => `<th class="text-[10px] font-mono font-bold text-muted-foreground leading-tight">${formatHourShort(h)}<div class="text-[8px] font-normal opacity-60 hidden xl:block">–${formatHourShort(h + 1)}</div></th>`).join('')}
+              </tr>
+            </thead>
+            <tbody>
+              ${DAYS.map(d => `
+                <tr>
+                  <td class="sched-day-col">
+                    <div class="h-11 px-1.5 flex items-center justify-center gap-1.5 text-xs font-bold text-foreground whitespace-nowrap">
+                      <span class="w-2 h-2 rounded-full shrink-0" style="background-color:${d.color}"></span>
+                      <span>${esc(d.thShort)}</span>
+                    </div>
+                  </td>
+                  ${HOURS.map(h => {
+                    const cell = heat.matrix[d.key][h];
+                    const isSel = interactiveForAdmin && Boolean(_selectedCell && _selectedCell.dayKey === d.key && _selectedCell.hour === h);
+                    const isBest = heat.total > 0 && bestKeySet.has(`${d.key}:${h}`);
+                    const cls = getCellColorClasses(cell.freePct, heat.total > 0, isSel);
+                    const styleVars = getHeatmapCellVars(cell.freePct, heat.total > 0);
+                    const busyPct = heat.total > 0 ? (100 - cell.freePct) : 0;
+                    const primaryNum = heat.total > 0 ? (isBusyMode ? `${cell.busy.length}/${cell.total}` : `${cell.free.length}/${cell.total}`) : '-';
+                    const primaryPct = heat.total > 0 ? `${isBusyMode ? busyPct : cell.freePct}%` : '';
+                    const clickAttr = interactiveForAdmin ? `onclick="selectAvailabilityCell('${d.key}', ${h})"` : '';
+                    const cursorCls = interactiveForAdmin ? 'cursor-pointer' : 'cursor-default';
+                    return `
+                      <td>
+                        <button type="button" ${clickAttr}
+                          style="${styleVars}"
+                          title="${esc(d.thFull)} ${formatHourRange(h)} · ว่าง ${cell.free.length}/${cell.total} คน (${cell.freePct}%) · ติดเรียน ${cell.busy.length} คน"
+                          class="sched-grid-cell h-11 flex-col relative ${cursorCls} ${cls}">
+                          ${isBest && !isBusyMode ? '<span class="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-white/90 shadow-2xs pointer-events-none"></span>' : ''}
+                          <span class="text-[11px] font-extrabold leading-none">${primaryNum}</span>
+                          <span class="text-[9px] font-semibold opacity-90 mt-0.5 leading-none">${primaryPct}</span>
+                        </button>
+                      </td>
+                    `;
+                  }).join('')}
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  }
+
   function renderHeatmapViewHtml(heat) {
     const bestHtml = heat.bestSlots.length > 0
       ? `
@@ -1686,89 +1836,11 @@
       `
       : '';
 
-    const bestKeySet = new Set(heat.bestSlots.map(s => `${s.dayKey}:${s.hour}`));
-    const isBusyMode = _heatMetric === 'BUSY';
-    const scaleGradient = isBusyMode
-      ? 'linear-gradient(90deg, #a7f3d0 0%, #fde047 30%, #fb923c 60%, #e11d48 100%)'
-      : 'linear-gradient(90deg, #e11d48 0%, #fb923c 30%, #fde047 55%, #6ee7b7 80%, #10b981 100%)';
-
     return `
       <!-- Weekly Availability Heatmap Matrix (Primary Hero View) -->
-      <div class="bg-card border border-border rounded-2xl p-4 sm:p-5 shadow-sm space-y-3.5">
-        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-          <div class="min-w-0">
-            <h3 class="text-sm sm:text-base font-extrabold text-foreground flex items-center gap-2">
-              <i data-lucide="grid" class="w-4 h-4 text-emerald-500 shrink-0"></i>
-              <span>Heatmap ตารางเรียน & เวลาว่างรายสัปดาห์ (07:00 – 22:00)</span>
-            </h3>
-            <p class="text-[11px] text-muted-foreground mt-0.5">สีเข้มสดตามสัดส่วนจริง (${isBusyMode ? 'สีแดงเข้ม = ติดเรียนหนาแน่น' : 'สีเขียวสด = ว่างตรงกันมากที่สุด · สีแดง = ติดเรียนเยอะ'}) · แตะช่องเพื่อดูรายชื่อ</p>
-          </div>
-          <div class="flex flex-wrap items-center gap-2.5 shrink-0">
-            <div class="inline-flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground">
-              <span>${isBusyMode ? '0% ว่าง' : '0%'}</span>
-              <span class="w-24 sm:w-28 h-2.5 rounded-full border border-border/60 inline-block" style="background:${scaleGradient}"></span>
-              <span>${isBusyMode ? '100% เรียน' : '100% ว่าง'}</span>
-            </div>
-            <div class="inline-flex bg-muted/70 p-0.5 rounded-full border border-border/80 h-8 gap-0.5">
-              <button type="button" onclick="setAvailabilityHeatMetric('FREE')"
-                class="h-full px-2.5 rounded-full text-[11px] font-bold transition whitespace-nowrap cursor-pointer ${!isBusyMode ? 'bg-card text-emerald-600 dark:text-emerald-400 shadow-2xs border border-emerald-500/30' : 'text-muted-foreground hover:text-foreground'}">
-                สีตามคนว่าง
-              </button>
-              <button type="button" onclick="setAvailabilityHeatMetric('BUSY')"
-                class="h-full px-2.5 rounded-full text-[11px] font-bold transition whitespace-nowrap cursor-pointer ${isBusyMode ? 'bg-card text-rose-600 dark:text-rose-400 shadow-2xs border border-rose-500/30' : 'text-muted-foreground hover:text-foreground'}">
-                สีตามคนเรียน
-              </button>
-            </div>
-          </div>
-        </div>
+      ${renderHeatmapMatrixCardHtml(heat, true)}
 
-        <div class="sched-table-wrap">
-          <table class="sched-table min-w-[650px] text-center">
-            <thead>
-              <tr>
-                <th class="sched-day-col w-[58px] text-[10px] font-bold text-muted-foreground text-center">วัน</th>
-                ${HOURS.map(h => `<th class="text-[10px] font-mono font-bold text-muted-foreground leading-tight">${formatHourShort(h)}<div class="text-[8px] font-normal opacity-60 hidden xl:block">–${formatHourShort(h + 1)}</div></th>`).join('')}
-              </tr>
-            </thead>
-            <tbody>
-              ${DAYS.map(d => `
-                <tr>
-                  <td class="sched-day-col">
-                    <div class="h-11 px-1.5 flex items-center justify-center gap-1.5 text-xs font-bold text-foreground whitespace-nowrap">
-                      <span class="w-2 h-2 rounded-full shrink-0" style="background-color:${d.color}"></span>
-                      <span>${esc(d.thShort)}</span>
-                    </div>
-                  </td>
-                  ${HOURS.map(h => {
-                    const cell = heat.matrix[d.key][h];
-                    const isSel = Boolean(_selectedCell && _selectedCell.dayKey === d.key && _selectedCell.hour === h);
-                    const isBest = heat.total > 0 && bestKeySet.has(`${d.key}:${h}`);
-                    const cls = getCellColorClasses(cell.freePct, heat.total > 0, isSel);
-                    const styleVars = getHeatmapCellVars(cell.freePct, heat.total > 0);
-                    const busyPct = heat.total > 0 ? (100 - cell.freePct) : 0;
-                    const primaryNum = heat.total > 0 ? (isBusyMode ? `${cell.busy.length}/${cell.total}` : `${cell.free.length}/${cell.total}`) : '-';
-                    const primaryPct = heat.total > 0 ? `${isBusyMode ? busyPct : cell.freePct}%` : '';
-                    return `
-                      <td>
-                        <button type="button" onclick="selectAvailabilityCell('${d.key}', ${h})"
-                          style="${styleVars}"
-                          title="${esc(d.thFull)} ${formatHourRange(h)} · ว่าง ${cell.free.length}/${cell.total} คน (${cell.freePct}%) · ติดเรียน ${cell.busy.length} คน"
-                          class="sched-grid-cell h-11 flex-col cursor-pointer relative ${cls}">
-                          ${isBest && !isBusyMode ? '<span class="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-white/90 shadow-2xs pointer-events-none"></span>' : ''}
-                          <span class="text-[11px] font-extrabold leading-none">${primaryNum}</span>
-                          <span class="text-[9px] font-semibold opacity-90 mt-0.5 leading-none">${primaryPct}</span>
-                        </button>
-                      </td>
-                    `;
-                  }).join('')}
-                </tr>
-              `).join('')}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- Clicked Cell Detail Panel -->
+      <!-- Clicked Cell Detail Panel (Admin Only) -->
       ${inspectorHtml}
 
       <!-- Best Meeting Times -->
@@ -1855,10 +1927,15 @@
                   ${activeYear ? `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-muted text-foreground border border-border">ปี ${esc(activeYear)}</span>` : ''}
                 </div>
               </div>
-              <div class="text-right">
+              <div class="flex flex-wrap items-center gap-2 shrink-0">
                 <span class="px-3 py-1 rounded-full text-xs font-bold ${activeUploaded ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'}">
                   ${activeUploaded ? `มีเรียน ${countBusyHours(activeUser.classSchedule.slots)} ชม./สัปดาห์` : 'ยังไม่ได้อัปโหลดตารางเรียน'}
                 </span>
+                <button type="button" onclick="openScheduleUploadModal('${esc(activeUser.id)}')"
+                  class="h-9 px-3.5 rounded-full gradient-primary text-white text-xs font-bold shadow-xs hover:opacity-95 transition active:scale-95 inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
+                  <i data-lucide="pencil" class="w-3.5 h-3.5 shrink-0"></i>
+                  <span>แก้ไขตารางเรียน</span>
+                </button>
               </div>
             </div>
 
@@ -1896,10 +1973,35 @@
                   </tbody>
                 </table>
               </div>
+              ${activeUser.classSchedule?.uploadedFile?.previewUrl ? `
+                <div class="rounded-2xl border border-border/80 bg-muted/20 p-3 space-y-2">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-foreground flex items-center gap-1.5">
+                      <i data-lucide="file-image" class="w-4 h-4 text-primary shrink-0"></i>
+                      <span>ไฟล์ตารางเรียนที่บันทึกในระบบหลังบ้าน${activeUser.classSchedule.uploadedFile.name ? ` · ${esc(activeUser.classSchedule.uploadedFile.name)}` : ''}</span>
+                    </span>
+                    <a href="${esc(activeUser.classSchedule.uploadedFile.previewUrl)}" target="_blank" rel="noopener noreferrer"
+                      class="h-7 px-3 rounded-full border border-border bg-card hover:bg-muted text-[11px] font-semibold text-foreground inline-flex items-center gap-1 whitespace-nowrap">
+                      <i data-lucide="external-link" class="w-3 h-3"></i>
+                      <span>เปิดภาพขนาดเต็ม</span>
+                    </a>
+                  </div>
+                  <div class="overflow-hidden rounded-xl border border-border/70 bg-background">
+                    <img src="${esc(activeUser.classSchedule.uploadedFile.previewUrl)}" alt="Saved member timetable" class="w-full max-h-[260px] object-contain mx-auto" />
+                  </div>
+                </div>
+              ` : ''}
             ` : `
-              <div class="py-12 text-center space-y-2 rounded-2xl bg-muted/20 border border-dashed border-border">
-                <p class="text-sm font-bold text-foreground">${esc(activeUser.nickname || activeUser.firstName)} ยังไม่ได้อัปโหลดตารางเรียน</p>
-                <p class="text-xs text-muted-foreground">เมื่อสมาชิกอัปโหลดตารางเรียน ระบบจะแสดงตารางเวลาเรียนและเวลาว่างที่นี่ทันที</p>
+              <div class="py-10 text-center space-y-3 rounded-2xl bg-muted/20 border border-dashed border-border">
+                <div class="space-y-1">
+                  <p class="text-sm font-bold text-foreground">${esc(activeUser.nickname || activeUser.firstName)} ยังไม่ได้อัปโหลดตารางเรียน</p>
+                  <p class="text-xs text-muted-foreground">เมื่อสมาชิกอัปโหลดตารางเรียน หรือ Admin กรอกข้อมูลให้ ระบบจะแสดงผลที่นี่ทันที</p>
+                </div>
+                <button type="button" onclick="openScheduleUploadModal('${esc(activeUser.id)}')"
+                  class="h-9 px-4 rounded-full gradient-primary text-white text-xs font-bold shadow-xs hover:opacity-95 transition inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
+                  <i data-lucide="plus-circle" class="w-3.5 h-3.5 shrink-0"></i>
+                  <span>อัปโหลด / กรอกตารางเรียนให้สมาชิกนี้</span>
+                </button>
               </div>
             `}
           ` : '<p class="text-xs text-muted-foreground text-center py-12">เลือกสมาชิกจากรายการด้านซ้ายเพื่อดูตารางเรียน</p>'}
@@ -2003,7 +2105,7 @@
               <i data-lucide="calendar-clock" class="w-5 h-5"></i>
             </span>
             <div class="min-w-0">
-              <h3 class="text-base sm:text-lg font-extrabold text-foreground leading-tight">อัปโหลดตารางเรียนของฉัน</h3>
+              <h3 id="schedModalTitle" class="text-base sm:text-lg font-extrabold text-foreground leading-tight">อัปโหลดตารางเรียนของฉัน</h3>
               <p class="text-[11px] text-muted-foreground mt-0.5">เลือกสาขาและชั้นปีมาตรฐาน จากนั้นอัปโหลดภาพตารางเรียน, ไฟล์ PDF, ไฟล์ .ics หรือแตะเลือกเวลาเรียนได้เลย</p>
             </div>
           </div>
@@ -2202,6 +2304,11 @@
   function clearDraftScheduleSlots() {
     _draftSlots = createEmptySlots();
     _draftSource = 'MANUAL';
+    _draftUploadedFile = null;
+    const previewWrap = document.getElementById('schedUploadedPreviewWrap');
+    if (previewWrap) previewWrap.classList.add('hidden');
+    const previewImg = document.getElementById('schedUploadedPreviewImg');
+    if (previewImg) previewImg.removeAttribute('src');
     renderDraftInteractiveGrid();
   }
 
@@ -2242,6 +2349,7 @@
         const res = parseScheduleIcs(text);
         _draftSlots = cloneSlots(res.slots);
         _draftSource = 'ICS';
+        _draftUploadedFile = null;
         showPreview('');
         renderDraftInteractiveGrid();
         if (res.count > 0) {
@@ -2255,6 +2363,9 @@
         const res = await parseSchedulePdfFile(file);
         _draftSlots = cloneSlots(res.slots);
         _draftSource = 'PDF';
+        _draftUploadedFile = res.previewUrl
+          ? { name: file.name || 'schedule.pdf', mime: 'application/pdf', localDataUrl: res.previewUrl, previewUrl: res.previewUrl, uploadedAt: Date.now(), isNew: true }
+          : null;
         showPreview(res.previewUrl || '', res.count === 0);
         renderDraftInteractiveGrid();
         if (res.count > 0) {
@@ -2268,6 +2379,9 @@
         const res = await parseScheduleImageFile(file);
         _draftSlots = cloneSlots(res.slots);
         _draftSource = res.format || 'IMAGE';
+        _draftUploadedFile = res.previewUrl
+          ? { name: file.name || 'schedule.jpg', mime: file.type || 'image/jpeg', localDataUrl: res.previewUrl, previewUrl: res.previewUrl, uploadedAt: Date.now(), isNew: true }
+          : null;
         showPreview(res.previewUrl || '', res.count === 0);
         renderDraftInteractiveGrid();
         if (res.count > 0) {
@@ -2319,26 +2433,53 @@
     if (typeof window.showToast === 'function') window.showToast(`อ่านเวลาเรียนจากข้อความสำเร็จ (${res.count} ชม./สัปดาห์)`, 'success');
   }
 
-  function openScheduleUploadModal() {
+  function openScheduleUploadModal(requestedTargetUserId = null) {
     const modal = ensureScheduleUploadModalDom();
     const myUid = window.currentUserId || localStorage.getItem('comsan_user_id');
+    const canEditOthers = isCurrentSessionAdmin();
+    const targetUid = (canEditOthers && requestedTargetUserId) ? String(requestedTargetUserId) : myUid;
+    _editingTargetUserId = targetUid;
+
     const orgUsers = getOrgUsers();
-    const me = orgUsers.find(u => u && u.id === myUid) || (window.appState?.users || []).find(u => u && u.id === myUid);
+    const targetUser = orgUsers.find(u => u && u.id === targetUid) || (window.appState?.users || []).find(u => u && u.id === targetUid);
+
+    const titleEl = document.getElementById('schedModalTitle');
+    if (titleEl) {
+      if (canEditOthers && targetUser && targetUid !== myUid) {
+        const dName = targetUser.nickname || targetUser.firstName || targetUid;
+        titleEl.textContent = `แก้ไขตารางเรียน · ${dName}`;
+      } else {
+        titleEl.textContent = 'อัปโหลดตารางเรียนของฉัน';
+      }
+    }
 
     const majorEl = document.getElementById('schedFormMajor');
     const yearEl = document.getElementById('schedFormYear');
     const statusEl = document.getElementById('schedParseStatusText');
     const pasteEl = document.getElementById('schedPasteTextInput');
 
-    if (majorEl) majorEl.value = me ? getUserMajorCode(me) : '';
-    if (yearEl) yearEl.value = me ? getUserYearCode(me) : '';
+    if (majorEl) majorEl.value = targetUser ? getUserMajorCode(targetUser) : '';
+    if (yearEl) yearEl.value = targetUser ? getUserYearCode(targetUser) : '';
     if (statusEl) { statusEl.textContent = ''; statusEl.classList.add('hidden'); }
     if (pasteEl) pasteEl.value = '';
-    const previewWrap = document.getElementById('schedUploadedPreviewWrap');
-    if (previewWrap) previewWrap.classList.add('hidden');
 
-    _draftSlots = hasUploadedSchedule(me) ? cloneSlots(me.classSchedule.slots) : createEmptySlots();
-    _draftSource = me?.classSchedule?.source || 'MANUAL';
+    const savedFile = targetUser?.classSchedule?.uploadedFile;
+    const previewWrap = document.getElementById('schedUploadedPreviewWrap');
+    const previewImg = document.getElementById('schedUploadedPreviewImg');
+    const previewImgWrap = document.getElementById('schedUploadedPreviewImgWrap');
+    if (savedFile && savedFile.previewUrl && previewWrap && previewImg) {
+      _draftUploadedFile = { ...savedFile, isNew: false };
+      previewImg.src = savedFile.previewUrl;
+      previewWrap.classList.remove('hidden');
+      if (previewImgWrap) previewImgWrap.classList.add('hidden');
+    } else {
+      _draftUploadedFile = null;
+      if (previewWrap) previewWrap.classList.add('hidden');
+      if (previewImg) previewImg.removeAttribute('src');
+    }
+
+    _draftSlots = hasUploadedSchedule(targetUser) ? cloneSlots(targetUser.classSchedule.slots) : createEmptySlots();
+    _draftSource = targetUser?.classSchedule?.source || 'MANUAL';
     renderDraftInteractiveGrid();
 
     modal.classList.remove('hidden');
@@ -2358,7 +2499,9 @@
 
   async function saveMyClassSchedule() {
     const myUid = window.currentUserId || localStorage.getItem('comsan_user_id');
-    if (!myUid) {
+    const canEditOthers = isCurrentSessionAdmin();
+    const targetUid = (canEditOthers && _editingTargetUserId) ? _editingTargetUserId : myUid;
+    if (!targetUid) {
       if (typeof window.showToast === 'function') window.showToast('กรุณาเข้าสู่ระบบก่อนบันทึกตารางเรียน', 'warning');
       return;
     }
@@ -2370,21 +2513,54 @@
       return;
     }
 
-    const majorObj = FIXED_MAJORS.find(m => m.code === majorCode);
-    const schedulePayload = {
-      userId: myUid,
-      majorCode,
-      major: majorObj ? majorObj.label : majorCode,
-      year: yearCode,
-      slots: cloneSlots(_draftSlots),
-      source: _draftSource,
-      updatedAt: Date.now()
-    };
-
     const btn = document.getElementById('btnSaveMySchedule');
+    const btnLabelEl = btn ? btn.querySelector('span') : null;
     if (btn) btn.disabled = true;
+    if (btnLabelEl) btnLabelEl.textContent = 'กำลังบันทึก...';
 
     try {
+      // Upload schedule image/PDF render to Supabase Storage backend ('comsan-media/schedules/')
+      let savedFileMeta = null;
+      if (_draftUploadedFile && _draftUploadedFile.previewUrl) {
+        let finalPreviewUrl = _draftUploadedFile.previewUrl;
+        if (_draftUploadedFile.isNew && _draftUploadedFile.localDataUrl && window.ComsanStorage && typeof window.ComsanStorage.uploadDataUrl === 'function') {
+          const activeOrgId = (window.OrgManager && typeof window.OrgManager.getActiveOrgId === 'function')
+            ? window.OrgManager.getActiveOrgId()
+            : 'org_comsan';
+          const uploadedUrl = await window.ComsanStorage.uploadDataUrl(
+            _draftUploadedFile.localDataUrl,
+            'schedules',
+            `${activeOrgId}_${targetUid}`
+          );
+          if (uploadedUrl && /^https?:\/\//i.test(uploadedUrl)) {
+            finalPreviewUrl = uploadedUrl;
+          }
+        }
+        // Only persist remote CDN URLs (never bloat Postgres JSON with raw large base64 dataUrls)
+        if (finalPreviewUrl && (/^https?:\/\//i.test(finalPreviewUrl) || finalPreviewUrl.length <= 28000)) {
+          savedFileMeta = {
+            name: _draftUploadedFile.name || 'schedule.jpg',
+            mime: _draftUploadedFile.mime || 'image/jpeg',
+            previewUrl: finalPreviewUrl,
+            uploadedAt: _draftUploadedFile.uploadedAt || Date.now()
+          };
+        }
+      }
+
+      const majorObj = FIXED_MAJORS.find(m => m.code === majorCode);
+      const schedulePayload = {
+        userId: targetUid,
+        majorCode,
+        major: majorObj ? majorObj.label : majorCode,
+        year: yearCode,
+        slots: cloneSlots(_draftSlots),
+        source: _draftSource,
+        uploadedFile: savedFileMeta,
+        clearUploadedFile: !_draftUploadedFile,
+        updatedBy: myUid || targetUid,
+        updatedAt: Date.now()
+      };
+
       const dispatch = () => new Promise((resolve) => {
         if (window.socket && typeof window.socket.emit === 'function') {
           window.socket.emit('user:saveClassSchedule', schedulePayload, (res) => resolve(res || { ok: true }));
@@ -2415,6 +2591,7 @@
       }
     } finally {
       if (btn) btn.disabled = false;
+      if (btnLabelEl) btnLabelEl.textContent = 'บันทึกตารางเรียน';
     }
   }
 
@@ -2423,23 +2600,28 @@
   // =========================================================================
 
   function renderAllAvailabilityViews() {
-    if (window.currentRole === 'ADMIN' && window.activeAdminTab === 'AVAILABILITY') {
-      renderAvailabilityInto('aTab_AVAILABILITY');
+    if (isCurrentSessionAdmin() && window.activeAdminTab === 'AVAILABILITY') {
+      renderAvailabilityInto('aTab_AVAILABILITY', true);
     } else if (window.currentRole !== 'ADMIN' && window.activeUserToolSubTab === 'AVAILABILITY') {
-      renderAvailabilityInto('uToolSec_AVAILABILITY');
+      renderAvailabilityInto('uToolSec_AVAILABILITY', false);
     }
   }
 
   function renderAdminAvailabilitySection() {
-    renderAvailabilityInto('aTab_AVAILABILITY');
+    if (!isCurrentSessionAdmin()) return;
+    renderAvailabilityInto('aTab_AVAILABILITY', true);
   }
 
   function renderUserAvailabilitySection() {
-    renderAvailabilityInto('uToolSec_AVAILABILITY');
+    renderAvailabilityInto('uToolSec_AVAILABILITY', false);
   }
 
   function setAvailabilityViewMode(mode) {
-    _viewMode = mode || 'HEATMAP';
+    if (!isCurrentSessionAdmin()) {
+      _viewMode = 'HEATMAP';
+    } else {
+      _viewMode = mode || 'HEATMAP';
+    }
     renderAllAvailabilityViews();
   }
 
@@ -2466,11 +2648,13 @@
   }
 
   function selectAvailabilityCell(dayKey, hour) {
+    if (!isCurrentSessionAdmin()) return;
     _selectedCell = { dayKey, hour: Number(hour) };
     renderAllAvailabilityViews();
   }
 
   function inspectMemberSchedule(userId) {
+    if (!isCurrentSessionAdmin()) return;
     _selectedMemberId = userId;
     _viewMode = 'INDIVIDUAL';
     renderAllAvailabilityViews();
