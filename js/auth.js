@@ -406,6 +406,19 @@
     } catch (e) {
       console.warn('Accounts registry fetch warning:', e);
     }
+    try {
+      const cachedRaw = localStorage.getItem('comsan_accounts_registry_cache_v1');
+      if (cachedRaw) {
+        const parsed = JSON.parse(cachedRaw);
+        if (parsed && typeof parsed === 'object') {
+          return {
+            pendingAccounts: Array.isArray(parsed.pendingAccounts) ? parsed.pendingAccounts : [],
+            approvedAccounts: Array.isArray(parsed.approvedAccounts) ? parsed.approvedAccounts : [],
+            deletedAccountIds: Array.isArray(parsed.deletedAccountIds) ? parsed.deletedAccountIds : []
+          };
+        }
+      }
+    } catch (e) {}
     return empty;
   }
 
@@ -861,9 +874,10 @@
   async function handleKkuAccountLogin() {
     hideAllErrors();
     const client = getSupabaseClient();
+    const cfg = window.COMSAN_SUPABASE_CONFIG;
     const btn = document.getElementById('btnKkuAccountLogin');
 
-    if (!client || !client.auth) {
+    if ((!client || !client.auth) && (!cfg || !cfg.url)) {
       showBoxError('memberLoginError', 'memberLoginErrorText', 'ไม่สามารถเชื่อมต่อระบบยืนยันตัวตน Supabase ได้ กรุณาลองใหม่อีกครั้ง');
       return;
     }
@@ -873,42 +887,44 @@
       btn.classList.add('opacity-75', 'pointer-events-none');
     }
 
+    const redirectUrl = `${window.location.origin}/auth`;
+    const directAuthorizeUrl = (cfg && cfg.url)
+      ? `${cfg.url.replace(/\/$/, '')}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(redirectUrl)}&hd=kkumail.com&prompt=select_account`
+      : '';
+
     try {
-      // Fast pre-flight health check (6s timeout) so user never gets stuck on a white hanging OAuth tab if Supabase Auth is down/restarting
-      const cfg = window.COMSAN_SUPABASE_CONFIG;
-      if (cfg && cfg.url && cfg.anonKey) {
-        const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
-        const timer = ctrl ? setTimeout(() => ctrl.abort(), 6000) : null;
-        try {
-          const pingRes = await fetch(`${cfg.url}/auth/v1/settings`, {
-            method: 'GET',
-            headers: { apikey: cfg.anonKey, Authorization: `Bearer ${cfg.anonKey}` },
-            signal: ctrl ? ctrl.signal : undefined
-          });
-          if (pingRes.status >= 500) {
-            throw new Error(`SUPABASE_AUTH_UNAVAILABLE_${pingRes.status}`);
-          }
-        } catch (pingErr) {
-          if (pingErr && (pingErr.name === 'AbortError' || String(pingErr.message || '').startsWith('SUPABASE_AUTH_UNAVAILABLE'))) {
-            throw new Error('เซิร์ฟเวอร์ Supabase Auth ไม่ตอบสนองชั่วคราว (Timeout) — กรุณารีสตาร์ทโปรเจกต์ใน Supabase Dashboard หรือเข้าสู่ระบบด้วยอีเมลและรหัสผ่านด้านล่างแทน');
-          }
-        } finally {
-          if (timer) clearTimeout(timer);
+      if (client && client.auth && typeof client.auth.signInWithOAuth === 'function') {
+        const oauthRes = await withTimeout(
+          client.auth.signInWithOAuth({
+            provider: 'google',
+            options: {
+              redirectTo: redirectUrl,
+              skipBrowserRedirect: true,
+              queryParams: {
+                hd: 'kkumail.com',
+                prompt: 'select_account'
+              }
+            }
+          }),
+          3000,
+          { data: null, error: { message: 'timeout' } }
+        );
+
+        if (oauthRes && oauthRes.data && oauthRes.data.url) {
+          window.location.assign(oauthRes.data.url);
+          return;
+        }
+        if (oauthRes && oauthRes.error && String(oauthRes.error.message || '').toLowerCase().includes('provider is not enabled')) {
+          throw oauthRes.error;
         }
       }
 
-      const redirectUrl = `${window.location.origin}/auth`;
-      const { error } = await client.auth.signInWithOAuth({
-        provider: 'google',
-        options: {
-          redirectTo: redirectUrl,
-          queryParams: {
-            hd: 'kkumail.com',
-            prompt: 'select_account'
-          }
-        }
-      });
-      if (error) throw error;
+      // Direct zero-lock fallback redirect to Supabase Google OAuth authorize endpoint
+      if (directAuthorizeUrl) {
+        window.location.assign(directAuthorizeUrl);
+        return;
+      }
+      throw new Error('ไม่สามารถสร้างลิงก์เข้าสู่ระบบ KKU Account ได้');
     } catch (err) {
       console.error('KKU Account OAuth error:', err);
       const msg = String(err?.message || '');
@@ -918,8 +934,6 @@
           'memberLoginErrorText',
           'ยังไม่ได้เปิดใช้งาน Google Provider ใน Supabase Dashboard (Authentication → Providers → Google) กรุณาเปิดใช้งานก่อนใช้ปุ่ม KKU Account'
         );
-      } else if (msg.startsWith('เซิร์ฟเวอร์ Supabase Auth')) {
-        showBoxError('memberLoginError', 'memberLoginErrorText', msg);
       } else {
         showBoxError('memberLoginError', 'memberLoginErrorText', `ไม่สามารถเชื่อมต่อ KKU Account ได้: ${msg || 'กรุณาลองใหม่อีกครั้ง'}`);
       }
@@ -1560,22 +1574,18 @@
 
     if (params.get('mode') === 'register') switchAuthPanel('REGISTER');
 
+    // Surface any OAuth error returned in query/hash instead of failing silently
+    const hashParams = new URLSearchParams(String(window.location.hash || '').replace(/^#/, ''));
+    const oauthErr = params.get('error_description') || params.get('error') || hashParams.get('error_description') || hashParams.get('error');
+    if (oauthErr) {
+      showBoxError('memberLoginError', 'memberLoginErrorText', `เข้าสู่ระบบด้วย KKU Account ไม่สำเร็จ: ${oauthErr}`);
+      try { window.history.replaceState({}, document.title, window.location.pathname); } catch (e) {}
+    }
+
     // Check for Supabase Google OAuth callback session
     const hasOAuthParams = window.location.hash.includes('access_token=') || params.has('code');
     if (client && client.auth) {
-      try {
-        const sessRes = await withTimeout(client.auth.getSession(), 5000, { data: { session: null } });
-        const data = sessRes && sessRes.data;
-        if (data && data.session) {
-          await processOAuthSession(data.session);
-          if (hasOAuthParams) {
-            try { window.history.replaceState({}, document.title, window.location.pathname); } catch (e) {}
-          }
-          return;
-        }
-      } catch (e) {
-        console.warn('OAuth getSession check warning:', e);
-      }
+      // Register listener FIRST so we never miss a fast SIGNED_IN event during URL hash/code exchange
       client.auth.onAuthStateChange((event, session) => {
         if (_isRegistering || _currentPanel === 'PENDING') return;
         if ((event === 'SIGNED_IN' || event === 'INITIAL_SESSION') && session) {
@@ -1584,6 +1594,31 @@
             .finally(() => { _oauthProcessingPromise = null; });
         }
       });
+
+      try {
+        // Explicit hash token recovery in case getSession() races with hash parsing
+        const hashAccess = hashParams.get('access_token');
+        const hashRefresh = hashParams.get('refresh_token');
+        if (hashAccess && hashRefresh && typeof client.auth.setSession === 'function') {
+          await withTimeout(client.auth.setSession({ access_token: hashAccess, refresh_token: hashRefresh }), 5000, null);
+        }
+
+        const sessRes = await withTimeout(client.auth.getSession(), 6000, { data: { session: null } });
+        const data = sessRes && sessRes.data;
+        if (data && data.session) {
+          if (!_oauthProcessingPromise) {
+            _oauthProcessingPromise = Promise.resolve(processOAuthSession(data.session))
+              .finally(() => { _oauthProcessingPromise = null; });
+          }
+          await _oauthProcessingPromise;
+          if (hasOAuthParams) {
+            try { window.history.replaceState({}, document.title, window.location.pathname); } catch (e) {}
+          }
+          return;
+        }
+      } catch (e) {
+        console.warn('OAuth getSession check warning:', e);
+      }
     }
 
     // Restore pending status view if user refreshed while waiting
