@@ -214,16 +214,16 @@
   function detectRegMirror(getRgb, w, h) {
     const isCharcoal = (r, g, b) => {
       const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
-      return mx - mn <= 20 && r >= 52 && r <= 118 && g >= 52 && g <= 118 && b >= 52 && b <= 118;
+      return mx - mn <= 24 && r >= 42 && r <= 128 && g >= 42 && g <= 128 && b >= 42 && b <= 128;
     };
     const isLeftGray = (r, g, b) => {
       const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
-      return mx - mn <= 20 && r >= 120 && r <= 185 && g >= 120 && g <= 185 && b >= 120 && b <= 185;
+      return mx - mn <= 24 && r >= 115 && r <= 192 && g >= 115 && g <= 192 && b >= 115 && b <= 192;
     };
 
     const maxBridgeGap = Math.max(48, Math.round(w * 0.08));
     const candRows = [];
-    for (let y = 0; y < Math.floor(h * 0.55); y++) {
+    for (let y = 0; y < Math.floor(h * 0.80); y++) {
       let bestSpan = 0, bestX0 = 0, bestX1 = 0, bestCharc = 0;
       let curX0 = -1, lastCharcX = -1, curCharc = 0;
       for (let x = 0; x < w; x++) {
@@ -242,11 +242,11 @@
         const span = lastCharcX - curX0 + 1;
         if (span > bestSpan) { bestSpan = span; bestX0 = curX0; bestX1 = lastCharcX; bestCharc = curCharc; }
       }
-      if (bestSpan >= w * 0.28 && bestCharc >= bestSpan * 0.30) {
+      if (bestSpan >= w * 0.28 && bestCharc >= bestSpan * 0.28) {
         candRows.push({ y, x0: bestX0, x1: bestX1 });
       }
     }
-    if (candRows.length < 10) return null;
+    if (candRows.length < 8) return null;
 
     const clusters = [];
     let cur = [candRows[0]];
@@ -264,7 +264,7 @@
 
     let chosen = null;
     for (const cl of clusters) {
-      if (cl.length < 14) continue;
+      if (cl.length < 10) continue;
       const hdrY0 = cl[0].y;
       const hdrY1 = cl[cl.length - 1].y;
       const hdrH = hdrY1 - hdrY0 + 1;
@@ -326,7 +326,7 @@
         }
       }
 
-      if (divXs.length >= 10 && (!chosen || divXs.length > chosen.divXs.length)) {
+      if (divXs.length >= 7 && (!chosen || divXs.length > chosen.divXs.length)) {
         chosen = { hdrY0, hdrY1, tx0, tx1, divXs };
       }
     }
@@ -448,40 +448,45 @@
     const isPastelStripe = (r, g, b) => {
       const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
       const sat = mx === 0 ? 0 : (mx - mn) / mx;
-      return mx >= 180 && sat >= 0.14 && sat <= 0.72 && (r + g + b) >= 440;
+      return mx >= 170 && sat >= 0.13 && sat <= 0.76 && (r + g + b) >= 420;
     };
 
+    const minSegH = Math.max(14, Math.round(h * 0.022));
     let bestStripeX = -1, bestSegments = [];
-    for (let x = 2; x < Math.floor(w * 0.40); x += 2) {
+    // Step x += 1 so we NEVER jump over thin 1-2px vertical stripes on iPad/mobile screenshots!
+    for (let x = 0; x < Math.floor(w * 0.46); x += 1) {
       const segs = [];
       let inSeg = false, sStart = 0, sumR = 0, sumG = 0, sumB = 0, cnt = 0;
-      for (let y = Math.floor(h * 0.05); y < h - 4; y++) {
+      for (let y = Math.floor(h * 0.03); y < h - 3; y++) {
         const [r, g, b] = getRgb(x, y);
         if (isPastelStripe(r, g, b)) {
           if (!inSeg) { inSeg = true; sStart = y; sumR = 0; sumG = 0; sumB = 0; cnt = 0; }
           sumR += r; sumG += g; sumB += b; cnt++;
         } else {
           if (inSeg) {
-            if (y - sStart >= 28) segs.push({ y0: sStart, y1: y - 1, r: sumR / cnt, g: sumG / cnt, b: sumB / cnt });
+            if (y - sStart >= minSegH) segs.push({ y0: sStart, y1: y - 1, r: sumR / cnt, g: sumG / cnt, b: sumB / cnt });
             inSeg = false;
           }
         }
       }
-      if (inSeg && h - 4 - sStart >= 28) segs.push({ y0: sStart, y1: h - 5, r: sumR / cnt, g: sumG / cnt, b: sumB / cnt });
+      if (inSeg && h - 3 - sStart >= minSegH) segs.push({ y0: sStart, y1: h - 4, r: sumR / cnt, g: sumG / cnt, b: sumB / cnt });
 
-      if (segs.length >= 4) {
-        let whiteRight = 0, checkCnt = 0;
+      if (segs.length >= 3) {
+        let lightRight = 0, checkCnt = 0;
         segs.forEach(sg => {
           const my = Math.floor((sg.y0 + sg.y1) / 2);
-          for (let dx = 14; dx <= 46; dx += 4) {
+          for (let dx = 12; dx <= 44; dx += 4) {
             if (x + dx < w) {
               const [r, g, b] = getRgb(x + dx, my);
+              const avg = (r + g + b) / 3;
+              const spread = Math.max(r, g, b) - Math.min(r, g, b);
               checkCnt++;
-              if (r >= 240 && g >= 240 && b >= 240) whiteRight++;
+              // Tolerant to iPad True Tone / Night Shift / slight off-white JPEG compression
+              if (avg >= 218 && spread <= 26) lightRight++;
             }
           }
         });
-        if (checkCnt > 0 && (whiteRight / checkCnt) >= 0.70) {
+        if (checkCnt > 0 && (lightRight / checkCnt) >= 0.65) {
           if (segs.length > bestSegments.length) {
             bestSegments = segs;
             bestStripeX = x;
@@ -489,7 +494,7 @@
         }
       }
     }
-    if (bestStripeX < 0 || bestSegments.length < 4) return null;
+    if (bestStripeX < 0 || bestSegments.length < 3) return null;
 
     const classifyStripeDay = (r, g, b, prevDayIdx) => {
       const hue = rgbToHue(r, g, b);
@@ -503,14 +508,17 @@
     };
 
     let tableRightX = w - 2;
-    for (let x = w - 4; x > bestStripeX + 200; x--) {
+    const minRightBound = bestStripeX + Math.max(140, Math.floor(w * 0.35));
+    for (let x = w - 4; x > minRightBound; x--) {
       let gridHit = 0;
       for (let i = 0; i < Math.min(4, bestSegments.length); i++) {
-        const y = bestSegments[i].y0 + 10;
+        const y = bestSegments[i].y0 + Math.min(10, Math.floor((bestSegments[i].y1 - bestSegments[i].y0) / 2));
         const [r, g, b] = getRgb(x, y);
-        if (r >= 215 && r <= 242 && Math.abs(r - g) <= 6 && Math.abs(g - b) <= 6) gridHit++;
+        const avg = (r + g + b) / 3;
+        const spread = Math.max(r, g, b) - Math.min(r, g, b);
+        if (avg >= 205 && avg <= 245 && spread <= 12) gridHit++;
       }
-      if (gridHit >= 3) { tableRightX = x; break; }
+      if (gridHit >= Math.min(3, bestSegments.length)) { tableRightX = x; break; }
     }
 
     const colLineScores = new Array(w).fill(0);
@@ -607,133 +615,204 @@
   }
 
   /**
-   * Detects Official KKU Reg PDF timetable (rendered via PDF.js OR screenshot of KKU PDF)
-   * Crisp black borders, gray header (08.00-22.00 = 14 cols), light-blue/green class blocks,
-   * white Mon-Fri empty cells & peach/orange Sat-Sun empty cells (explicitly ignored!).
+   * Detects Official KKU Reg PDF timetable screenshots (iPad, iPhone, PC, or PDF.js fallback)
+   * Uses the light-gray #D9D9D9 header bar + black vertical dividers + left-column horizontal black dividers
+   * (zero interference from red course-box borders!), samples blue/green class blocks only, ignores white & peach Sat/Sun rows.
    */
   function detectKkuPdfGrid(getRgb, w, h) {
-    // Official KKU PDF draws thin black table borders AND red course-box borders (#C00000/#FF0000) along row edges!
-    const isDarkBorder = (r, g, b) => {
+    const isHeaderGray = (r, g, b) => {
+      const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
       const avg = (r + g + b) / 3;
-      if (avg <= 125) return true;
-      return (r - g >= 55 && r - b >= 55 && r >= 120);
+      return (mx - mn) <= 18 && avg >= 185 && avg <= 234;
     };
+    const isPeachDay = (r, g, b) => r >= 220 && g >= 165 && g <= 220 && b >= 120 && b <= 185 && (r - b) >= 45;
 
-    // 1. Find horizontal table grid lines spanning >= 52% of image width
-    const hLines = [];
-    for (let y = Math.floor(h * 0.04); y < Math.floor(h * 0.96); y++) {
-      let bestSpan = 0, bestX0 = 0, bestX1 = 0;
-      let curX0 = -1, lastDarkX = -1;
+    // 1. Locate the #D9D9D9 light-gray header bar (bridging text & thin vertical black lines <= 28px)
+    const maxGap = Math.max(26, Math.round(w * 0.045));
+    const candRows = [];
+    for (let y = 0; y < Math.floor(h * 0.65); y++) {
+      let bestSpan = 0, bestX0 = 0, bestX1 = 0, bestGray = 0;
+      let curX0 = -1, lastGrayX = -1, curGray = 0;
       for (let x = 0; x < w; x++) {
         const [r, g, b] = getRgb(x, y);
-        if (isDarkBorder(r, g, b)) {
+        if (isHeaderGray(r, g, b)) {
           if (curX0 < 0) curX0 = x;
-          lastDarkX = x;
-        } else if (curX0 >= 0 && (x - lastDarkX) > 10) {
-          const span = lastDarkX - curX0 + 1;
-          if (span > bestSpan) { bestSpan = span; bestX0 = curX0; bestX1 = lastDarkX; }
-          curX0 = -1; lastDarkX = -1;
+          lastGrayX = x;
+          curGray++;
+        } else if (curX0 >= 0 && (x - lastGrayX) > maxGap) {
+          const span = lastGrayX - curX0 + 1;
+          if (span > bestSpan) { bestSpan = span; bestX0 = curX0; bestX1 = lastGrayX; bestGray = curGray; }
+          curX0 = -1; lastGrayX = -1; curGray = 0;
         }
       }
       if (curX0 >= 0) {
-        const span = lastDarkX - curX0 + 1;
-        if (span > bestSpan) { bestSpan = span; bestX0 = curX0; bestX1 = lastDarkX; }
+        const span = lastGrayX - curX0 + 1;
+        if (span > bestSpan) { bestSpan = span; bestX0 = curX0; bestX1 = lastGrayX; bestGray = curGray; }
       }
-      if (bestSpan >= w * 0.52) {
-        if (hLines.length === 0 || y - hLines[hLines.length - 1].y >= 18) {
-          hLines.push({ y, x0: bestX0, x1: bestX1 });
+      if (bestSpan >= w * 0.42 && bestGray >= bestSpan * 0.42) {
+        candRows.push({ y, x0: bestX0, x1: bestX1 });
+      }
+    }
+    if (candRows.length < 10) return null;
+
+    // Group into vertical clusters
+    const clusters = [];
+    let cur = [candRows[0]];
+    for (let i = 1; i < candRows.length; i++) {
+      const prev = candRows[i - 1], now = candRows[i];
+      if (now.y - prev.y <= 3 && Math.abs(now.x0 - prev.x0) <= 30 && Math.abs(now.x1 - prev.x1) <= 30) {
+        cur.push(now);
+      } else {
+        clusters.push(cur);
+        cur = [now];
+      }
+    }
+    clusters.push(cur);
+
+    // Pick the cluster with the most crisp dark vertical dividers inside [hdrY0..hdrY1]
+    let chosen = null;
+    for (const cl of clusters) {
+      if (cl.length < 12) continue;
+      const hdrY0 = cl[0].y;
+      const hdrY1 = cl[cl.length - 1].y;
+      const tx0 = Math.min(...cl.map(r => r.x0));
+      const tx1 = Math.max(...cl.map(r => r.x1));
+      if (tx1 - tx0 < w * 0.40) continue;
+
+      const rawCols = [tx0];
+      let inCol = false, cStart = 0;
+      for (let x = tx0 + 6; x <= tx1 - 6; x++) {
+        let darkCnt = 0, n = 0;
+        for (let y = hdrY0 + 2; y <= hdrY1 - 2; y++) {
+          const [r, g, b] = getRgb(x, y);
+          n++;
+          if ((r + g + b) / 3 <= 165) darkCnt++;
+        }
+        const isLine = n > 0 && (darkCnt / n) >= 0.72;
+        if (isLine && !inCol) { inCol = true; cStart = x; }
+        else if (!isLine && inCol) {
+          inCol = false;
+          const cx = Math.round((cStart + x - 1) / 2);
+          if (cx - rawCols[rawCols.length - 1] >= 16) rawCols.push(cx);
+        }
+      }
+      rawCols.push(tx1);
+
+      // Auto-fill any anti-aliased missed vertical divider inside the header using median column step
+      let divXs = rawCols;
+      if (rawCols.length >= 6) {
+        const gaps = [];
+        for (let i = 2; i < rawCols.length; i++) gaps.push(rawCols[i] - rawCols[i - 1]);
+        gaps.sort((a, b) => a - b);
+        const step = gaps[Math.floor(gaps.length * 0.35)] || gaps[0];
+        if (step >= 16) {
+          const filled = [rawCols[0], rawCols[1]];
+          for (let i = 2; i < rawCols.length; i++) {
+            const prevX = filled[filled.length - 1];
+            const nextX = rawCols[i];
+            const gap = nextX - prevX;
+            if (gap > step * 1.55) {
+              const sub = Math.round(gap / step);
+              for (let k = 1; k < sub; k++) filled.push(Math.round(prevX + (gap * k) / sub));
+            }
+            filled.push(nextX);
+          }
+          divXs = filled;
+        }
+      }
+
+      if (divXs.length >= 10 && (!chosen || divXs.length > chosen.divXs.length)) {
+        chosen = { hdrY0, hdrY1, tx0, tx1, divXs };
+      }
+    }
+    if (!chosen) return null;
+
+    const { hdrY1, divXs } = chosen;
+    const dayColX0 = divXs[0];
+    const dayColX1 = divXs[1];
+
+    // 2. Find horizontal black dividers INSIDE the left day column [dayColX0..dayColX1] (zero red-border interference!)
+    const rowDivs = [hdrY1 + 1];
+    let inLine = false, lStart = 0;
+    let tableBottomY = hdrY1 + 1;
+    let whiteMarginStreak = 0;
+
+    for (let y = hdrY1 + 2; y < h; y++) {
+      let darkPx = 0, grayOrPeachPx = 0, pureWhitePx = 0, n = 0;
+      for (let x = dayColX0 + 2; x <= dayColX1 - 2; x++) {
+        const [r, g, b] = getRgb(x, y);
+        const avg = (r + g + b) / 3;
+        n++;
+        if (avg <= 165) darkPx++;
+        if (isHeaderGray(r, g, b) || isPeachDay(r, g, b)) grayOrPeachPx++;
+        if (r >= 242 && g >= 242 && b >= 242) pureWhitePx++;
+      }
+      const isRowDivider = n > 0 && (darkPx / n) >= 0.78;
+      if (isRowDivider) {
+        if (!inLine) { inLine = true; lStart = y; }
+        whiteMarginStreak = 0;
+      } else {
+        if (inLine) {
+          inLine = false;
+          const cy = Math.round((lStart + y - 1) / 2);
+          if (cy - rowDivs[rowDivs.length - 1] >= 18) rowDivs.push(cy);
+        }
+        if (n > 0 && (grayOrPeachPx / n) >= 0.45) {
+          whiteMarginStreak = 0;
+          tableBottomY = y;
+        } else if (n > 0 && (pureWhitePx / n) >= 0.85) {
+          whiteMarginStreak++;
+          if (whiteMarginStreak >= 10 && rowDivs.length >= 5) break;
         }
       }
     }
-    if (hLines.length < 7) return null;
+    if (tableBottomY - rowDivs[rowDivs.length - 1] >= 18) rowDivs.push(tableBottomY);
+    if (rowDivs.length < 5) return null;
 
-    // Group horizontal lines that share the same table horizontal span (reject top page separator line!)
-    const mainLines = [];
-    for (let i = 0; i < hLines.length; i++) {
-      const ln = hLines[i];
-      let vHit = 0;
-      const checkYEnd = Math.min(h - 2, ln.y + 16);
-      for (let dy = 3; dy <= checkYEnd - ln.y; dy++) {
-        const [rL, gL, bL] = getRgb(ln.x0, ln.y + dy);
-        const [rR, gR, bR] = getRgb(ln.x1, ln.y + dy);
-        if (isDarkBorder(rL, gL, bL) || isDarkBorder(rR, gR, bR)) vHit++;
-      }
-      if (vHit >= 6 || (mainLines.length >= 4 && Math.abs(ln.x0 - mainLines[0].x0) <= 15 && Math.abs(ln.x1 - mainLines[0].x1) <= 15)) {
-        mainLines.push(ln);
-      }
-    }
-    if (mainLines.length < 7) return null;
-
-    const hdrY0 = mainLines[0].y;
-    const hdrY1 = mainLines[1].y;
-    const tx0 = mainLines[0].x0;
-    const tx1 = mainLines[0].x1;
-    if (hdrY1 - hdrY0 < 16) return null;
-
-    // 2. Find vertical black column borders inside the header row [hdrY0..hdrY1]
-    const rawCols = [tx0];
-    let inCol = false, cStart = 0;
-    for (let x = tx0 + 8; x <= tx1 - 8; x++) {
-      let darkCnt = 0, n = 0;
-      for (let y = hdrY0 + 3; y <= hdrY1 - 3; y++) {
-        const [r, g, b] = getRgb(x, y);
-        n++;
-        if ((r + g + b) / 3 <= 135) darkCnt++;
-      }
-      const isLine = n > 0 && (darkCnt / n) >= 0.78;
-      if (isLine && !inCol) { inCol = true; cStart = x; }
-      else if (!isLine && inCol) {
-        inCol = false;
-        const cx = Math.round((cStart + x - 1) / 2);
-        if (cx - rawCols[rawCols.length - 1] >= 18) rawCols.push(cx);
-      }
-    }
-    rawCols.push(tx1);
-    if (rawCols.length < 11) return null;
-
-    const dayColX0 = rawCols[0];
-    const dayColX1 = rawCols[1];
+    // 3. Scan every data row
     const slots = createEmptySlots();
     let total = 0;
     let curDayIdx = -1;
 
-    // 3. Scan every data row [mainLines[r]..mainLines[r+1]]
-    for (let r = 1; r < mainLines.length - 1; r++) {
-      const y0 = mainLines[r].y + 2;
-      const y1 = mainLines[r + 1].y - 2;
-      if (y1 - y0 < 16) continue;
+    for (let r = 0; r < rowDivs.length - 1; r++) {
+      const y0 = rowDivs[r] + 2;
+      const y1 = rowDivs[r + 1] - 2;
+      if (y1 - y0 < 14) continue;
 
-      // Detect dark Thai day label in left cell (blank overflow row under Friday has ~0 dark pixels!)
-      let textPx = 0;
-      for (let y = y0 + 4; y <= y1 - 4; y++) {
-        for (let x = dayColX0 + 4; x <= dayColX1 - 4; x++) {
+      // Verify row left cell is still table gray/peach (not white margin)
+      let validBg = 0, bgN = 0, textPx = 0;
+      for (let y = y0 + 3; y <= y1 - 3; y++) {
+        for (let x = dayColX0 + 3; x <= dayColX1 - 3; x++) {
           const [rr, gg, bb] = getRgb(x, y);
-          if ((rr + gg + bb) / 3 <= 165) textPx++;
+          bgN++;
+          if (isHeaderGray(rr, gg, bb) || isPeachDay(rr, gg, bb)) validBg++;
+          if ((rr + gg + bb) / 3 <= 150) textPx++;
         }
       }
-      const hasLabel = textPx >= 10;
+      if (bgN === 0 || (validBg / bgN) < 0.35) continue;
+
+      const hasLabel = textPx >= 8;
       if (hasLabel || curDayIdx === -1) curDayIdx++;
       if (curDayIdx >= DAYS.length) break;
       const dayKey = DAYS[curDayIdx].key;
 
-      for (let c = 1; c < rawCols.length - 1; c++) {
+      for (let c = 1; c < divXs.length - 1; c++) {
         const hour = 8 + (c - 1);
         if (!HOURS.includes(hour)) continue;
-        const cx0 = rawCols[c] + 3;
-        const cx1 = rawCols[c + 1] - 3;
+        const cx0 = divXs[c] + 3;
+        const cx1 = divXs[c + 1] - 3;
+        if (cx1 <= cx0) continue;
         let classPx = 0, cnt = 0;
         for (let y = y0 + 2; y <= y1 - 2; y += 2) {
           for (let x = cx0; x <= cx1; x += 2) {
             const [rr, gg, bb] = getRgb(x, y);
             cnt++;
-            // Only blue/lavender (#C8D2FA) or green (#00FF00) class blocks!
-            // Explicitly ignores white empty cells AND orange/peach Sat/Sun empty rows (#F9C49A).
-            const isBlueBlock = (bb - rr >= 15 && bb >= 175 && gg >= 155);
-            const isGreenBlock = (gg - rr >= 22 && gg >= 150);
+            const isBlueBlock = (bb - rr >= 14 && bb >= 170 && gg >= 150);
+            const isGreenBlock = (gg - rr >= 20 && gg >= 145);
             if (isBlueBlock || isGreenBlock) classPx++;
           }
         }
-        if (cnt > 0 && (classPx / cnt) >= 0.14) {
+        if (cnt > 0 && (classPx / cnt) >= 0.13) {
           if (!slots[dayKey].includes(hour)) {
             slots[dayKey].push(hour);
             total++;
@@ -752,8 +831,8 @@
       return mx === 0 ? 0 : (mx - mn) / mx;
     };
     const bgR = [], bgG = [], bgB = [];
-    for (let y = Math.floor(h * 0.12); y < Math.floor(h * 0.92); y += 6) {
-      for (let x = Math.floor(w * 0.12); x < Math.floor(w * 0.96); x += 8) {
+    for (let y = Math.floor(h * 0.10); y < Math.floor(h * 0.90); y += 6) {
+      for (let x = Math.floor(w * 0.10); x < Math.floor(w * 0.94); x += 8) {
         const [r, g, b] = getRgb(x, y);
         if (satOf(r, g, b) < 0.10) { bgR.push(r); bgG.push(g); bgB.push(b); }
       }
@@ -764,11 +843,37 @@
       return s[Math.floor(s.length / 2)];
     };
     const mR = med(bgR, 250), mG = med(bgG, 250), mB = med(bgB, 250);
+    const bgAvg = (mR + mG + mB) / 3;
 
-    const gridX0 = Math.floor(w * 0.10);
-    const gridW = Math.max(80, Math.floor(w * 0.98) - gridX0);
-    const gridY0 = Math.floor(h * 0.14);
-    const gridH = Math.max(60, Math.floor(h * 0.96) - gridY0);
+    // Auto-crop to active content bounding box (avoids portrait A4 empty margins!)
+    let minX = w, maxX = 0, minY = h, maxY = 0;
+    for (let y = Math.floor(h * 0.04); y < Math.floor(h * 0.96); y += 3) {
+      let rowHits = 0;
+      for (let x = Math.floor(w * 0.02); x < Math.floor(w * 0.98); x += 3) {
+        const [r, g, b] = getRgb(x, y);
+        const dist = Math.abs(r - mR) + Math.abs(g - mG) + Math.abs(b - mB);
+        if (dist >= 22) {
+          rowHits++;
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+        }
+      }
+      if (rowHits >= Math.max(8, Math.floor((w / 3) * 0.12))) {
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+    }
+    if (maxX - minX < w * 0.35 || maxY - minY < h * 0.20) {
+      minX = Math.floor(w * 0.02); maxX = Math.floor(w * 0.98);
+      minY = Math.floor(h * 0.05); maxY = Math.floor(h * 0.95);
+    }
+
+    const boxW = maxX - minX;
+    const boxH = maxY - minY;
+    const gridX0 = minX + Math.floor(boxW * 0.09);
+    const gridW = Math.max(80, maxX - gridX0);
+    const gridY0 = minY + Math.floor(boxH * 0.11);
+    const gridH = Math.max(60, maxY - gridY0);
     const numDays = (gridW / gridH) < 1.95 ? 7 : 5;
     const genericHours = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19];
     const cellW = gridW / genericHours.length;
@@ -779,21 +884,34 @@
     for (let dIdx = 0; dIdx < numDays; dIdx++) {
       const dayKey = DAYS[dIdx].key;
       for (let cIdx = 0; cIdx < genericHours.length; cIdx++) {
-        const cx0 = Math.floor(gridX0 + cIdx * cellW + cellW * 0.16);
-        const cx1 = Math.floor(gridX0 + (cIdx + 1) * cellW - cellW * 0.16);
-        const cy0 = Math.floor(gridY0 + dIdx * cellH + cellH * 0.18);
-        const cy1 = Math.floor(gridY0 + (dIdx + 1) * cellH - cellH * 0.18);
-        let totalPx = 0, coloredPx = 0;
+        const cx0 = Math.floor(gridX0 + cIdx * cellW + cellW * 0.14);
+        const cx1 = Math.floor(gridX0 + (cIdx + 1) * cellW - cellW * 0.14);
+        const cy0 = Math.floor(gridY0 + dIdx * cellH + cellH * 0.16);
+        const cy1 = Math.floor(gridY0 + (dIdx + 1) * cellH - cellH * 0.16);
+        let totalPx = 0, coloredPx = 0, pastelPx = 0, textPx = 0;
+        let topText = 0, botText = 0;
+        const midY = (cy0 + cy1) / 2;
         for (let y = cy0; y <= cy1; y += 2) {
           for (let x = cx0; x <= cx1; x += 2) {
             const [r, g, b] = getRgb(x, y);
-            const sat = satOf(r, g, b);
+            const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+            const spread = mx - mn;
+            const sat = mx === 0 ? 0 : spread / mx;
+            const avg = (r + g + b) / 3;
             const dist = Math.abs(r - mR) + Math.abs(g - mG) + Math.abs(b - mB);
             totalPx++;
-            if (sat >= 0.14 && dist >= 25) coloredPx++;
+            if (sat >= 0.11 && dist >= 20) coloredPx++;
+            if (spread >= 6 && dist >= 10) pastelPx++;
+            if (Math.abs(avg - bgAvg) >= 42) {
+              textPx++;
+              if (y < midY) topText++; else botText++;
+            }
           }
         }
-        if (totalPx > 0 && (coloredPx / totalPx) >= 0.22) {
+        const hasColor = totalPx > 0 && (coloredPx / totalPx) >= 0.14;
+        const hasPastel = totalPx > 0 && (pastelPx / totalPx) >= 0.24;
+        const hasTextBlock = totalPx > 0 && (textPx / totalPx) >= 0.032 && topText >= 3 && botText >= 3;
+        if (hasColor || hasPastel || hasTextBlock) {
           slots[dayKey].push(genericHours[cIdx]);
           count++;
         }
@@ -1030,15 +1148,19 @@
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     await page.render({ canvasContext: ctx, viewport }).promise;
 
+    const previewUrl = (() => {
+      try { return canvas.toDataURL('image/jpeg', 0.80); } catch (e) { return ''; }
+    })();
+
     try {
       const tc = await page.getTextContent();
       const exactRes = parseKkuPdfByTextCoords(tc.items, viewport, canvas);
-      if (exactRes && exactRes.count >= 1) return exactRes;
+      if (exactRes && exactRes.count >= 1) return { ...exactRes, previewUrl };
     } catch (e) {
       console.warn('PDF text-coord scan fallback to canvas:', e);
     }
 
-    return analyzeTimetableCanvas(canvas, true);
+    return { ...analyzeTimetableCanvas(canvas, true), previewUrl };
   }
 
   /**
@@ -1857,6 +1979,23 @@
           </div>
         </div>
 
+        <!-- Uploaded File Preview (shown after image/PDF upload so user can verify 100%) -->
+        <div id="schedUploadedPreviewWrap" class="hidden rounded-2xl border border-border bg-muted/20 p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-bold text-foreground flex items-center gap-1.5">
+              <i data-lucide="eye" class="w-3.5 h-3.5 text-primary"></i>
+              <span>ภาพตารางเรียนที่อัปโหลด (เทียบกับตารางด้านล่าง)</span>
+            </span>
+            <button type="button" onclick="document.getElementById('schedUploadedPreviewImgWrap')?.classList.toggle('hidden')"
+              class="h-7 px-3 rounded-full border border-border bg-card hover:bg-muted text-[11px] font-semibold text-muted-foreground hover:text-foreground transition cursor-pointer whitespace-nowrap">
+              ซ่อน / แสดงภาพ
+            </button>
+          </div>
+          <div id="schedUploadedPreviewImgWrap" class="overflow-hidden rounded-xl border border-border/70 bg-background">
+            <img id="schedUploadedPreviewImg" src="" alt="Uploaded timetable preview" class="w-full max-h-[260px] object-contain mx-auto" />
+          </div>
+        </div>
+
         <!-- Step 3: Interactive Verification & Paint Grid -->
         <div class="space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -1974,40 +2113,81 @@
     const file = inputEl && inputEl.files && inputEl.files[0];
     if (!file) return;
     const statusEl = document.getElementById('schedParseStatusText');
-    if (statusEl) {
-      statusEl.textContent = 'กำลังวิเคราะห์ตารางเรียน...';
+    const previewWrap = document.getElementById('schedUploadedPreviewWrap');
+    const previewImg = document.getElementById('schedUploadedPreviewImg');
+    const previewImgWrap = document.getElementById('schedUploadedPreviewImgWrap');
+    const setStatus = (msg, isWarn = false) => {
+      if (!statusEl) return;
+      statusEl.textContent = msg;
+      statusEl.className = isWarn
+        ? 'text-[11px] font-medium text-amber-600 dark:text-amber-400'
+        : 'text-[11px] font-medium text-emerald-600 dark:text-emerald-400';
       statusEl.classList.remove('hidden');
-    }
+    };
+    const showPreview = (url, expanded = false) => {
+      if (!previewWrap || !previewImg) return;
+      if (url) {
+        previewImg.src = url;
+        previewWrap.classList.remove('hidden');
+        if (previewImgWrap) previewImgWrap.classList.toggle('hidden', !expanded);
+      } else {
+        previewWrap.classList.add('hidden');
+      }
+    };
+    setStatus('กำลังวิเคราะห์ตารางเรียน...', false);
     try {
       const lowerName = (file.name || '').toLowerCase();
-      if (lowerName.endsWith('.ics') || file.type === 'text/calendar') {
+      const isIcs = lowerName.endsWith('.ics') || file.type === 'text/calendar';
+      const isPdf = lowerName.endsWith('.pdf') || file.type === 'application/pdf';
+      const isImg = (file.type && file.type.startsWith('image/')) || /\.(png|jpe?g|webp|gif|bmp|heic|heif)$/i.test(lowerName);
+
+      if (isIcs) {
         const text = await file.text();
         const res = parseScheduleIcs(text);
         _draftSlots = cloneSlots(res.slots);
         _draftSource = 'ICS';
+        showPreview('');
         renderDraftInteractiveGrid();
-        if (statusEl) statusEl.textContent = `อ่านไฟล์ .ics สำเร็จ · พบเวลาเรียน ${res.count} ชม./สัปดาห์ (ตรวจสอบและปรับแก้ด้านล่างได้)`;
-        if (typeof window.showToast === 'function') window.showToast(`อ่านตารางเรียนจากไฟล์ .ics พบ ${res.count} ชม./สัปดาห์`, 'success');
-      } else if (lowerName.endsWith('.pdf') || file.type === 'application/pdf') {
+        if (res.count > 0) {
+          setStatus(`อ่านไฟล์ .ics สำเร็จ · พบเวลาเรียน ${res.count} ชม./สัปดาห์ (ตรวจสอบและปรับแก้ด้านล่างได้)`, false);
+          if (typeof window.showToast === 'function') window.showToast(`อ่านตารางเรียนจากไฟล์ .ics พบ ${res.count} ชม./สัปดาห์`, 'success');
+        } else {
+          setStatus('ไม่พบคาบเรียนในไฟล์ .ics นี้ — สามารถแตะเลือกช่องเวลาด้านล่างได้ทันที', true);
+          if (typeof window.showToast === 'function') window.showToast('ไม่พบคาบเรียนในไฟล์ .ics สามารถแตะเลือกช่องเวลาด้านล่างได้', 'warning');
+        }
+      } else if (isPdf) {
         const res = await parseSchedulePdfFile(file);
         _draftSlots = cloneSlots(res.slots);
         _draftSource = 'PDF';
+        showPreview(res.previewUrl || '', res.count === 0);
         renderDraftInteractiveGrid();
-        if (statusEl) statusEl.textContent = `สแกนไฟล์ PDF สำเร็จ (${res.formatLabel || 'KKU PDF'}) · พบเวลาเรียน ${res.count} ชม./สัปดาห์`;
-        if (typeof window.showToast === 'function') window.showToast(`อ่านตารางเรียน PDF สำเร็จ พบ ${res.count} ชม./สัปดาห์`, 'success');
-      } else if (file.type.startsWith('image/')) {
+        if (res.count > 0) {
+          setStatus(`สแกนไฟล์ PDF สำเร็จ (${res.formatLabel || 'KKU PDF'}) · พบเวลาเรียน ${res.count} ชม./สัปดาห์`, false);
+          if (typeof window.showToast === 'function') window.showToast(`อ่านตารางเรียน PDF สำเร็จ พบ ${res.count} ชม./สัปดาห์`, 'success');
+        } else {
+          setStatus('ยังไม่พบช่องเรียนจากไฟล์ PDF นี้โดยอัตโนมัติ — ดูภาพตัวอย่างด้านล่างแล้วแตะเลือกช่องเวลาได้ทันที', true);
+          if (typeof window.showToast === 'function') window.showToast('ไม่พบช่องเรียนอัตโนมัติจาก PDF สามารถดูภาพตัวอย่างและแตะเลือกเวลาด้านล่างได้', 'warning');
+        }
+      } else if (isImg) {
         const res = await parseScheduleImageFile(file);
         _draftSlots = cloneSlots(res.slots);
         _draftSource = res.format || 'IMAGE';
+        showPreview(res.previewUrl || '', res.count === 0);
         renderDraftInteractiveGrid();
-        if (statusEl) statusEl.textContent = `สแกนภาพสำเร็จ (${res.formatLabel || 'ตารางเรียน'}) · พบเวลาเรียน ${res.count} ชม./สัปดาห์ (แตะช่องเพื่อปรับแก้ได้)`;
-        if (typeof window.showToast === 'function') window.showToast(`สแกนตารางเรียน (${res.formatLabel || 'ภาพ'}) พบ ${res.count} ชม./สัปดาห์`, 'success');
+        if (res.count > 0) {
+          setStatus(`สแกนภาพสำเร็จ (${res.formatLabel || 'ตารางเรียน'}) · พบเวลาเรียน ${res.count} ชม./สัปดาห์ (แตะช่องเพื่อปรับแก้ได้)`, false);
+          if (typeof window.showToast === 'function') window.showToast(`สแกนตารางเรียน (${res.formatLabel || 'ภาพ'}) พบ ${res.count} ชม./สัปดาห์`, 'success');
+        } else {
+          setStatus('ยังไม่พบช่องเรียนจากภาพนี้โดยอัตโนมัติ (แนะนำอัปโหลดไฟล์ PDF ตารางเรียนจาก KKU Reg หรือภาพแคปแนวนอน) — ดูภาพด้านล่างแล้วแตะเลือกช่องเวลาได้เลย', true);
+          if (typeof window.showToast === 'function') window.showToast('ระบบยังไม่พบช่องเรียนอัตโนมัติจากภาพนี้ แนะนำใช้ไฟล์ PDF ตารางเรียน หรือแตะเลือกช่องเวลาด้านล่าง', 'warning');
+        }
       } else {
+        setStatus('รองรับไฟล์รูปภาพ (.png, .jpg), ไฟล์ PDF (.pdf) หรือไฟล์ปฏิทิน (.ics)', true);
         if (typeof window.showToast === 'function') window.showToast('รองรับไฟล์รูปภาพ (.png, .jpg), ไฟล์ PDF (.pdf) หรือไฟล์ปฏิทิน (.ics)', 'warning');
       }
     } catch (err) {
       console.error('Schedule parse error:', err);
-      if (statusEl) statusEl.textContent = 'ไม่สามารถอ่านไฟล์ได้ กรุณาแตะเลือกช่องเวลาด้านล่างด้วยตนเอง';
+      setStatus('ไม่สามารถอ่านไฟล์ได้ กรุณาแตะเลือกช่องเวลาด้านล่างด้วยตนเอง', true);
       if (typeof window.showToast === 'function') window.showToast('อ่านไฟล์ตารางเรียนไม่สำเร็จ สามารถแตะเลือกช่องเวลาด้านล่างได้ทันที', 'warning');
     } finally {
       inputEl.value = '';
@@ -2058,6 +2238,8 @@
     if (yearEl) yearEl.value = me ? getUserYearCode(me) : '';
     if (statusEl) { statusEl.textContent = ''; statusEl.classList.add('hidden'); }
     if (pasteEl) pasteEl.value = '';
+    const previewWrap = document.getElementById('schedUploadedPreviewWrap');
+    if (previewWrap) previewWrap.classList.add('hidden');
 
     _draftSlots = hasUploadedSchedule(me) ? cloneSlots(me.classSchedule.slots) : createEmptySlots();
     _draftSource = me?.classSchedule?.source || 'MANUAL';
