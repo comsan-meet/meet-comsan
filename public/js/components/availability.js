@@ -885,6 +885,137 @@
     return _pdfJsPromise;
   }
 
+  /**
+   * Exact Vector-Coordinate + Canvas-Color KKU PDF Parser
+   * Uses PDF.js text coordinates of time headers ("08.00-".."21.00-") & day labels ("จันทร์".."อาทิตย์")
+   * to lock exact cell geometry to sub-pixel precision, then samples rendered canvas for blue/green class blocks.
+   * Handles multi-row overflow days (e.g. Friday blue + green rows) and ignores peach Sat/Sun empty rows cleanly!
+   */
+  function parseKkuPdfByTextCoords(textItems, viewport, canvas) {
+    const w = canvas.width;
+    const h = canvas.height;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const imgData = ctx.getImageData(0, 0, w, h).data;
+    const getRgb = (x, y) => {
+      const xx = Math.min(w - 1, Math.max(0, Math.round(x)));
+      const yy = Math.min(h - 1, Math.max(0, Math.round(y)));
+      const idx = (yy * w + xx) * 4;
+      return [imgData[idx], imgData[idx + 1], imgData[idx + 2]];
+    };
+
+    const items = (textItems || []).map(it => {
+      const str = String(it.str || '').trim();
+      if (!str || !Array.isArray(it.transform)) return null;
+      const [vx, vy] = viewport.convertToViewportPoint(it.transform[4], it.transform[5]);
+      const vw = (it.width || 0) * (viewport.scale || 1);
+      return { str, x: vx, cx: vx + vw / 2, y: vy, w: vw };
+    }).filter(Boolean);
+
+    // 1. Locate time column headers: "08.00-", "09.00-", ..., "21.00-" (or "08:00-")
+    const hourCols = new Map();
+    items.forEach(it => {
+      const m = it.str.match(/^(\d{2})[.:]00\s*[-–—]?$/);
+      if (m && it.str.includes('-')) {
+        const hr = parseInt(m[1], 10);
+        if (HOURS.includes(hr) && !hourCols.has(hr)) {
+          hourCols.set(hr, it.cx);
+        }
+      }
+    });
+    // Fallback if "08.00-" and "09.00" are in the same token ("08.00-09.00")
+    if (hourCols.size < 8) {
+      items.forEach(it => {
+        const m = it.str.match(/^(\d{2})[.:]00\s*[-–—]\s*\d{2}[.:]00$/);
+        if (m) {
+          const hr = parseInt(m[1], 10);
+          if (HOURS.includes(hr) && !hourCols.has(hr)) hourCols.set(hr, it.cx);
+        }
+      });
+    }
+    if (hourCols.size < 8) return null;
+
+    const sortedHours = Array.from(hourCols.entries()).sort((a, b) => a[0] - b[0]);
+    const steps = [];
+    for (let i = 1; i < sortedHours.length; i++) {
+      const dh = sortedHours[i][0] - sortedHours[i - 1][0];
+      if (dh === 1) steps.push(sortedHours[i][1] - sortedHours[i - 1][1]);
+    }
+    steps.sort((a, b) => a - b);
+    const colStep = steps.length ? steps[Math.floor(steps.length / 2)] : 50;
+    const minTimeX = sortedHours[0][1] - colStep * 0.55;
+
+    // 2. Locate day labels in left column (cx < minTimeX)
+    const dayMatchers = [
+      { idx: 0, re: /^จันทร์$/ },
+      { idx: 1, re: /^อังคาร$/ },
+      { idx: 2, re: /^พุธ$/ },
+      { idx: 3, re: /^พฤหัสบดี$/ },
+      { idx: 4, re: /^ศุกร์$/ },
+      { idx: 5, re: /^เสาร์$/ },
+      { idx: 6, re: /^อาทิตย์$/ }
+    ];
+    const dayYs = [];
+    dayMatchers.forEach(dm => {
+      const hit = items.find(it => it.x < minTimeX && dm.re.test(it.str));
+      if (hit) dayYs.push({ dayIdx: dm.idx, y: hit.y });
+    });
+    if (dayYs.length < 5) return null;
+    dayYs.sort((a, b) => a.y - b.y);
+
+    // Standard single-row height = smallest gap between consecutive days (e.g. Mon->Tue)
+    const yDiffs = [];
+    for (let i = 1; i < dayYs.length; i++) {
+      const dy = dayYs[i].y - dayYs[i - 1].y;
+      if (dy > 20) yDiffs.push(dy);
+    }
+    yDiffs.sort((a, b) => a - b);
+    const baseRowH = yDiffs.length ? yDiffs[0] : 80;
+
+    // 3. Sample blue/green course blocks in every (day, sub-row, hour) cell!
+    const slots = createEmptySlots();
+    let total = 0;
+
+    for (let i = 0; i < dayYs.length; i++) {
+      const dayKey = DAYS[dayYs[i].dayIdx].key;
+      const yTop = dayYs[i].y - baseRowH * 0.46;
+      const yBot = (i < dayYs.length - 1)
+        ? (dayYs[i + 1].y - baseRowH * 0.46)
+        : (dayYs[i].y + baseRowH * 0.46);
+      const bandH = Math.max(20, yBot - yTop);
+      const numSubRows = Math.max(1, Math.round(bandH / baseRowH));
+      const subH = bandH / numSubRows;
+
+      for (let sr = 0; sr < numSubRows; sr++) {
+        const sy0 = Math.round(yTop + sr * subH + subH * 0.14);
+        const sy1 = Math.round(yTop + (sr + 1) * subH - subH * 0.14);
+
+        sortedHours.forEach(([hour, cx]) => {
+          const sx0 = Math.round(cx - colStep * 0.40);
+          const sx1 = Math.round(cx + colStep * 0.40);
+          let classPx = 0, cnt = 0;
+          for (let y = sy0; y <= sy1; y += 2) {
+            for (let x = sx0; x <= sx1; x += 2) {
+              const [r, g, b] = getRgb(x, y);
+              cnt++;
+              const isBlueBlock = (b - r >= 15 && b >= 175 && g >= 155);
+              const isGreenBlock = (g - r >= 22 && g >= 150);
+              if (isBlueBlock || isGreenBlock) classPx++;
+            }
+          }
+          if (cnt > 0 && (classPx / cnt) >= 0.14) {
+            if (!slots[dayKey].includes(hour)) {
+              slots[dayKey].push(hour);
+              total++;
+            }
+          }
+        });
+      }
+    }
+
+    DAYS.forEach(d => slots[d.key].sort((a, b) => a - b));
+    return { format: 'KKU_PDF', formatLabel: 'ตารางเรียน KKU (PDF)', slots, count: total };
+  }
+
   async function parseSchedulePdfFile(file) {
     const pdfjsLib = await loadPdfJs();
     const buf = await file.arrayBuffer();
@@ -898,6 +1029,15 @@
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     await page.render({ canvasContext: ctx, viewport }).promise;
+
+    try {
+      const tc = await page.getTextContent();
+      const exactRes = parseKkuPdfByTextCoords(tc.items, viewport, canvas);
+      if (exactRes && exactRes.count >= 1) return exactRes;
+    } catch (e) {
+      console.warn('PDF text-coord scan fallback to canvas:', e);
+    }
+
     return analyzeTimetableCanvas(canvas, true);
   }
 
