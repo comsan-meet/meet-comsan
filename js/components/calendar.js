@@ -55,26 +55,81 @@ const CALENDAR_COLOR_PALETTES = {
   slate: { label: 'เทาเข้ม (Slate)', bg: 'bg-slate-500/10 dark:bg-slate-500/20', text: 'text-slate-600 dark:text-slate-400', border: 'border-slate-500/30', dot: 'bg-slate-500', solid: 'bg-slate-600', hex: '#64748b' }
 };
 
-// Dynamic Category Helpers
+// Dynamic Category Helpers (supports both modern { key, color, icon } and legacy { id, color: '#hex' })
+function mapHexColorToPaletteKey(colorVal) {
+  const raw = String(colorVal || '').trim().toLowerCase();
+  if (!raw) return 'indigo';
+  if (CALENDAR_COLOR_PALETTES[raw]) return raw;
+  const hexMap = {
+    '#4f46e5': 'indigo',
+    '#6366f1': 'indigo',
+    '#3b82f6': 'blue',
+    '#10b981': 'emerald',
+    '#059669': 'emerald',
+    '#f59e0b': 'amber',
+    '#f43f5e': 'rose',
+    '#e11d48': 'rose',
+    '#a855f7': 'purple',
+    '#8b5cf6': 'purple',
+    '#06b6d4': 'cyan',
+    '#ec4899': 'pink',
+    '#f97316': 'orange',
+    '#14b8a6': 'teal',
+    '#64748b': 'slate'
+  };
+  return hexMap[raw] || 'indigo';
+}
+
+function defaultIconForCategoryKey(key) {
+  const k = String(key || '').toUpperCase();
+  if (k === 'MEETING') return 'users';
+  if (k === 'DEADLINE') return 'clock';
+  if (k === 'WORKSHOP') return 'laptop';
+  if (k === 'OTHER') return 'tag';
+  return 'star';
+}
+
 function getCalendarCategories() {
   const state = window.appState || {};
-  if (Array.isArray(state.calendarCategories) && state.calendarCategories.length > 0) {
-    return state.calendarCategories;
-  }
-  return [
-    { key: 'EVENT', label: 'กิจกรรมชมรม', color: 'indigo', icon: 'star' },
-    { key: 'MEETING', label: 'การประชุม', color: 'blue', icon: 'users' },
-    { key: 'DEADLINE', label: 'กำหนดส่งงาน', color: 'rose', icon: 'clock' },
-    { key: 'WORKSHOP', label: 'เวิร์กช็อป / อบรม', color: 'amber', icon: 'laptop' }
+  const rawList = (Array.isArray(state.calendarCategories) && state.calendarCategories.length > 0)
+    ? state.calendarCategories
+    : [
+        { key: 'EVENT', label: 'กิจกรรมชมรม', color: 'indigo', icon: 'star' },
+        { key: 'MEETING', label: 'การประชุม', color: 'blue', icon: 'users' },
+        { key: 'DEADLINE', label: 'กำหนดส่งงาน', color: 'rose', icon: 'clock' },
+        { key: 'WORKSHOP', label: 'เวิร์กช็อป / อบรม', color: 'amber', icon: 'laptop' }
+      ];
+
+  const seen = new Set();
+  const normalized = [];
+  rawList.forEach((c, idx) => {
+    if (!c || typeof c !== 'object') return;
+    const key = String(c.key || c.id || `CAT_${idx}`).trim();
+    if (!key || seen.has(key)) return;
+    seen.add(key);
+    normalized.push({
+      ...c,
+      key,
+      id: key,
+      label: String(c.label || key),
+      color: mapHexColorToPaletteKey(c.color),
+      icon: c.icon || defaultIconForCategoryKey(key)
+    });
+  });
+  return normalized.length > 0 ? normalized : [
+    { key: 'EVENT', id: 'EVENT', label: 'กิจกรรมชมรม', color: 'indigo', icon: 'star' }
   ];
 }
 
 function getCategoryMeta(key) {
   const categories = getCalendarCategories();
-  const found = categories.find(c => c && c.key === key) || categories[0] || {
-    key: 'EVENT', label: 'กิจกรรมชมรม', color: 'indigo', icon: 'star'
-  };
-  const colorKey = found.color || 'indigo';
+  const k = String(key || '').trim();
+  const found = categories.find(c => c && (c.key === k || c.id === k))
+    || (k === 'EVENT' ? categories.find(c => c.key === 'ACTIVITY') : null)
+    || (k === 'ACTIVITY' ? categories.find(c => c.key === 'EVENT') : null)
+    || categories[0]
+    || { key: 'EVENT', label: 'กิจกรรมชมรม', color: 'indigo', icon: 'star' };
+  const colorKey = mapHexColorToPaletteKey(found.color);
   const colorMeta = CALENDAR_COLOR_PALETTES[colorKey] || CALENDAR_COLOR_PALETTES.indigo;
   return {
     ...found,
@@ -84,7 +139,7 @@ function getCategoryMeta(key) {
     dot: colorMeta.dot,
     solid: colorMeta.solid,
     hex: colorMeta.hex,
-    icon: found.icon || 'star'
+    icon: found.icon || defaultIconForCategoryKey(found.key)
   };
 }
 
@@ -727,11 +782,7 @@ function renderAdminCalendarSection() {
             <select onchange="setCalendarCategoryFilter(this.value)"
               class="w-full h-10 text-xs bg-muted/50 border border-border rounded-full px-4 text-foreground font-semibold outline-none">
               <option value="ALL" ${window.calendarState.categoryFilter === 'ALL' ? 'selected' : ''}>ทุกหมวดหมู่ (${events.length})</option>
-              <option value="EVENT" ${window.calendarState.categoryFilter === 'EVENT' ? 'selected' : ''}>กิจกรรมชมรม</option>
-              <option value="MEETING" ${window.calendarState.categoryFilter === 'MEETING' ? 'selected' : ''}>การประชุม</option>
-              <option value="DEADLINE" ${window.calendarState.categoryFilter === 'DEADLINE' ? 'selected' : ''}>กำหนดส่งงาน</option>
-              <option value="WORKSHOP" ${window.calendarState.categoryFilter === 'WORKSHOP' ? 'selected' : ''}>เวิร์กช็อป / อบรม</option>
-              <option value="OTHER" ${window.calendarState.categoryFilter === 'OTHER' ? 'selected' : ''}>อื่นๆ</option>
+              ${getCalendarCategories().map(c => `<option value="${c.key}" ${window.calendarState.categoryFilter === c.key ? 'selected' : ''}>${c.label}</option>`).join('')}
             </select>
           </div>
         </div>
@@ -1227,7 +1278,7 @@ function renderCalendarCategoriesList() {
 
   container.innerHTML = categories.map(cat => {
     const colorMeta = CALENDAR_COLOR_PALETTES[cat.color] || CALENDAR_COLOR_PALETTES.indigo;
-    const isProtected = ['EVENT', 'MEETING', 'DEADLINE'].includes(cat.key);
+    const safeLabel = String(cat.label || '').replace(/'/g, "\\'");
     return `
       <div class="flex items-center justify-between p-2.5 rounded-xl bg-card border border-border/80 hover:bg-muted/40 transition">
         <div class="flex items-center gap-2.5 min-w-0">
@@ -1241,7 +1292,7 @@ function renderCalendarCategoriesList() {
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
           ${categories.length > 1 ? `
-            <button type="button" onclick="deleteCalendarCategory('${cat.key}', '${cat.label}')"
+            <button type="button" onclick="deleteCalendarCategory('${cat.key}', '${safeLabel}')"
               class="w-7 h-7 rounded-lg hover:bg-rose-500/10 text-muted-foreground hover:text-rose-500 flex items-center justify-center transition cursor-pointer"
               title="ลบประเภทนี้">
               <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
@@ -1277,7 +1328,7 @@ async function addNewCalendarCategory() {
   const key = 'CAT_' + Date.now().toString(36).toUpperCase();
 
   const categories = [...getCalendarCategories()];
-  categories.push({ key, label, color, icon });
+  categories.push({ key, id: key, label, color, icon });
 
   if (window.appState) {
     window.appState.calendarCategories = categories;
@@ -1362,9 +1413,23 @@ function populateCategorySelectOptions(selectedKey = 'EVENT') {
   if (!select) return;
 
   const categories = getCalendarCategories();
+  const req = String(selectedKey || '').trim();
+  let chosenKey = categories[0]?.key || 'EVENT';
+  if (categories.some(c => c.key === req)) {
+    chosenKey = req;
+  } else if (req === 'EVENT' && categories.some(c => c.key === 'ACTIVITY')) {
+    chosenKey = 'ACTIVITY';
+  } else if (req === 'ACTIVITY' && categories.some(c => c.key === 'EVENT')) {
+    chosenKey = 'EVENT';
+  }
+
   select.innerHTML = categories.map(c => `
-    <option value="${c.key}" ${c.key === selectedKey ? 'selected' : ''}>${c.label}</option>
+    <option value="${c.key}" ${c.key === chosenKey ? 'selected' : ''}>${c.label}</option>
   `).join('');
+  select.value = chosenKey;
+  if (typeof window.refreshCustomSelect === 'function') {
+    window.refreshCustomSelect(select);
+  }
 }
 
 // Render Event Color Swatches in Event Modal

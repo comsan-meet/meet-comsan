@@ -1490,10 +1490,42 @@ window.closeGlobalPromptDialog = closeGlobalPromptDialog;
       select.parentNode.insertBefore(wrapper, select.nextSibling);
     }
 
+    function renderWrapperIcons() {
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        try {
+          window.lucide.createIcons({ nodes: [wrapper] });
+        } catch (e) {
+          window.lucide.createIcons();
+        }
+      }
+    }
+
+    function syncSelectedVisual(selectedIndex, fallbackVal) {
+      const items = menu.querySelectorAll('.custom-select-item');
+      let hasMarked = false;
+      items.forEach((it, idx) => {
+        const matchByIdx = typeof selectedIndex === 'number' && selectedIndex >= 0 ? idx === selectedIndex : false;
+        const matchByVal = !hasMarked && typeof selectedIndex !== 'number' && it.dataset.value === String(fallbackVal);
+        const selected = !hasMarked && (matchByIdx || matchByVal);
+        if (selected) hasMarked = true;
+        it.classList.toggle('is-selected', selected);
+        const chk = it.querySelector('[data-lucide="check"], svg');
+        if (chk) {
+          chk.classList.toggle('opacity-100', selected);
+          chk.classList.toggle('opacity-0', !selected);
+        }
+      });
+    }
+
     // Function to populate / rebuild menu items
     function rebuildMenu() {
       menu.innerHTML = '';
       let currentSelectedText = '';
+      const activeIdx = select.selectedIndex >= 0
+        ? select.selectedIndex
+        : Array.from(select.options || []).findIndex((o) => o.value === select.value);
+      let optIdx = 0;
+      let markedOne = false;
 
       Array.from(select.children).forEach((child) => {
         if (child.tagName === 'OPTGROUP') {
@@ -1512,11 +1544,20 @@ window.closeGlobalPromptDialog = closeGlobalPromptDialog;
 
       function appendOptionItem(opt) {
         const item = document.createElement('div');
-        const isSelected = opt.selected || opt.value === select.value;
-        if (isSelected) currentSelectedText = opt.textContent;
+        const thisIdx = optIdx++;
+        const isSelected = !markedOne && (
+          activeIdx >= 0
+            ? thisIdx === activeIdx
+            : (opt.selected || opt.value === select.value)
+        );
+        if (isSelected) {
+          markedOne = true;
+          currentSelectedText = opt.textContent;
+        }
 
         item.className = `custom-select-item ${isSelected ? 'is-selected' : ''}`;
         item.dataset.value = opt.value;
+        item.dataset.optIndex = String(thisIdx);
         item.title = opt.textContent ? opt.textContent.trim() : '';
 
         const textSpan = document.createElement('span');
@@ -1532,37 +1573,25 @@ window.closeGlobalPromptDialog = closeGlobalPromptDialog;
 
         item.addEventListener('click', (e) => {
           e.stopPropagation();
-          selectOption(opt.value, opt.textContent);
+          selectOption(opt.value, opt.textContent, thisIdx);
         });
 
         menu.appendChild(item);
       }
 
       labelSpan.textContent = currentSelectedText || (select.options && select.options[0] ? select.options[0].textContent : '');
-      if (window.lucide && typeof window.lucide.createIcons === 'function') {
-        window.lucide.createIcons({ root: wrapper });
-      }
+      renderWrapperIcons();
     }
 
-    function selectOption(value, text) {
-      select.value = value;
+    function selectOption(value, text, optIdx) {
+      if (typeof optIdx === 'number' && select.options && select.options[optIdx]) {
+        select.selectedIndex = optIdx;
+      } else {
+        select.value = value;
+      }
       labelSpan.textContent = text;
 
-      // Update is-selected on items
-      menu.querySelectorAll('.custom-select-item').forEach((it) => {
-        const selected = it.dataset.value === String(value);
-        it.classList.toggle('is-selected', selected);
-        const chk = it.querySelector('[data-lucide="check"], svg');
-        if (chk) {
-          if (selected) {
-            chk.classList.remove('opacity-0');
-            chk.classList.add('opacity-100');
-          } else {
-            chk.classList.add('opacity-0');
-            chk.classList.remove('opacity-100');
-          }
-        }
-      });
+      syncSelectedVisual(typeof optIdx === 'number' ? optIdx : (select.selectedIndex >= 0 ? select.selectedIndex : undefined), value);
 
       closeMenu();
 
@@ -1593,9 +1622,7 @@ window.closeGlobalPromptDialog = closeGlobalPromptDialog;
         menu.classList.remove('is-upward');
       }
 
-      if (window.lucide && typeof window.lucide.createIcons === 'function') {
-        window.lucide.createIcons({ root: wrapper });
-      }
+      renderWrapperIcons();
     }
 
     function closeMenu() {
@@ -1635,6 +1662,8 @@ window.closeGlobalPromptDialog = closeGlobalPromptDialog;
         });
       }
     });
+
+    select._refreshCustomSelect = rebuildMenu;
 
     // MutationObserver to detect innerHTML / option changes on select
     const optionObserver = new MutationObserver(() => {
@@ -1725,6 +1754,15 @@ window.closeGlobalPromptDialog = closeGlobalPromptDialog;
   window.initAllCustomSelects = initAllCustomSelects;
   window.closeAllCustomSelects = closeAllCustomSelects;
   window.enhanceSelect = enhanceSelect;
+  window.refreshCustomSelect = (selOrId) => {
+    const el = typeof selOrId === 'string' ? document.getElementById(selOrId) : selOrId;
+    if (!el) return;
+    if (typeof el._refreshCustomSelect === 'function') {
+      el._refreshCustomSelect();
+    } else {
+      enhanceSelect(el);
+    }
+  };
 
   // Also hook into window.refreshIcons
   const oldRefreshIcons = window.refreshIcons;
