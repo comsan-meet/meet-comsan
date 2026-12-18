@@ -1961,19 +1961,19 @@
 
     let html = `
       <div class="space-y-6">
-        <!-- Top Banner & Vertically Stacked Actions (Maximizes Title/Description Width) -->
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-card border border-border/80 rounded-2xl p-5 sm:p-6 shadow-xs">
+        <!-- Top Banner & Responsive Actions (Full text width below lg; compact stacked actions on lg+) -->
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-card border border-border/80 rounded-2xl p-5 sm:p-6 shadow-xs">
           <div class="flex-1 min-w-0 flex items-start sm:items-center gap-3.5">
             <span class="w-11 h-11 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
               <i data-lucide="folder-kanban" class="h-5 w-5"></i>
             </span>
-            <div class="min-w-0 space-y-1">
+            <div class="min-w-0 flex-1 space-y-1">
               <h3 class="text-lg sm:text-xl font-extrabold text-foreground leading-snug">จัดการโครงการของชมรม (Projects)</h3>
               <p class="text-xs text-muted-foreground leading-relaxed">สร้าง แก้ไข ติดตามสถานะ โครงสร้างฝ่ายงาน เล่มโครงการ งบประมาณ และนำเข้ารายชื่อจาก Excel</p>
             </div>
           </div>
 
-          <div class="flex flex-col gap-2 w-full sm:w-[196px] shrink-0">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-col gap-2 w-full lg:w-[196px] shrink-0">
             <button type="button" onclick="openAdminProjectEditModal()"
               class="w-full h-9 px-4 rounded-full gradient-primary text-white text-xs font-bold shadow-sm transition active:scale-95 inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
               <i data-lucide="plus-circle" class="h-4 w-4 shrink-0"></i>

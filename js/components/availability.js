@@ -1302,31 +1302,31 @@
 
     root.innerHTML = `
       <div class="space-y-5">
-        <!-- Header Card (Consistent Stacked Vertical Buttons Layout) -->
+        <!-- Header Card (Full-width title/description on < lg; sleek single action button) -->
         <div class="bg-card text-card-foreground border border-border rounded-2xl p-4 sm:p-6 shadow-sm">
-          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
             <div class="flex items-start gap-3.5 min-w-0 flex-1">
               <span class="w-11 h-11 rounded-2xl bg-primary/15 text-primary border border-primary/25 flex items-center justify-center shrink-0 mt-0.5">
                 <i data-lucide="calendar-clock" class="h-5 w-5"></i>
               </span>
-              <div class="min-w-0 space-y-1">
+              <div class="min-w-0 flex-1 space-y-1.5">
                 <div class="flex items-center gap-2 flex-wrap">
                   <h2 class="text-lg sm:text-xl font-extrabold text-foreground leading-snug">ตารางเรียน & เวลาว่างสมาชิก</h2>
                   <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-primary/10 text-primary border border-primary/20 whitespace-nowrap shrink-0">${esc(activeOrg.name)}</span>
+                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold inline-flex items-center gap-1 whitespace-nowrap shrink-0 border ${myUploaded ? 'bg-emerald-500/12 border-emerald-500/30 text-emerald-700 dark:text-emerald-300' : 'bg-muted/70 border-border text-muted-foreground'}">
+                    <i data-lucide="${myUploaded ? 'check-circle-2' : 'clock'}" class="w-3 h-3 shrink-0"></i>
+                    <span>${myUploaded ? `อัปโหลดแล้ว · เรียน ${myBusyHours} ชม./สัปดาห์` : 'ยังไม่ได้อัปโหลดตารางเรียน'}</span>
+                  </span>
                 </div>
                 <p class="text-xs text-muted-foreground leading-relaxed">อัปโหลดตารางเรียนเพื่อวิเคราะห์ช่วงเวลาว่างของสมาชิกทั้งองค์กร แยกตามสาขา ชั้นปี หรือดูรายบุคคลสำหรับนัดประชุมและทำกิจกรรม</p>
               </div>
             </div>
-            <div class="flex flex-col gap-2 w-full sm:w-[216px] shrink-0">
+            <div class="flex items-center gap-2 w-full lg:w-auto shrink-0">
               <button type="button" onclick="openScheduleUploadModal()"
-                class="w-full h-9 px-4 rounded-full gradient-primary text-white text-xs font-bold shadow-sm hover:opacity-95 transition active:scale-95 inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
+                class="w-full sm:w-auto h-10 px-5 rounded-full gradient-primary text-white text-xs font-bold shadow-sm hover:opacity-95 transition active:scale-95 inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
                 <i data-lucide="${myUploaded ? 'calendar-check' : 'upload'}" class="w-3.5 h-3.5 shrink-0"></i>
                 <span>${myUploaded ? 'แก้ไขตารางเรียนของฉัน' : 'อัปโหลดตารางเรียนของฉัน'}</span>
               </button>
-              <div class="w-full h-9 px-3.5 rounded-full ${myUploaded ? 'bg-emerald-500/12 border-emerald-500/30 text-emerald-700 dark:text-emerald-300' : 'bg-muted/70 border-border text-muted-foreground'} border text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
-                <i data-lucide="${myUploaded ? 'check-circle-2' : 'clock'}" class="w-3.5 h-3.5 shrink-0"></i>
-                <span>${myUploaded ? `อัปโหลดแล้ว · เรียน ${myBusyHours} ชม./สัปดาห์` : 'คุณยังไม่ได้อัปโหลดตารางเรียน'}</span>
-              </div>
             </div>
           </div>
         </div>

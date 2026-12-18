@@ -676,8 +676,8 @@ function renderAdminCalendarSection() {
 
   let html = `
     <div class="bg-card text-card-foreground border border-border rounded-2xl p-5 sm:p-6 shadow-sm space-y-6">
-      <!-- Admin Header (Maximized Text Width + Clean Stacked Actions) -->
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border">
+      <!-- Admin Header (Full text width below lg; compact stacked actions on lg+) -->
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-border">
         <div class="flex-1 min-w-0 space-y-1">
           <h2 class="font-bold text-lg sm:text-xl flex items-center gap-2 text-primary leading-snug">
             <i data-lucide="calendar-days" class="w-5 h-5 shrink-0"></i>
@@ -686,7 +686,7 @@ function renderAdminCalendarSection() {
           <p class="text-xs text-muted-foreground leading-relaxed">วางแผนกิจกรรม มอบหมายหน้าที่ความรับผิดชอบ และนำเข้าไฟล์ปฏิทิน (.ics)</p>
         </div>
 
-        <div class="flex flex-col gap-2 w-full sm:w-auto shrink-0">
+        <div class="flex flex-col gap-2 w-full lg:w-auto shrink-0">
           <!-- Primary Action on Top -->
           <button type="button" onclick="openAddCalendarEventModal()"
             class="w-full h-9 px-4 rounded-full text-xs font-bold gradient-primary text-white shadow-sm transition inline-flex items-center justify-center gap-1.5 whitespace-nowrap active:scale-95 cursor-pointer">
