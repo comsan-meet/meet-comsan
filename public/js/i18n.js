@@ -50,6 +50,7 @@
     'โน้ตสรุปการประชุม': 'Meeting Notes',
     'โน้ตสรุปการประชุมของสมาชิก (PDF)': 'Member Meeting Notes (PDF)',
     'ปฏิทินงาน': 'Calendar',
+    'ตารางเรียน': 'Class Schedule',
     'เวลาว่าง': 'Availability',
     'ตารางเรียน & เวลาว่าง': 'Class Schedule & Availability',
     'ตารางเรียน & เวลาว่างสมาชิก': 'Member Schedules & Availability',

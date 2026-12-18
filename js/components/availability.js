@@ -1311,7 +1311,7 @@
               </span>
               <div class="min-w-0 flex-1 space-y-1.5">
                 <div class="flex items-center gap-2 flex-wrap">
-                  <h2 class="text-lg sm:text-xl font-extrabold text-foreground leading-snug">ตารางเรียน & เวลาว่างสมาชิก</h2>
+                  <h2 class="text-lg sm:text-xl font-extrabold text-foreground leading-snug">ตารางเรียน</h2>
                   <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-primary/10 text-primary border border-primary/20 whitespace-nowrap shrink-0">${esc(activeOrg.name)}</span>
                   <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold inline-flex items-center gap-1 whitespace-nowrap shrink-0 border ${myUploaded ? 'bg-emerald-500/12 border-emerald-500/30 text-emerald-700 dark:text-emerald-300' : 'bg-muted/70 border-border text-muted-foreground'}">
                     <i data-lucide="${myUploaded ? 'check-circle-2' : 'clock'}" class="w-3 h-3 shrink-0"></i>
