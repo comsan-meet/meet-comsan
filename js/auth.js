@@ -233,7 +233,7 @@
   // --- Theme Management (Default Light like Aura clean card unless user chose dark) ---
   function initTheme() {
     try {
-      const savedTheme = localStorage.getItem('comsan_theme');
+      const savedTheme = localStorage.getItem('comsan_theme') || localStorage.getItem('theme') || localStorage.getItem('COMSAN_THEME');
       const isDark = savedTheme === 'dark';
       document.documentElement.classList.toggle('dark', isDark);
       updateThemeToggleIcons(isDark);
@@ -242,11 +242,17 @@
 
   function toggleTheme() {
     const isDark = document.documentElement.classList.toggle('dark');
-    try { localStorage.setItem('comsan_theme', isDark ? 'dark' : 'light'); } catch (e) {}
+    const mode = isDark ? 'dark' : 'light';
+    try {
+      localStorage.setItem('comsan_theme', mode);
+      localStorage.setItem('theme', mode);
+      localStorage.setItem('COMSAN_THEME', mode);
+    } catch (e) {}
     updateThemeToggleIcons(isDark);
   }
 
   function updateThemeToggleIcons(isDark) {
+    // Match current theme directly: Light mode = Sun, Dark mode = Moon (consistent with main app)
     [
       ['themeSunIcon', 'themeMoonIcon'],
       ['mobileThemeSunIcon', 'mobileThemeMoonIcon']
@@ -254,8 +260,8 @@
       const sunIcon = document.getElementById(sunId);
       const moonIcon = document.getElementById(moonId);
       if (sunIcon && moonIcon) {
-        sunIcon.classList.toggle('hidden', !isDark);
-        moonIcon.classList.toggle('hidden', isDark);
+        sunIcon.classList.toggle('hidden', isDark);
+        moonIcon.classList.toggle('hidden', !isDark);
       }
     });
   }

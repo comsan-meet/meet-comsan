@@ -256,6 +256,7 @@ function applyTheme(mode) {
 
   localStorage.setItem('theme', mode);
   localStorage.setItem('COMSAN_THEME', mode);
+  localStorage.setItem('comsan_theme', effectiveMode);
   if (typeof window.renderAdminAnalyticsChart === 'function' && window.currentRole === 'ADMIN') {
     setTimeout(window.renderAdminAnalyticsChart, 50);
   }
