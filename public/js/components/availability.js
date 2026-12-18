@@ -496,6 +496,12 @@
     }
     if (bestStripeX < 0 || bestSegments.length < 3) return null;
 
+    // Filter out tiny sliver segments (e.g. taskbar/avatar edge fragments < 55% of median row height)
+    const segHeights = bestSegments.map(sg => sg.y1 - sg.y0 + 1).sort((a, b) => a - b);
+    const medianSegH = segHeights[Math.floor(segHeights.length / 2)] || 40;
+    bestSegments = bestSegments.filter(sg => (sg.y1 - sg.y0 + 1) >= Math.max(22, medianSegH * 0.55));
+    if (bestSegments.length < 3) return null;
+
     const classifyStripeDay = (r, g, b, prevDayIdx) => {
       const hue = rgbToHue(r, g, b);
       if (hue >= 38 && hue <= 72) return 0; // Yellow -> MON
@@ -516,7 +522,7 @@
         const [r, g, b] = getRgb(x, y);
         const avg = (r + g + b) / 3;
         const spread = Math.max(r, g, b) - Math.min(r, g, b);
-        if (avg >= 205 && avg <= 245 && spread <= 12) gridHit++;
+        if (avg >= 215 && avg <= 243 && spread <= 8) gridHit++;
       }
       if (gridHit >= Math.min(3, bestSegments.length)) { tableRightX = x; break; }
     }
@@ -584,7 +590,7 @@
         const cx1 = colXs[c + 1] - 4;
         if (cx1 <= cx0) continue;
 
-        let pastelCardPx = 0, vividOverlayPx = 0, cnt = 0;
+        let pastelCardPx = 0, vividOverlayPx = 0, orangeMascotPx = 0, cnt = 0;
         for (let y = cy0; y <= cy1; y += 2) {
           for (let x = cx0; x <= cx1; x += 2) {
             const [r, g, b] = getRgb(x, y);
@@ -593,14 +599,17 @@
             const spread = mx - mn;
             const sat = mx === 0 ? 0 : spread / mx;
             const avg = (r + g + b) / 3;
-            if (sat > 0.55 && avg < 210) {
+            if (r >= 175 && (r - b) >= 110 && g <= 185) {
+              orangeMascotPx++;
+              vividOverlayPx++;
+            } else if (sat > 0.55 && avg < 210) {
               vividOverlayPx++;
             } else if (spread >= 7 || avg < 236) {
               pastelCardPx++;
             }
           }
         }
-        if (cnt > 0 && (vividOverlayPx / cnt) > 0.04) continue;
+        if (cnt > 0 && ((vividOverlayPx / cnt) > 0.08 || (orangeMascotPx / cnt) > 0.03)) continue;
         if (cnt > 0 && (pastelCardPx / cnt) >= 0.18) {
           if (!slots[dayKey].includes(hour)) {
             slots[dayKey].push(hour);
@@ -623,7 +632,7 @@
     const isHeaderGray = (r, g, b) => {
       const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
       const avg = (r + g + b) / 3;
-      return (mx - mn) <= 18 && avg >= 185 && avg <= 234;
+      return (mx - mn) <= 26 && avg >= 175 && avg <= 238;
     };
     const isPeachDay = (r, g, b) => r >= 220 && g >= 165 && g <= 220 && b >= 120 && b <= 185 && (r - b) >= 45;
 
