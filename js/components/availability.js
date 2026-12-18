@@ -612,9 +612,14 @@
    * white Mon-Fri empty cells & peach/orange Sat-Sun empty cells (explicitly ignored!).
    */
   function detectKkuPdfGrid(getRgb, w, h) {
-    const isDarkBorder = (r, g, b) => ((r + g + b) / 3) <= 105;
+    // Official KKU PDF draws thin black table borders AND red course-box borders (#C00000/#FF0000) along row edges!
+    const isDarkBorder = (r, g, b) => {
+      const avg = (r + g + b) / 3;
+      if (avg <= 125) return true;
+      return (r - g >= 55 && r - b >= 55 && r >= 120);
+    };
 
-    // 1. Find horizontal black grid lines spanning >= 55% of image width
+    // 1. Find horizontal table grid lines spanning >= 52% of image width
     const hLines = [];
     for (let y = Math.floor(h * 0.04); y < Math.floor(h * 0.96); y++) {
       let bestSpan = 0, bestX0 = 0, bestX1 = 0;
@@ -624,7 +629,7 @@
         if (isDarkBorder(r, g, b)) {
           if (curX0 < 0) curX0 = x;
           lastDarkX = x;
-        } else if (curX0 >= 0 && (x - lastDarkX) > 6) {
+        } else if (curX0 >= 0 && (x - lastDarkX) > 10) {
           const span = lastDarkX - curX0 + 1;
           if (span > bestSpan) { bestSpan = span; bestX0 = curX0; bestX1 = lastDarkX; }
           curX0 = -1; lastDarkX = -1;
@@ -646,7 +651,6 @@
     const mainLines = [];
     for (let i = 0; i < hLines.length; i++) {
       const ln = hLines[i];
-      // A real table top/row line has vertical dark border right below it at x0 and x1
       let vHit = 0;
       const checkYEnd = Math.min(h - 2, ln.y + 16);
       for (let dy = 3; dy <= checkYEnd - ln.y; dy++) {
@@ -674,7 +678,7 @@
       for (let y = hdrY0 + 3; y <= hdrY1 - 3; y++) {
         const [r, g, b] = getRgb(x, y);
         n++;
-        if ((r + g + b) / 3 <= 125) darkCnt++;
+        if ((r + g + b) / 3 <= 135) darkCnt++;
       }
       const isLine = n > 0 && (darkCnt / n) >= 0.78;
       if (isLine && !inCol) { inCol = true; cStart = x; }
@@ -699,16 +703,15 @@
       const y1 = mainLines[r + 1].y - 2;
       if (y1 - y0 < 16) continue;
 
-      // Detect dark Thai day label in left cell (blank overflow row under Friday has ~0% dark text!)
-      let textPx = 0, cellPx = 0;
-      for (let y = y0 + 3; y <= y1 - 3; y++) {
+      // Detect dark Thai day label in left cell (blank overflow row under Friday has ~0 dark pixels!)
+      let textPx = 0;
+      for (let y = y0 + 4; y <= y1 - 4; y++) {
         for (let x = dayColX0 + 4; x <= dayColX1 - 4; x++) {
           const [rr, gg, bb] = getRgb(x, y);
-          cellPx++;
-          if ((rr + gg + bb) / 3 <= 115) textPx++;
+          if ((rr + gg + bb) / 3 <= 165) textPx++;
         }
       }
-      const hasLabel = cellPx > 0 && (textPx / cellPx) >= 0.004;
+      const hasLabel = textPx >= 10;
       if (hasLabel || curDayIdx === -1) curDayIdx++;
       if (curDayIdx >= DAYS.length) break;
       const dayKey = DAYS[curDayIdx].key;
