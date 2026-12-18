@@ -165,15 +165,79 @@
     'องค์กรและโหมดการใช้งาน': 'Organization & Workspace',
     'สลับองค์กร': 'Switch Organization',
 
-    // --- Dashboard & Analytics ---
+    // --- Page Headers & Subtitles (Admin & User) ---
+    'จัดการการประชุม': 'Meeting Management',
+    'ควบคุมสถานะการประชุม วาระ และภาพรวมแบบเรียลไทม์': 'Control meeting status, agenda, and real-time overview',
+    'ระบบจัดการการประชุม COMSAN': 'COMSAN Meeting Management System',
+    'ระบบจัดการการประชุม': 'Meeting Management System',
+    'ห้องแชททางการ (Admin)': 'Official Admin Chat',
+    'ติดต่อสื่อสารกับสมาชิกและห้องประชุมรวมในฐานะผู้ดำเนินการ': 'Communicate with members and the main room as moderator',
+    'เช็คชื่อผู้เข้าร่วม': 'Participant Check-In',
+    'สแกน QR Code และตรวจสอบสถานะการเข้าร่วมประชุม': 'Scan QR codes and monitor attendance status',
+    'สร้างการลงคะแนน': 'Voting & Motions',
+    'เปิดญัตติใหม่และควบคุมการลงมติในที่ประชุม': 'Create motions and control live voting',
+    'คิวผู้ขอพูด': 'Speaker Queue',
+    'จัดลำดับผู้ยกมือขออภิปรายและจับเวลา': 'Manage speaker queue order and speaking timer',
+    'เพิ่มและแก้ไขกำหนดการประชุมขององค์กร': 'Add and edit organization schedules & meetings',
+    'โครงการของชมรม': 'Organization Projects',
+    'จัดการและติดตามความคืบหน้าโครงการ เล่มโครงการ งบประมาณ และผู้เกี่ยวข้อง': 'Track project progress, documents, budgets, and team members',
+    'ตั้งค่าถ่ายทอดสด': 'Live Stream Settings',
+    'จัดการลิงก์สัญญาณภาพสดและห้องประชุมออนไลน์': 'Manage live stream links and online meeting rooms',
+    'โน้ตสรุปสมาชิก': 'Member Notes',
+    'ตรวจสอบบันทึกการประชุมที่สมาชิกส่งเข้ามา': 'Review meeting notes submitted by members',
+    'วงล้อสุ่มชื่อ': 'Random Name Wheel',
+    'สุ่มชื่อสมาชิกในที่ประชุมพร้อมเอฟเฟกต์เสียง': 'Randomly pick members with sound effects',
+    'ประวัติและสรุปผล': 'History & Summary',
+    'รายงานผลการประชุมและส่งออกข้อมูล': 'View meeting reports and export attendance data',
+    'จัดการรหัสผ่านและการตั้งค่าผู้ดูแลระบบ': 'Manage passwords and administrator settings',
+    'ปรับแต่งหน้าต้อนรับบนมือถือ ภาพพื้นหลัง และข้อความของระบบ': 'Customize mobile onboarding slides, backgrounds, and system text',
+    'จัดการการเชื่อมต่อ Supabase (Cloud) และ MySQL / MariaDB': 'Manage Supabase (Cloud) and MySQL / MariaDB connections',
+    'กลับหน้าหลัก': 'Back to Home',
+    'รายการการลงคะแนนทั้งหมดในระบบ': 'All active and past voting motions',
+    'ส่งคำขออภิปรายและตรวจสอบลำดับคิวในที่ประชุม': 'Request to speak and check your queue position',
+    'แชตห้องประชุม': 'Meeting Chat',
+    'พูดคุยแลกเปลี่ยนความคิดเห็นระหว่างการประชุม': 'Discuss and share updates during the meeting',
+    'จัดการข้อมูลของคุณ': 'Manage your personal profile and settings',
+    'ผู้ดำเนินการ': 'Moderator',
+
+    // --- Dashboard, Charts & Seating ---
     'สถิติและสรุปผลภาพรวม': 'Overview Analytics',
     'เลือกดูสรุปผลโหวต หรืออัตราการเข้าร่วมประชุม พร้อมปรับเปลี่ยนประเภทกราฟได้ตามต้องการ': 'View voting results or attendance rates with customizable chart types',
     'อัตราการเข้าประชุม': 'Attendance Rate',
+    'อัตราการเข้าร่วมประชุม': 'Attendance Rate',
+    'อัตราการเข้าร่วมกิจกรรม': 'Activity Attendance Rate',
     'สรุปผลโหวต': 'Voting Results',
+    'ข้อมูลย้อนหลัง': 'History',
+    'รอบ:': 'Session:',
+    'ญัตติ:': 'Motion:',
     'ประเภทกราฟ:': 'Chart Type:',
     'โดนัท': 'Donut',
     'พาย': 'Pie',
     'แท่ง': 'Bar',
+    'กราฟโดนัท': 'Donut Chart',
+    'พายชาร์ต': 'Pie Chart',
+    'กราฟแท่ง': 'Bar Chart',
+    'เลือกดูข้อมูลการประชุมหรือกิจกรรมย้อนหลัง': 'Select current or past meeting/activity session',
+    'ยังไม่มีข้อมูลที่จะแสดงผล': 'No data to display yet',
+    'ไม่มีญัตติ': 'No motions',
+    'ไม่มีข้อมูลการโหวต': 'No voting data',
+    'ไม่มีข้อมูลญัตติที่เปิดโหวตในรายการนี้': 'No voting motions in this session',
+    'เปิดโหวต': 'Open',
+    'ปิดโหวตแล้ว': 'Closed',
+    'ปิด': 'Close',
+    'เปิด': 'Open',
+    '(โหวตลับ)': '(Secret Ballot)',
+    'แจ้งลา': 'On Leave',
+    'ยังไม่มา / ขาด': 'Not Checked In / Absent',
+    'ผู้เข้าร่วมการประชุม': 'Meeting Participants',
+    'คลิกที่วงกลมที่นั่งเพื่อเช็คชื่อด่วน หรือสลับดูสีตามผลการโหวต': 'Click any seat circle for quick check-in or switch to voting result colors',
+    'แสดงผังให้ผู้ใช้งาน': 'Show Seating to Members',
+    'การเข้าประชุม': 'Attendance',
+    'ผลโหวตในหัวข้อล่าสุด': 'Latest Vote Results',
+    'สมาชิกชมรมทั้งหมด': 'All Members',
+    'เห็นด้วย': 'Approve',
+    'ไม่เห็นด้วย': 'Reject',
+    'งดออกเสียง': 'Abstain',
 
     // --- Summary & Attendance ---
     'รายชื่อสมาชิกชมรม': 'Member Roster',
@@ -297,10 +361,20 @@
     ['นำสมาชิกออกจาก ', 'Remove member from '],
     ['คำขอที่ถูกปฏิเสธ (', 'Rejected Requests ('],
     ['เหตุผล: ', 'Reason: '],
-    ['ทุกหมวดหมู่ (', 'All Categories (']
+    ['ทุกหมวดหมู่ (', 'All Categories ('],
+    ['ล่าสุด: ', 'Latest: '],
+    ['[เปิดโหวต] ', '[Open] '],
+    ['สวัสดี, คุณ', 'Hello, '],
+    ['สวัสดี, ', 'Hello, '],
+    ['อนุมัติคำขอสร้างบัญชี แก้ไขข้อมูล และจัดการสิทธิ์สมาชิก (', 'Approve account requests, edit profiles, and manage member roles (']
   ];
 
   const REGEX_RULES = [
+    [/^เข้าประชุมจริง\s+(\d+)\s+จาก\s+(\d+)\s+คน\s*\(([^)]+)\)$/, 'Attended $1 of $2 members ($3)'],
+    [/^เข้าร่วมจริง\s+(\d+)\s+จาก\s+(\d+)\s+คน\s*\(([^)]+)\)$/, 'Participated $1 of $2 members ($3)'],
+    [/^ใช้สิทธิ์แล้ว\s+(\d+)\s+จาก\s+(\d+)\s+คน\s*\(([^)]+)\)$/, 'Voted $1 of $2 members ($3)'],
+    [/^สมาชิกทั้งหมด\s+(\d+)\s+คน$/, 'Total $1 members'],
+    [/^(\d+)\s+เสียง$/, '$1 votes'],
     [/^(\d+)\s+บัญชี$/, '$1 accounts'],
     [/^(\d+)\s+องค์กร$/, '$1 orgs'],
     [/^(\d+)\s+รายการ$/, '$1 items'],
@@ -332,7 +406,8 @@
       if (trimmed.startsWith(thPre)) {
         const rest = trimmed.slice(thPre.length)
           .replace('(ตัวเลขเท่านั้น · ห้ามซ้ำ)', '(numbers only · unique)')
-          .replace('(เสร็จสิ้นแล้ว)', '(Ended)');
+          .replace('(เสร็จสิ้นแล้ว)', '(Ended)')
+          .replace(/\s*บัญชี\)$/, ' accounts)');
         return leading + enPre + rest + trailing;
       }
     }
@@ -496,6 +571,9 @@
     if (document.body) {
       applyTree(document.body, lang);
       if (lang === 'en') ensureObserver();
+    }
+    if (typeof window.renderAdminAnalyticsChart === 'function') {
+      try { window.renderAdminAnalyticsChart(); } catch (e) {}
     }
 
     if (!options.silent && typeof window.showToast === 'function') {

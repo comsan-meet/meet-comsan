@@ -433,7 +433,10 @@ function renderAdminAnalyticsChart() {
     ];
 
     items.forEach(it => {
-      labels.push(it.label);
+      const displayLbl = (typeof window.getAppLanguage === 'function' && window.getAppLanguage() === 'en' && window.ComsanI18n)
+        ? window.ComsanI18n.translateText(it.label)
+        : it.label;
+      labels.push(displayLbl);
       dataValues.push(it.count);
       bgColors.push(it.color);
       borderColors.push(it.color);
