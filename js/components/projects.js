@@ -1963,7 +1963,7 @@
       <div class="space-y-6">
         <!-- Top Banner & Responsive Actions (Full text width below lg; compact stacked actions on lg+) -->
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-card border border-border/80 rounded-2xl p-5 sm:p-6 shadow-xs">
-          <div class="flex-1 min-w-0 flex items-start sm:items-center gap-3.5">
+          <div class="w-full lg:w-auto lg:flex-1 min-w-0 flex items-start sm:items-center gap-3.5">
             <span class="w-11 h-11 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
               <i data-lucide="folder-kanban" class="h-5 w-5"></i>
             </span>

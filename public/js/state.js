@@ -595,8 +595,40 @@ function normalizeState(raw) {
       folderId: typeof raw.googleDrive.folderId === 'string' ? raw.googleDrive.folderId.trim() : '',
       folderUrl: typeof raw.googleDrive.folderUrl === 'string' ? raw.googleDrive.folderUrl.trim() : ''
     } : { scriptUrl: '', folderId: '', folderUrl: '' },
-    systemVersion: raw.systemVersion || defaultState.systemVersion || '2.0.1',
-    versionNotes: raw.versionNotes || defaultState.versionNotes || null
+    systemVersion: (() => {
+      try {
+        const gRaw = localStorage.getItem('comsan_global_system_version');
+        if (gRaw) {
+          const g = JSON.parse(gRaw);
+          if (g && g.systemVersion && Number(g.versionUpdatedAt || 0) >= Number(raw.versionUpdatedAt || 0)) {
+            return g.systemVersion;
+          }
+        }
+      } catch (e) {}
+      return raw.systemVersion || defaultState.systemVersion || '2.0.1';
+    })(),
+    versionNotes: (() => {
+      try {
+        const gRaw = localStorage.getItem('comsan_global_system_version');
+        if (gRaw) {
+          const g = JSON.parse(gRaw);
+          if (g && g.systemVersion && Number(g.versionUpdatedAt || 0) >= Number(raw.versionUpdatedAt || 0) && g.versionNotes) {
+            return g.versionNotes;
+          }
+        }
+      } catch (e) {}
+      return raw.versionNotes || defaultState.versionNotes || null;
+    })(),
+    versionUpdatedAt: (() => {
+      try {
+        const gRaw = localStorage.getItem('comsan_global_system_version');
+        if (gRaw) {
+          const g = JSON.parse(gRaw);
+          return Math.max(Number(raw.versionUpdatedAt || 0), Number(g?.versionUpdatedAt || 0));
+        }
+      } catch (e) {}
+      return Number(raw.versionUpdatedAt || 0);
+    })()
   };
 }
 

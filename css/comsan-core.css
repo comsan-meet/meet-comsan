@@ -1746,3 +1746,11 @@ main button.sched-grid-cell.sched-cell-selected {
   position: relative;
   z-index: 3;
 }
+
+/* Safari / iPadOS flex-col safety: prevent flex-basis:0% collapse and vertical word-wrap overlap */
+@media (max-width: 1023px) {
+  main .flex-col.lg\:flex-row > *:first-child {
+    width: 100%;
+    flex: 0 0 auto;
+  }
+}

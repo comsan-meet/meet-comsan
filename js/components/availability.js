@@ -1485,11 +1485,11 @@
         <div class="space-y-5">
           <div class="bg-card text-card-foreground border border-border rounded-2xl p-4 sm:p-6 shadow-sm">
             <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-              <div class="flex items-start gap-3.5 min-w-0 flex-1">
+              <div class="flex items-start gap-3.5 w-full lg:w-auto lg:flex-1 min-w-0">
                 <span class="w-11 h-11 rounded-2xl bg-primary/15 text-primary border border-primary/25 flex items-center justify-center shrink-0 mt-0.5">
                   <i data-lucide="calendar-clock" class="h-5 w-5"></i>
                 </span>
-                <div class="min-w-0 flex-1 space-y-1.5">
+                <div class="min-w-0 flex-1 w-full space-y-1.5">
                   <div class="flex items-center gap-2 flex-wrap">
                     <h2 class="text-lg sm:text-xl font-extrabold text-foreground leading-snug">ตารางเรียน</h2>
                     <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-primary/10 text-primary border border-primary/20 whitespace-nowrap shrink-0">${esc(activeOrg.name)}</span>
@@ -1501,7 +1501,7 @@
                   <p class="text-xs text-muted-foreground leading-relaxed">อัปโหลดตารางเรียนของคุณเพื่อนำมารวมคำนวณใน Heatmap เวลาว่างขององค์กร</p>
                 </div>
               </div>
-              <div class="flex items-center gap-2 w-full lg:w-auto shrink-0">
+              <div class="flex items-center gap-2 w-full lg:w-auto lg:shrink-0">
                 <button type="button" onclick="openScheduleUploadModal()"
                   class="w-full sm:w-auto h-10 px-5 rounded-full gradient-primary text-white text-xs font-bold shadow-sm hover:opacity-95 transition active:scale-95 inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
                   <i data-lucide="${myUploaded ? 'calendar-check' : 'upload'}" class="w-3.5 h-3.5 shrink-0"></i>
@@ -1554,11 +1554,11 @@
         <!-- Header Card (Full-width title/description on < lg; sleek single action button) -->
         <div class="bg-card text-card-foreground border border-border rounded-2xl p-4 sm:p-6 shadow-sm">
           <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-            <div class="flex items-start gap-3.5 min-w-0 flex-1">
+            <div class="flex items-start gap-3.5 w-full lg:w-auto lg:flex-1 min-w-0">
               <span class="w-11 h-11 rounded-2xl bg-primary/15 text-primary border border-primary/25 flex items-center justify-center shrink-0 mt-0.5">
                 <i data-lucide="calendar-clock" class="h-5 w-5"></i>
               </span>
-              <div class="min-w-0 flex-1 space-y-1.5">
+              <div class="min-w-0 flex-1 w-full space-y-1.5">
                 <div class="flex items-center gap-2 flex-wrap">
                   <h2 class="text-lg sm:text-xl font-extrabold text-foreground leading-snug">ตารางเรียน</h2>
                   <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-primary/10 text-primary border border-primary/20 whitespace-nowrap shrink-0">${esc(activeOrg.name)}</span>
@@ -1570,7 +1570,7 @@
                 <p class="text-xs text-muted-foreground leading-relaxed">วิเคราะห์ช่วงเวลาว่าง ตรวจดูและแก้ไขตารางเรียนรายบุคคล แยกตามสาขา และชั้นปี</p>
               </div>
             </div>
-            <div class="flex items-center gap-2 w-full lg:w-auto shrink-0">
+            <div class="flex items-center gap-2 w-full lg:w-auto lg:shrink-0">
               <button type="button" onclick="openScheduleUploadModal()"
                 class="w-full sm:w-auto h-10 px-5 rounded-full gradient-primary text-white text-xs font-bold shadow-sm hover:opacity-95 transition active:scale-95 inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
                 <i data-lucide="${myUploaded ? 'calendar-check' : 'upload'}" class="w-3.5 h-3.5 shrink-0"></i>
@@ -1621,7 +1621,7 @@
 
         <!-- Edge-to-Edge Balanced Filter & View Mode Toolbar -->
         <div class="bg-card border border-border rounded-2xl p-3 sm:p-4 shadow-2xs flex flex-col lg:flex-row lg:items-center gap-2.5">
-          <div class="relative flex-1 min-w-0 w-full">
+          <div class="relative w-full lg:w-auto lg:flex-1 min-w-0">
             <i data-lucide="search" class="w-4 h-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
             <input type="text" value="${esc(_searchQuery)}" oninput="setAvailabilitySearch(this.value)"
               placeholder="ค้นหาชื่อเล่น, ชื่อจริง หรือรหัสสมาชิก..."
@@ -1679,14 +1679,14 @@
     return `
       <div class="bg-card border border-border rounded-2xl p-4 sm:p-5 shadow-sm space-y-3.5">
         <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-          <div class="min-w-0">
+          <div class="w-full lg:w-auto lg:flex-1 min-w-0">
             <h3 class="text-sm sm:text-base font-extrabold text-foreground flex items-center gap-2">
               <i data-lucide="grid" class="w-4 h-4 text-emerald-500 shrink-0"></i>
               <span>Heatmap ตารางเรียน & เวลาว่างรายสัปดาห์ (07:00 – 22:00)</span>
             </h3>
             <p class="text-[11px] text-muted-foreground mt-0.5">${subtitle}</p>
           </div>
-          <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+          <div class="flex flex-wrap items-center gap-2.5 w-full lg:w-auto lg:shrink-0">
             <div class="inline-flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground">
               <span>${isBusyMode ? '0% ว่าง' : '0%'}</span>
               <span class="w-24 sm:w-28 h-2.5 rounded-full border border-border/60 inline-block" style="background:${scaleGradient}"></span>

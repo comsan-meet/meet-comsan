@@ -733,7 +733,7 @@ function renderAdminCalendarSection() {
     <div class="bg-card text-card-foreground border border-border rounded-2xl p-5 sm:p-6 shadow-sm space-y-6">
       <!-- Admin Header (Full text width below lg; compact stacked actions on lg+) -->
       <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-border">
-        <div class="flex-1 min-w-0 space-y-1">
+        <div class="w-full lg:w-auto lg:flex-1 min-w-0 space-y-1">
           <h2 class="font-bold text-lg sm:text-xl flex items-center gap-2 text-primary leading-snug">
             <i data-lucide="calendar-days" class="w-5 h-5 shrink-0"></i>
             <span>จัดการปฏิทินงานชมรม</span>
@@ -767,7 +767,7 @@ function renderAdminCalendarSection() {
 
       <!-- Unified Responsive Toolbar (Full-width edge-to-edge on Mobile, single aligned row on Desktop) -->
       <div class="flex flex-col lg:flex-row lg:items-center gap-2.5">
-        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1 min-w-0">
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full lg:w-auto lg:flex-1 min-w-0">
           <!-- Search Input (Full width on mobile, expands cleanly on desktop) -->
           <div class="relative flex-1 min-w-0">
             <i data-lucide="search" class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"></i>

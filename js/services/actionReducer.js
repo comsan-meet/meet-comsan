@@ -364,10 +364,53 @@
 
       case 'admin:updateSystemVersion': {
         if (payload && payload.version) {
-          state.systemVersion = String(payload.version).trim();
-          state.versionNotes = payload.notes || null;
+          const ver = String(payload.version).trim();
+          const releaseDate = (payload.notes && payload.notes.releaseDate)
+            || payload.releaseDate
+            || new Date().toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric' });
+          const features = Array.isArray(payload.features)
+            ? payload.features
+            : (Array.isArray(payload.notes?.features) ? payload.notes.features : []);
+          const bugFixes = Array.isArray(payload.bugFixes)
+            ? payload.bugFixes
+            : (Array.isArray(payload.notes?.bugFixes) ? payload.notes.bugFixes : []);
+          const notesObj = { version: ver, releaseDate, features, bugFixes };
+          const updatedAtMs = Date.now();
+
+          state.systemVersion = ver;
+          state.versionNotes = notesObj;
+          state.versionUpdatedAt = updatedAtMs;
+
+          try {
+            localStorage.setItem('comsan_global_system_version', JSON.stringify({
+              systemVersion: ver,
+              versionNotes: notesObj,
+              versionUpdatedAt: updatedAtMs
+            }));
+            if (typeof window !== 'undefined' && window.OrgManager && typeof window.OrgManager.getOrganizations === 'function') {
+              window.OrgManager.getOrganizations().forEach(org => {
+                if (!org || !org.id) return;
+                const key = org.id === 'org_comsan' ? 'COMSAN_HYBRID_STATE_V5' : `COMSAN_ORG_STATE_${org.id}_V5`;
+                const rawCached = localStorage.getItem(key);
+                if (!rawCached) return;
+                try {
+                  const parsed = JSON.parse(rawCached);
+                  if (parsed && typeof parsed === 'object') {
+                    parsed.systemVersion = ver;
+                    parsed.versionNotes = notesObj;
+                    parsed.versionUpdatedAt = updatedAtMs;
+                    localStorage.setItem(key, JSON.stringify(parsed));
+                  }
+                } catch (e2) {}
+              });
+            }
+          } catch (e) {}
+
+          result = { ok: true, systemVersion: ver, versionNotes: notesObj };
+        } else {
+          result = { ok: false, message: 'กรุณาระบุเลขเวอร์ชันระบบ' };
+          shouldPersist = false;
         }
-        result = { ok: true };
         break;
       }
 

@@ -150,11 +150,15 @@
             'admin:removeFromOrg',
             'admin:toggleAdminRole',
             'admin:toggleAccountStatus',
-            'admin:deleteAccount'
+            'admin:deleteAccount',
+            'admin:updateSystemVersion'
           ]);
           if (accountEvents.has(event)) {
             this.saveAccountsRegistryFromState(window.appState);
             this.scheduleSaveToSupabase(window.appState, true);
+            if (event === 'admin:updateSystemVersion') {
+              this.propagateGlobalVersionToAllOrgs(window.appState);
+            }
           } else if (event === 'file:upload') {
             this.scheduleSaveToSupabase(window.appState, true);
           } else {
@@ -708,6 +712,23 @@
       state.users = mergedUsers;
       state.pendingAccounts = pendingList;
       state.deletedUserIds = Array.from(deletedSet).slice(-300);
+
+      // Sync global systemVersion & release notes across all organizations
+      const regVerTs = Number(reg.versionUpdatedAt || 0);
+      const localVerTs = Number(state.versionUpdatedAt || 0);
+      if (reg.systemVersion && regVerTs >= localVerTs) {
+        state.systemVersion = String(reg.systemVersion).trim();
+        if (reg.versionNotes) state.versionNotes = reg.versionNotes;
+        state.versionUpdatedAt = regVerTs || Date.now();
+        try {
+          localStorage.setItem('comsan_global_system_version', JSON.stringify({
+            systemVersion: state.systemVersion,
+            versionNotes: state.versionNotes || null,
+            versionUpdatedAt: state.versionUpdatedAt
+          }));
+        } catch (e) {}
+      }
+
       try { localStorage.setItem('comsan_deleted_user_ids', JSON.stringify(state.deletedUserIds)); } catch (e) {}
       if (typeof window.saveLocalState === 'function') window.saveLocalState(true);
       if (typeof window.updateAdminSidebarBadges === 'function') window.updateAdminSidebarBadges(state);
@@ -809,10 +830,17 @@
           return true;
         });
 
+        const regVerTs = Number(existingReg.versionUpdatedAt || 0);
+        const stateVerTs = Number(state.versionUpdatedAt || 0);
+        const useStateVer = Boolean(state.systemVersion) && (stateVerTs >= regVerTs || !existingReg.systemVersion);
+
         const regState = {
           pendingAccounts,
           approvedAccounts,
-          deletedAccountIds: Array.from(deletedSet).slice(-300)
+          deletedAccountIds: Array.from(deletedSet).slice(-300),
+          systemVersion: useStateVer ? state.systemVersion : (existingReg.systemVersion || '2.0.1'),
+          versionNotes: useStateVer ? (state.versionNotes || null) : (existingReg.versionNotes || null),
+          versionUpdatedAt: Math.max(regVerTs, stateVerTs)
         };
         const updatedAt = new Date().toISOString();
         const { error } = await this.supabase.from(this.tableName).upsert({
@@ -829,6 +857,61 @@
         }
       } catch (e) {
         console.error('saveAccountsRegistryFromState failed:', e);
+      }
+    }
+
+    async propagateGlobalVersionToAllOrgs(state) {
+      if (!this.supabase || !state || !state.systemVersion) return;
+      try {
+        const orgs = (window.OrgManager && typeof window.OrgManager.getOrganizations === 'function')
+          ? window.OrgManager.getOrganizations()
+          : [];
+        const currentRow = this.stateRowId || 'current';
+        const ver = String(state.systemVersion).trim();
+        const notes = state.versionNotes || null;
+        const verTs = Number(state.versionUpdatedAt || Date.now());
+
+        for (const org of orgs) {
+          if (!org || !org.id) continue;
+          const rowId = org.stateRowId || (org.id === 'org_comsan' ? 'current' : `org_state_${org.id}`);
+          if (rowId === currentRow) continue;
+
+          try {
+            const { data: rowData } = await this.supabase
+              .from(this.tableName)
+              .select('state')
+              .eq('id', rowId)
+              .maybeSingle();
+            const existingState = (rowData && rowData.state && typeof rowData.state === 'object')
+              ? { ...rowData.state }
+              : (window.OrgManager && typeof window.OrgManager.buildFreshOrgState === 'function'
+                  ? window.OrgManager.buildFreshOrgState(org, Array.isArray(state.users) ? state.users : [])
+                  : null);
+            if (!existingState) continue;
+
+            existingState.systemVersion = ver;
+            existingState.versionNotes = notes;
+            existingState.versionUpdatedAt = verTs;
+
+            const updatedAt = new Date().toISOString();
+            const { error: upErr } = await this.supabase
+              .from(this.tableName)
+              .upsert({
+                id: rowId,
+                state: existingState,
+                updated_at: updatedAt
+              });
+            if (!upErr) {
+              const lsKey = org.id === 'org_comsan' ? 'COMSAN_HYBRID_STATE_V5' : `COMSAN_ORG_STATE_${org.id}_V5`;
+              try { localStorage.setItem(lsKey, JSON.stringify(existingState)); } catch (e2) {}
+              this.setPersistedSyncMs(rowId, this.parseTimestampMs(updatedAt) || Date.now());
+            }
+          } catch (orgErr) {
+            console.warn(`propagateGlobalVersionToAllOrgs failed for ${rowId}:`, orgErr);
+          }
+        }
+      } catch (err) {
+        console.error('propagateGlobalVersionToAllOrgs error:', err);
       }
     }
 
