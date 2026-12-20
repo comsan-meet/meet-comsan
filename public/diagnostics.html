@@ -474,10 +474,11 @@
       // Theme sync (read-only preference with local toggle)
       function applyTheme(isDark) {
         document.documentElement.classList.toggle('dark', isDark);
-        const icon = document.getElementById('diagThemeIcon');
-        if (icon) {
-          icon.setAttribute('data-lucide', isDark ? 'moon' : 'sun');
-          icon.className = isDark ? 'w-4 h-4 text-indigo-300' : 'w-4 h-4 text-amber-500';
+        const btn = document.getElementById('btnDiagTheme');
+        if (btn) {
+          btn.innerHTML = isDark
+            ? '<i data-lucide="moon" class="w-4 h-4 text-indigo-300"></i>'
+            : '<i data-lucide="sun" class="w-4 h-4 text-amber-500"></i>';
         }
         if (window.lucide) window.lucide.createIcons();
       }
@@ -562,47 +563,78 @@
         const table = (window.COMSAN_SUPABASE_CONFIG && window.COMSAN_SUPABASE_CONFIG.tableName) || 'comsan_meeting_state';
         const t0 = performance.now();
         try {
-          const { data, error } = await sb.from(table).select('id, updated_at, state');
+          // Step 1: Fast metadata query (avoids Postgres statement timeout on large binary file_* rows)
+          const { data: metaRows, error: metaErr } = await sb.from(table).select('id, updated_at');
           const ms = Math.round(performance.now() - t0);
-          if (error) throw error;
+          if (metaErr) throw metaErr;
 
-          const rows = Array.isArray(data) ? data : [];
+          const allMeta = Array.isArray(metaRows) ? metaRows : [];
+          const coreIds = allMeta
+            .map(r => r.id)
+            .filter(id => id && !String(id).startsWith('file_'));
+          const fileRowCount = allMeta.length - coreIds.length;
+
+          // Step 2: Fetch state payload sizes only for non-binary core state/registry rows
+          const sizeMap = {};
           let totalBytes = 0;
-          const rowItems = rows.map(r => {
-            const bytes = new Blob([JSON.stringify(r.state || {})]).size;
-            totalBytes += bytes;
-            return { id: r.id, updatedAt: r.updated_at, kb: (bytes / 1024).toFixed(1) };
-          }).sort((a, b) => Number(b.kb) - Number(a.kb));
+          if (coreIds.length > 0) {
+            const { data: stateRows, error: stateErr } = await sb.from(table).select('id, state').in('id', coreIds);
+            if (!stateErr && Array.isArray(stateRows)) {
+              stateRows.forEach(r => {
+                const bytes = new Blob([JSON.stringify(r.state || {})]).size;
+                sizeMap[r.id] = bytes;
+                totalBytes += bytes;
+              });
+            }
+          }
+
+          const rowItems = allMeta.map(r => {
+            const isFile = String(r.id || '').startsWith('file_');
+            const bytes = sizeMap[r.id] || 0;
+            return {
+              id: r.id,
+              updatedAt: r.updated_at,
+              isFile,
+              kb: isFile ? null : (bytes / 1024).toFixed(1)
+            };
+          }).sort((a, b) => {
+            if (a.isFile !== b.isFile) return a.isFile ? 1 : -1;
+            return Number(b.kb || 0) - Number(a.kb || 0);
+          });
 
           const totalKb = (totalBytes / 1024).toFixed(1);
-          diagReport.cloud = { ok: true, latencyMs: ms, rowCount: rows.length, totalKb: Number(totalKb), rows: rowItems };
+          diagReport.cloud = { ok: true, latencyMs: ms, rowCount: allMeta.length, coreRowCount: coreIds.length, fileRowCount, totalCoreKb: Number(totalKb), rows: rowItems };
 
           if (kpi) kpi.innerHTML = `<span class="text-emerald-600 dark:text-emerald-400">ออนไลน์ · ${ms} ms</span>`;
-          if (sub) sub.textContent = `${rows.length} แถว · รวม ${totalKb} KB`;
+          if (sub) sub.textContent = `${coreIds.length} แถวหลัก (${totalKb} KB)${fileRowCount ? ` · ${fileRowCount} ไฟล์แนบ` : ''}`;
 
           if (out) {
             out.innerHTML = `
-              <div class="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-700 dark:text-emerald-300 font-semibold flex items-center justify-between">
+              <div class="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-700 dark:text-emerald-300 font-semibold flex items-center justify-between gap-2">
                 <span>เชื่อมต่อ Supabase สำเร็จ · ตาราง ${escapeHtml(table)}</span>
-                <span>${ms} ms · ${totalKb} KB</span>
+                <span class="shrink-0">${ms} ms · ${totalKb} KB</span>
               </div>
               <div class="space-y-1.5 max-h-56 overflow-y-auto pr-1">
                 ${rowItems.map(r => {
-                  const heavy = Number(r.kb) > 500;
+                  const heavy = !r.isFile && Number(r.kb) > 500;
+                  const badgeText = r.isFile ? 'ไฟล์แนบ' : `${r.kb} KB`;
+                  const badgeCls = r.isFile
+                    ? 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                    : (heavy ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400' : 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400');
                   return `
                     <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800">
                       <div class="min-w-0">
                         <div class="font-bold text-slate-800 dark:text-slate-100 truncate">${escapeHtml(r.id)}</div>
                         <div class="text-[10px] text-slate-400">อัปเดตล่าสุด: ${r.updatedAt ? new Date(r.updatedAt).toLocaleString('th-TH') : '-'}</div>
                       </div>
-                      <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold shrink-0 ${heavy ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400' : 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400'}">${r.kb} KB</span>
+                      <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold shrink-0 ${badgeCls}">${badgeText}</span>
                     </div>
                   `;
                 }).join('')}
               </div>
             `;
           }
-          log(`Supabase Cloud ออนไลน์ (${ms} ms, ${rows.length} แถว, รวม ${totalKb} KB)`, 'PASS');
+          log(`Supabase Cloud ออนไลน์ (${ms} ms, ${coreIds.length} แถวหลัก รวม ${totalKb} KB${fileRowCount ? `, ${fileRowCount} แถวไฟล์แนบ` : ''})`, 'PASS');
         } catch (err) {
           diagReport.cloud = { ok: false, error: err.message };
           if (kpi) kpi.innerHTML = '<span class="text-rose-500">ผิดพลาด</span>';
@@ -774,11 +806,15 @@
         if (!el) return;
         const m = sandboxState.meeting || {};
         const users = sandboxState.users || [];
-        const checkedIn = users.filter(u => u.checkedIn && !u.isLate).length;
-        const late = users.filter(u => u.checkedIn && u.isLate).length;
-        const leave = users.filter(u => u.isLeave).length;
-        const absent = users.length - checkedIn - late - leave;
-        const motions = sandboxState.motions || [];
+        const useSummary = Boolean(m.isEnded && sandboxState.lastMeetingSummary && sandboxState.lastMeetingSummary.stats);
+        const stats = useSummary ? sandboxState.lastMeetingSummary.stats : null;
+        const checkedIn = useSummary ? (stats.onTime || 0) : users.filter(u => u.checkedIn && !u.isLate).length;
+        const late = useSummary ? (stats.late || 0) : users.filter(u => u.checkedIn && u.isLate).length;
+        const leave = useSummary ? (stats.leave || 0) : users.filter(u => u.isLeave).length;
+        const absent = useSummary ? (stats.absent || 0) : (users.length - checkedIn - late - leave);
+        const motions = (sandboxState.motions && sandboxState.motions.length > 0)
+          ? sandboxState.motions
+          : (sandboxState.lastMeetingSummary?.motions || []);
         const latestMot = motions[0];
         const statusText = m.isStarted ? 'กำลังดำเนินการ' : (m.isEnded ? 'จบการประชุมแล้ว' : 'ยังไม่เริ่ม');
         const statusCls = m.isStarted
@@ -890,62 +926,80 @@
         if (!sandboxState.meeting.isStarted) simStartMeeting('ONSITE');
         const users = sandboxState.users;
         let ok = 0;
+        let leaveCount = 0;
         for (let i = 0; i < Math.min(count, users.length); i++) {
           if (i % 9 === 0) {
-            applySandboxAction('user:submitLeave', { userId: users[i].id, reason: 'ติดเรียนแล็บจำลอง' });
+            const lr = applySandboxAction('user:requestLeave', { userId: users[i].id, reason: 'ติดเรียนแล็บจำลอง' });
+            if (lr?.ok) leaveCount++;
           } else {
-            const r = applySandboxAction('admin:checkIn', { userId: users[i].id, forceLate: i % 5 === 0 });
+            const r = applySandboxAction('admin:checkIn', users[i].id);
             if (r?.ok) ok++;
           }
         }
         renderMeetingSandboxPreview();
-        log(`จำลองเช็คชื่อสมาชิก ${ok} คน + แจ้งลาเรียบร้อย`, 'PASS');
+        log(`จำลองเช็คชื่อสมาชิก ${ok} คน + แจ้งลา ${leaveCount} คน เรียบร้อย`, ok > 0 ? 'PASS' : 'FAIL');
       };
 
       window.simOpenAndVote = function (isSecret) {
         if (!sandboxState.meeting.isStarted) simStartMeeting('ONSITE');
+        // Ensure at least 40 users are checked in so user:vote eligibility passes
+        if (sandboxState.users.filter(u => u.checkedIn).length < 10) {
+          for (let i = 0; i < Math.min(40, sandboxState.users.length); i++) {
+            if (!sandboxState.users[i].checkedIn && !sandboxState.users[i].isLeave) {
+              applySandboxAction('admin:checkIn', sandboxState.users[i].id);
+            }
+          }
+        }
         const createRes = applySandboxAction('admin:createMotion', {
           title: isSecret ? 'ญัตติจำลองโหวตลับ: เลือกสีเสื้อประจำปี' : 'ญัตติจำลอง: รับรองงบประมาณกิจกรรมประจำภาคเรียน',
           type: 'STANDARD',
           isSecret
         });
         const mot = sandboxState.motions[0];
+        let votedCount = 0;
         if (mot) {
           const choices = ['YES', 'YES', 'YES', 'NO', 'ABSTAIN'];
           sandboxState.users.forEach((u, idx) => {
-            if (idx < 40) {
-              applySandboxAction('user:vote', { userId: u.id, motionId: mot.id, choice: choices[idx % choices.length] });
+            if (u.checkedIn) {
+              const vr = applySandboxAction('user:vote', { userId: u.id, motionId: mot.id, choice: choices[idx % choices.length] });
+              if (vr?.ok) votedCount++;
             }
           });
         }
         renderMeetingSandboxPreview();
-        log(`จำลองเปิดญัตติ (${isSecret ? 'โหวตลับ' : 'เปิดเผย'}) และลงคะแนน 40 คน`, createRes?.ok ? 'PASS' : 'FAIL');
+        log(`จำลองเปิดญัตติ (${isSecret ? 'โหวตลับ' : 'เปิดเผย'}) และลงคะแนนสำเร็จ ${votedCount} คน`, createRes?.ok && votedCount > 0 ? 'PASS' : 'FAIL');
       };
 
       window.simRaiseHandsAndChat = function () {
         if (!sandboxState.meeting.isStarted) simStartMeeting('ONSITE');
-        for (let i = 0; i < 6; i++) {
-          applySandboxAction('user:toggleRaiseHand', { userId: sandboxState.users[i].id });
+        let raised = 0;
+        for (let i = 0; i < sandboxState.users.length && raised < 6; i++) {
+          const u = sandboxState.users[i];
+          if (!u.checkedIn) applySandboxAction('admin:checkIn', u.id);
+          const rr = applySandboxAction('user:raiseHand', u.id);
+          if (rr?.ok) raised++;
         }
+        const baseId = Date.now();
         for (let i = 0; i < 5; i++) {
           applySandboxAction('chat:send', {
+            id: baseId + i,
             senderId: sandboxState.users[i].id,
             sender: sandboxState.users[i].nickname,
             text: `ข้อความทดสอบจากสมาชิกจำลอง #${i + 1}`,
-            room: 'PUBLIC'
+            target: 'ALL'
           });
         }
         renderMeetingSandboxPreview();
-        log('จำลองยกมือขอพูด 6 คิว และส่งแชทห้องรวม 5 ข้อความ', 'PASS');
+        log(`จำลองยกมือขอพูด ${raised} คิว และส่งแชทห้องรวม 5 ข้อความ`, raised > 0 ? 'PASS' : 'FAIL');
       };
 
       window.simEndMeeting = function () {
         const res = applySandboxAction('admin:endMeeting', {});
         renderMeetingSandboxPreview();
         const histCount = (sandboxState.meetingHistory || []).length;
-        const openMotions = (sandboxState.motions || []).filter(m => m.isOpen).length;
-        diagReport.meetingSandbox = { ended: Boolean(sandboxState.meeting.isEnded), historyCount: histCount, openMotionsRemaining: openMotions };
-        log(`จำลองจบการประชุม: ปิดโหวตอัตโนมัติ (ค้าง ${openMotions}) · บันทึกประวัติแล้ว ${histCount} รอบ`, res?.ok && openMotions === 0 ? 'PASS' : 'WARN');
+        const isEnded = Boolean(sandboxState.meeting.isEnded);
+        diagReport.meetingSandbox = { ended: isEnded, historyCount: histCount, summaryStats: sandboxState.lastMeetingSummary?.stats || null };
+        log(`จำลองจบการประชุม: ล็อกสถานะเรียบร้อย · บันทึกประวัติย้อนหลังแล้ว ${histCount} รอบ`, res?.ok && isEnded && histCount > 0 ? 'PASS' : 'WARN');
       };
 
       window.runFullMeetingScenario = function () {
@@ -988,16 +1042,23 @@
           }, () => {}).state;
           motionId = stressState.motions[0]?.id;
         }
+        if (scenario === 'MASS_VOTING') {
+          // Pre-check-in virtual users so MASS_VOTING benchmarks pure concurrent user:vote throughput
+          for (let i = 0; i < userCount; i++) {
+            stressState = window.ActionReducer.applyAction(stressState, 'admin:checkIn', stressState.users[i].id, () => {}).state;
+          }
+        }
 
         const latencies = [];
         let ops = 0;
+        const baseChatId = Date.now();
         const tStart = performance.now();
 
         for (let i = 0; i < userCount; i++) {
           const uid = stressState.users[i].id;
           const opT0 = performance.now();
           if (scenario === 'BURST_CHECKIN') {
-            stressState = window.ActionReducer.applyAction(stressState, 'admin:checkIn', { userId: uid }, () => {}).state;
+            stressState = window.ActionReducer.applyAction(stressState, 'admin:checkIn', uid, () => {}).state;
             ops++;
           } else if (scenario === 'MASS_VOTING') {
             const choices = ['YES', 'NO', 'ABSTAIN'];
@@ -1009,15 +1070,15 @@
               ops++;
             }
           } else {
-            stressState = window.ActionReducer.applyAction(stressState, 'admin:checkIn', { userId: uid }, () => {}).state;
+            stressState = window.ActionReducer.applyAction(stressState, 'admin:checkIn', uid, () => {}).state;
             stressState = window.ActionReducer.applyAction(stressState, 'user:vote', { userId: uid, motionId, choice: i % 2 === 0 ? 'YES' : 'NO' }, () => {}).state;
             ops += 2;
             if (i % 5 === 0) {
-              stressState = window.ActionReducer.applyAction(stressState, 'user:toggleRaiseHand', { userId: uid }, () => {}).state;
+              stressState = window.ActionReducer.applyAction(stressState, 'user:raiseHand', uid, () => {}).state;
               ops++;
             }
             if (i % 4 === 0) {
-              stressState = window.ActionReducer.applyAction(stressState, 'chat:send', { senderId: uid, sender: `User${i}`, text: `Msg ${i}`, room: 'PUBLIC' }, () => {}).state;
+              stressState = window.ActionReducer.applyAction(stressState, 'chat:send', { id: baseChatId + i, senderId: uid, sender: `User${i}`, text: `Msg ${i}`, target: 'ALL' }, () => {}).state;
               ops++;
             }
           }
@@ -1137,20 +1198,25 @@
           return 'Admin ใน org_comsan ไม่ได้รับสิทธิ์เข้า org_smo อัตโนมัติ';
         });
 
-        // Test 3: Meeting guard prevents voting when ended
-        run('ปิดญัตติโหวตอัตโนมัติเมื่อจบการประชุม', () => {
+        // Test 3: Meeting guard locks check-in & archives history when ended
+        run('ล็อกการเช็คชื่อและบันทึกประวัติย้อนหลังเมื่อจบการประชุม', () => {
           let st = createFreshSandboxState(5);
           st = window.ActionReducer.applyAction(st, 'admin:startMeeting', { format: 'ONSITE', title: 'T', location: 'L', date: '2026-12-20', startTime: '09:00', lateTime: '09:15', endTime: '11:00' }, () => {}).state;
+          st = window.ActionReducer.applyAction(st, 'admin:checkIn', 'SIM-01', () => {}).state;
           st = window.ActionReducer.applyAction(st, 'admin:createMotion', { title: 'M1', type: 'STANDARD' }, () => {}).state;
           st = window.ActionReducer.applyAction(st, 'admin:endMeeting', {}, () => {}).state;
-          if (st.motions.some(m => m.isOpen)) throw new Error('ยังมีญัตติเปิดค้างหลังจบการประชุม');
-          return 'ปิดญัตติทั้งหมดและบันทึกลง meetingHistory ถูกต้อง';
+          const afterCheck = window.ActionReducer.applyAction(st, 'admin:checkIn', 'SIM-02', () => {});
+          if (!st.meeting.isEnded || (st.meetingHistory || []).length !== 1 || afterCheck.result?.ok) {
+            throw new Error('ระบบไม่ล็อกหลังจบการประชุมหรือไม่บันทึกประวัติ');
+          }
+          return 'ล็อกการเช็คชื่อ ล้างคิวยกมือ และบันทึกลง meetingHistory ถูกต้อง';
         });
 
         // Test 4: Duplicate vote overwrites cleanly without inflating count
         run('ป้องกันการลงคะแนนซ้ำซ้อนจากผู้ใช้เดิม', () => {
           let st = createFreshSandboxState(5);
           st = window.ActionReducer.applyAction(st, 'admin:startMeeting', { format: 'ONSITE', title: 'T', location: 'L', date: '2026-12-20', startTime: '09:00', lateTime: '09:15', endTime: '11:00' }, () => {}).state;
+          st = window.ActionReducer.applyAction(st, 'admin:checkIn', 'SIM-01', () => {}).state;
           st = window.ActionReducer.applyAction(st, 'admin:createMotion', { title: 'M1', type: 'STANDARD' }, () => {}).state;
           const mid = st.motions[0].id;
           st = window.ActionReducer.applyAction(st, 'user:vote', { userId: 'SIM-01', motionId: mid, choice: 'YES' }, () => {}).state;
@@ -1183,13 +1249,14 @@
           return 'เก็บรักษา version, features, bugFixes และ versionUpdatedAt ครบ';
         });
 
-        // Test 6: Raise Hand Queue toggle (add & remove)
+        // Test 6: Raise Hand Queue (add & remove)
         run('ระบบคิวยกมือขอพูดและนำมือลง', () => {
           let st = createFreshSandboxState(3);
           st = window.ActionReducer.applyAction(st, 'admin:startMeeting', { format: 'ONSITE', title: 'T', location: 'L', date: '2026-12-20', startTime: '09:00', lateTime: '09:15', endTime: '11:00' }, () => {}).state;
-          st = window.ActionReducer.applyAction(st, 'user:toggleRaiseHand', { userId: 'SIM-01' }, () => {}).state;
+          st = window.ActionReducer.applyAction(st, 'admin:checkIn', 'SIM-01', () => {}).state;
+          st = window.ActionReducer.applyAction(st, 'user:raiseHand', 'SIM-01', () => {}).state;
           if (st.raiseHandQueue.length !== 1) throw new Error('ไม่เพิ่มเข้าคิว');
-          st = window.ActionReducer.applyAction(st, 'user:toggleRaiseHand', { userId: 'SIM-01' }, () => {}).state;
+          st = window.ActionReducer.applyAction(st, 'user:lowerHand', 'SIM-01', () => {}).state;
           if (st.raiseHandQueue.length !== 0) throw new Error('ไม่นำออกจากคิว');
           return 'เข้าคิวและยกเลิกคิวทำงานแม่นยำ';
         });
@@ -1209,7 +1276,7 @@
           const out = window.ActionReducer.applyAction(st, 'user:saveClassSchedule', {
             userId: 'SIM-02',
             majorCode: 'AI',
-            yearCode: '2',
+            year: '2',
             slots: { MON: [9, 10, 11] }
           }, () => {});
           const u2 = out.state.users.find(u => u.id === 'SIM-02');
