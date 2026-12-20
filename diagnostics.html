@@ -1,0 +1,1300 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>System Diagnostics & Simulator · Meeting Platform</title>
+  <link rel="icon" type="image/png" href="/favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Prompt', 'Poppins', 'sans-serif'],
+            poppins: ['Poppins', 'Prompt', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <script defer src="js/lucide.min.js"></script>
+  <!-- Load read-only core modules safely in isolated mode (does not modify main app) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabaseConfig.js"></script>
+  <script src="js/orgManager.js"></script>
+  <script src="js/services/actionReducer.js"></script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --muted: #f1f5f9;
+      --border: #e2e8f0;
+      --fg: #0f172a;
+      --fg-muted: #64748b;
+      --primary: #4f46e5;
+    }
+    html.dark {
+      --bg: #070b14;
+      --card: #0f1629;
+      --muted: #161f38;
+      --border: rgba(148, 163, 184, 0.16);
+      --fg: #f8fafc;
+      --fg-muted: #94a3b8;
+      --primary: #6366f1;
+    }
+    body {
+      background: var(--bg);
+      color: var(--fg);
+      font-family: 'Prompt', sans-serif;
+    }
+    .aura-grid {
+      position: fixed;
+      inset: 0 0 auto 0;
+      height: 280px;
+      pointer-events: none;
+      z-index: 0;
+      background-image:
+        linear-gradient(to right, rgba(99, 102, 241, 0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(99, 102, 241, 0.08) 1px, transparent 1px);
+      background-size: 36px 36px;
+      -webkit-mask-image: radial-gradient(ellipse 80% 95% at 50% 0%, #000 20%, transparent 100%);
+      mask-image: radial-gradient(ellipse 80% 95% at 50% 0%, #000 20%, transparent 100%);
+    }
+    .diag-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      box-shadow: 0 8px 30px -12px rgba(15, 23, 42, 0.08);
+    }
+    .grad-btn {
+      background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+      color: #ffffff;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 8px 20px -6px rgba(79,70,229,0.45);
+    }
+    .grad-btn:hover { opacity: 0.95; }
+    .grad-btn:active { transform: scale(0.98); }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-button { display: none !important; }
+    ::-webkit-scrollbar-thumb { background: rgba(100,116,139,0.35); border-radius: 9999px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    .log-line { font-family: 'Consolas', 'Courier New', monospace; }
+  </style>
+</head>
+<body class="min-h-screen antialiased pb-10">
+  <div class="aura-grid" aria-hidden="true"></div>
+
+  <div class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
+    <!-- Top Header -->
+    <header class="diag-card p-5 sm:p-6">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="flex items-start gap-3.5 w-full lg:w-auto lg:flex-1 min-w-0">
+          <div class="w-12 h-12 rounded-2xl grad-btn flex items-center justify-center shrink-0">
+            <i data-lucide="activity" class="w-6 h-6"></i>
+          </div>
+          <div class="min-w-0 flex-1 space-y-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="text-xl sm:text-2xl font-bold tracking-tight">ศูนย์ทดสอบและวินิจฉัยระบบ</h1>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 whitespace-nowrap shrink-0">
+                Sandbox ปลอดภัย 100%
+              </span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
+              จำลองเปิดประชุม จำลองผู้ใช้พร้อมกัน ตรวจสุขภาพฐานข้อมูล และทดสอบ Multi-Org โดยไม่แก้ไขโค้ดหรือข้อมูลจริงบนเว็บไซต์หลัก
+            </p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto lg:shrink-0">
+          <button type="button" onclick="runFullDiagnosticSuite()" id="btnRunAllDiag"
+            class="h-10 px-5 rounded-full grad-btn text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 whitespace-nowrap transition cursor-pointer">
+            <i data-lucide="play" class="w-4 h-4 shrink-0"></i>
+            <span>รันทดสอบทั้งหมด</span>
+          </button>
+          <button type="button" onclick="exportDiagnosticReport()"
+            class="h-10 px-4 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition cursor-pointer">
+            <i data-lucide="download" class="w-4 h-4 shrink-0"></i>
+            <span>ส่งออกรายงาน</span>
+          </button>
+          <button type="button" onclick="toggleDiagTheme()" id="btnDiagTheme" title="สลับธีม"
+            class="h-10 w-10 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 inline-flex items-center justify-center transition cursor-pointer shrink-0">
+            <i data-lucide="sun" id="diagThemeIcon" class="w-4 h-4 text-amber-500"></i>
+          </button>
+          <a href="/dashboard"
+            class="h-10 px-4 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 hover:opacity-90 text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition">
+            <i data-lucide="arrow-left" class="w-3.5 h-3.5 shrink-0"></i>
+            <span>กลับหน้าหลัก</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <!-- Navigation Pills -->
+    <nav class="flex items-center gap-2 overflow-x-auto pb-1">
+      <button type="button" onclick="switchDiagTab('HEALTH')" id="tabBtn_HEALTH" class="diag-tab-btn h-10 px-4 rounded-full text-xs sm:text-sm font-bold inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition cursor-pointer grad-btn">
+        <i data-lucide="heart-pulse" class="w-4 h-4"></i><span>สุขภาพระบบ</span>
+      </button>
+      <button type="button" onclick="switchDiagTab('MEETING')" id="tabBtn_MEETING" class="diag-tab-btn h-10 px-4 rounded-full text-xs sm:text-sm font-semibold inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition cursor-pointer border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+        <i data-lucide="presentation" class="w-4 h-4"></i><span>จำลองเปิดประชุม</span>
+      </button>
+      <button type="button" onclick="switchDiagTab('LOAD')" id="tabBtn_LOAD" class="diag-tab-btn h-10 px-4 rounded-full text-xs sm:text-sm font-semibold inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition cursor-pointer border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+        <i data-lucide="users" class="w-4 h-4"></i><span>จำลองผู้ใช้พร้อมกัน</span>
+      </button>
+      <button type="button" onclick="switchDiagTab('UNIT')" id="tabBtn_UNIT" class="diag-tab-btn h-10 px-4 rounded-full text-xs sm:text-sm font-semibold inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition cursor-pointer border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+        <i data-lucide="shield-check" class="w-4 h-4"></i><span>ทดสอบสิทธิ์และข้อมูล</span>
+      </button>
+      <button type="button" onclick="switchDiagTab('VIEWPORT')" id="tabBtn_VIEWPORT" class="diag-tab-btn h-10 px-4 rounded-full text-xs sm:text-sm font-semibold inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition cursor-pointer border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+        <i data-lucide="tablet-smartphone" class="w-4 h-4"></i><span>จำลองขนาดหน้าจอ</span>
+      </button>
+    </nav>
+
+    <!-- Summary KPI Strip -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+      <div class="diag-card p-4 space-y-1">
+        <div class="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+          <span>สถานะ Cloud DB</span>
+          <i data-lucide="database" class="w-4 h-4 text-indigo-500"></i>
+        </div>
+        <div id="kpiCloudStatus" class="text-lg sm:text-xl font-bold text-slate-700 dark:text-slate-200">พร้อมตรวจสอบ</div>
+        <div id="kpiCloudSub" class="text-[11px] text-slate-500 dark:text-slate-400">โหมดอ่านอย่างเดียว</div>
+      </div>
+      <div class="diag-card p-4 space-y-1">
+        <div class="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+          <span>ความสมบูรณ์ไฟล์เว็บ</span>
+          <i data-lucide="file-check-2" class="w-4 h-4 text-emerald-500"></i>
+        </div>
+        <div id="kpiAssetsStatus" class="text-lg sm:text-xl font-bold text-slate-700 dark:text-slate-200">- / 12</div>
+        <div id="kpiAssetsSub" class="text-[11px] text-slate-500 dark:text-slate-400">รอตรวจ HTTP 200</div>
+      </div>
+      <div class="diag-card p-4 space-y-1">
+        <div class="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+          <span>ความเร็ว Stress Test</span>
+          <i data-lucide="zap" class="w-4 h-4 text-amber-500"></i>
+        </div>
+        <div id="kpiLoadSpeed" class="text-lg sm:text-xl font-bold text-slate-700 dark:text-slate-200">- ops/s</div>
+        <div id="kpiLoadSub" class="text-[11px] text-slate-500 dark:text-slate-400">จำลองผู้ใช้พร้อมกัน</div>
+      </div>
+      <div class="diag-card p-4 space-y-1">
+        <div class="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+          <span>ผลการทดสอบระบบ</span>
+          <i data-lucide="check-circle-2" class="w-4 h-4 text-violet-500"></i>
+        </div>
+        <div id="kpiUnitStatus" class="text-lg sm:text-xl font-bold text-slate-700 dark:text-slate-200">- / 8</div>
+        <div id="kpiUnitSub" class="text-[11px] text-slate-500 dark:text-slate-400">Multi-Org และ Reducer</div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 1: SYSTEM HEALTH ==================== -->
+    <section id="panel_HEALTH" class="diag-panel space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- Supabase Cloud Read-Only Health -->
+        <div class="diag-card p-5 space-y-4">
+          <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-800">
+            <div>
+              <h2 class="text-base font-bold flex items-center gap-2">
+                <i data-lucide="cloud" class="w-4 h-4 text-indigo-500"></i>
+                <span>ตรวจสอบ Supabase Cloud และขนาดข้อมูล</span>
+              </h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">วัด Latency และตรวจขนาดแถวข้อมูลแบบอ่านอย่างเดียว ไม่เขียนทับฐานข้อมูลจริง</p>
+            </div>
+            <button type="button" onclick="runCloudHealthCheck()"
+              class="h-9 px-3.5 rounded-full bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 text-xs font-bold whitespace-nowrap shrink-0 transition cursor-pointer">
+              ตรวจตอนนี้
+            </button>
+          </div>
+          <div id="cloudHealthResult" class="space-y-2 text-xs text-slate-500 dark:text-slate-400">
+            กดปุ่ม "ตรวจตอนนี้" หรือ "รันทดสอบทั้งหมด" เพื่อเริ่มตรวจสอบการเชื่อมต่อและขนาดข้อมูลใน Supabase
+          </div>
+        </div>
+
+        <!-- Static Assets & Browser Capabilities -->
+        <div class="diag-card p-5 space-y-4">
+          <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-800">
+            <div>
+              <h2 class="text-base font-bold flex items-center gap-2">
+                <i data-lucide="cpu" class="w-4 h-4 text-emerald-500"></i>
+                <span>ความพร้อมอุปกรณ์และไฟล์สคริปต์หลัก</span>
+              </h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">ตรวจ Web NFC, กล้อง, พื้นที่ LocalStorage และสถานะไฟล์สคริปต์ทั้ง 12 ไฟล์</p>
+            </div>
+            <button type="button" onclick="runAssetAndDeviceCheck()"
+              class="h-9 px-3.5 rounded-full bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs font-bold whitespace-nowrap shrink-0 transition cursor-pointer">
+              ตรวจอุปกรณ์
+            </button>
+          </div>
+          <div id="deviceCapGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+          <div id="assetsCheckList" class="space-y-1.5 max-h-56 overflow-y-auto pr-1 text-xs"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: MEETING LIFECYCLE SIMULATOR ==================== -->
+    <section id="panel_MEETING" class="diag-panel hidden space-y-5">
+      <div class="diag-card p-5 space-y-5">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 pb-4 border-b border-slate-200 dark:border-slate-800">
+          <div class="w-full lg:w-auto lg:flex-1 min-w-0">
+            <h2 class="text-base sm:text-lg font-bold flex items-center gap-2">
+              <i data-lucide="presentation" class="w-5 h-5 text-indigo-500 shrink-0"></i>
+              <span>จำลองวงจรการประชุมแบบครบวงจรใน Sandbox</span>
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              รันผ่าน ActionReducer ตัวเดียวกับเว็บจริงในหน่วยความจำแยกอิสระ สามารถทดลองเปิดประชุม เช็คชื่อ โหวต ยกมือ และจบประชุมได้โดยไม่กระทบข้อมูลจริง
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button type="button" onclick="runFullMeetingScenario()"
+              class="h-9 px-4 rounded-full grad-btn text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i><span>จำลองครบทุกขั้นตอนอัตโนมัติ</span>
+            </button>
+            <button type="button" onclick="resetMeetingSandbox()"
+              class="h-9 px-3.5 rounded-full border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i><span>รีเซ็ต Sandbox</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Step Controls -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-2.5">
+            <div class="text-xs font-bold text-indigo-600 dark:text-indigo-400">ขั้นที่ 1 · เปิดการประชุม</div>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="simStartMeeting('ONSITE')" class="h-8 px-3 rounded-full bg-indigo-600 text-white text-xs font-semibold whitespace-nowrap cursor-pointer">เปิด On-site</button>
+              <button type="button" onclick="simStartMeeting('ONLINE')" class="h-8 px-3 rounded-full bg-sky-600 text-white text-xs font-semibold whitespace-nowrap cursor-pointer">เปิด Online</button>
+              <button type="button" onclick="simStartMeeting('ACTIVITY')" class="h-8 px-3 rounded-full bg-violet-600 text-white text-xs font-semibold whitespace-nowrap cursor-pointer">เปิดกิจกรรม</button>
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-2.5">
+            <div class="text-xs font-bold text-emerald-600 dark:text-emerald-400">ขั้นที่ 2 · เช็คชื่อ โหวต และคิว</div>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="simBulkCheckIn(35)" class="h-8 px-3 rounded-full bg-emerald-600 text-white text-xs font-semibold whitespace-nowrap cursor-pointer">เช็คชื่อ 35 คน</button>
+              <button type="button" onclick="simOpenAndVote(false)" class="h-8 px-3 rounded-full bg-amber-600 text-white text-xs font-semibold whitespace-nowrap cursor-pointer">เปิดโหวตและลงคะแนน</button>
+              <button type="button" onclick="simRaiseHandsAndChat()" class="h-8 px-3 rounded-full bg-pink-600 text-white text-xs font-semibold whitespace-nowrap cursor-pointer">ยกมือและแชท</button>
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-2.5">
+            <div class="text-xs font-bold text-rose-600 dark:text-rose-400">ขั้นที่ 3 · จบการประชุมและสรุปผล</div>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="simOpenAndVote(true)" class="h-8 px-3 rounded-full bg-purple-600 text-white text-xs font-semibold whitespace-nowrap cursor-pointer">ทดสอบโหวตลับ</button>
+              <button type="button" onclick="simEndMeeting()" class="h-8 px-3 rounded-full bg-rose-600 text-white text-xs font-semibold whitespace-nowrap cursor-pointer">จบการประชุม</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Sandbox Preview -->
+        <div id="meetingSandboxPreview" class="grid grid-cols-1 lg:grid-cols-12 gap-4"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: CONCURRENT LOAD & STRESS ==================== -->
+    <section id="panel_LOAD" class="diag-panel hidden space-y-5">
+      <div class="diag-card p-5 space-y-5">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 pb-4 border-b border-slate-200 dark:border-slate-800">
+          <div class="w-full lg:w-auto lg:flex-1 min-w-0">
+            <h2 class="text-base sm:text-lg font-bold flex items-center gap-2">
+              <i data-lucide="users" class="w-5 h-5 text-amber-500 shrink-0"></i>
+              <span>จำลองผู้ใช้พร้อมกันจำนวนมากและวัดประสิทธิภาพ</span>
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              จำลองเหตุการณ์สมาชิกจำนวนมากเข้าใช้งานพร้อมกันเพื่อวัดความเร็วการประมวลผล ความแม่นยำของคะแนนโหวต และทดสอบความหน่วง Realtime บนช่องแยกอิสระ
+            </p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div class="lg:col-span-5 p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-4">
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-xs font-bold">
+                <span>จำนวนผู้ใช้จำลองพร้อมกัน</span>
+                <span id="loadUserCountLabel" class="px-2.5 py-0.5 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-400">100 คน</span>
+              </div>
+              <input type="range" id="loadUserSlider" min="10" max="500" step="10" value="100"
+                oninput="document.getElementById('loadUserCountLabel').textContent = this.value + ' คน'"
+                class="w-full accent-indigo-600 cursor-pointer" />
+              <div class="flex justify-between text-[10px] text-slate-400">
+                <span>10 คน</span><span>100 คน</span><span>250 คน</span><span>500 คน</span>
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="text-xs font-bold block">สถานการณ์ที่ต้องการจำลอง</label>
+              <select id="loadScenarioSelect" class="w-full h-10 px-3.5 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold">
+                <option value="BURST_CHECKIN">Burst Check-In · ทุกคนเช็คชื่อพร้อมกันทันที</option>
+                <option value="MASS_VOTING">Mass Voting Storm · ทุกคนลงมติและเปลี่ยนคะแนนพร้อมกัน</option>
+                <option value="MIXED_MEETING">Mixed Realistic · เช็คชื่อ + โหวต + ยกมือ + ส่งแชทพร้อมกัน</option>
+              </select>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-2 pt-1">
+              <button type="button" onclick="runConcurrentStressTest()" id="btnRunLoadTest"
+                class="flex-1 h-10 px-4 rounded-full grad-btn text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
+                <i data-lucide="zap" class="w-4 h-4"></i><span>เริ่มจำลองผู้ใช้พร้อมกัน</span>
+              </button>
+              <button type="button" onclick="runRealtimePingTest()" id="btnRunRealtimePing"
+                class="h-10 px-4 rounded-full border border-indigo-500/30 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
+                <i data-lucide="radio" class="w-4 h-4"></i><span>วัด RTT Realtime</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="lg:col-span-7 p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold">ผลการวัดประสิทธิภาพ</span>
+              <span id="loadTestBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300">ยังไม่เริ่ม</span>
+            </div>
+            <div class="w-full h-2.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+              <div id="loadProgressBar" class="h-full bg-gradient-to-r from-indigo-500 to-emerald-500 transition-all duration-200" style="width:0%"></div>
+            </div>
+            <div id="loadMetricsGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
+              <div class="p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                <div class="text-[10px] text-slate-500">คำสั่งทั้งหมด</div>
+                <div id="mTotalOps" class="text-base font-bold mt-0.5">-</div>
+              </div>
+              <div class="p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                <div class="text-[10px] text-slate-500">ความเร็ว</div>
+                <div id="mThroughput" class="text-base font-bold text-indigo-600 dark:text-indigo-400 mt-0.5">-</div>
+              </div>
+              <div class="p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                <div class="text-[10px] text-slate-500">ค่าเฉลี่ย / P95</div>
+                <div id="mLatency" class="text-base font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">-</div>
+              </div>
+              <div class="p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                <div class="text-[10px] text-slate-500">ความถูกต้องข้อมูล</div>
+                <div id="mIntegrity" class="text-base font-bold text-violet-600 dark:text-violet-400 mt-0.5">-</div>
+              </div>
+            </div>
+            <div id="realtimePingBox" class="text-xs text-slate-500 dark:text-slate-400 p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+              กด "วัด RTT Realtime" เพื่อทดสอบความเร็วรับส่งสัญญาณ WebSocket บนห้องทดสอบชั่วคราวแบบแยกอิสระ
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: MULTI-ORG & LOGIC TESTS ==================== -->
+    <section id="panel_UNIT" class="diag-panel hidden space-y-5">
+      <div class="diag-card p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold flex items-center gap-2">
+              <i data-lucide="shield-check" class="w-5 h-5 text-violet-500"></i>
+              <span>ชุดทดสอบอัตโนมัติ: สิทธิ์องค์กร, เวอร์ชัน และความถูกต้องของ Reducer</span>
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">ทดสอบ 8 เงื่อนไขสำคัญในหน่วยความจำเพื่อยืนยันว่าระบบแยกข้อมูลองค์กรและคำนวณผลถูกต้อง 100%</p>
+          </div>
+          <button type="button" onclick="runAutomatedLogicTests()"
+            class="h-9 px-4 rounded-full grad-btn text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer">
+            <i data-lucide="check-check" class="w-4 h-4"></i><span>รันชุดทดสอบทั้ง 8 ข้อ</span>
+          </button>
+        </div>
+        <div id="unitTestsList" class="space-y-2 text-xs text-slate-500 dark:text-slate-400">
+          กดปุ่ม "รันชุดทดสอบทั้ง 8 ข้อ" เพื่อเริ่มตรวจสอบ
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: RESPONSIVE VIEWPORT INSPECTOR ==================== -->
+    <section id="panel_VIEWPORT" class="diag-panel hidden space-y-5">
+      <div class="diag-card p-5 space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
+          <div class="w-full lg:w-auto lg:flex-1 min-w-0">
+            <h2 class="text-base sm:text-lg font-bold flex items-center gap-2">
+              <i data-lucide="tablet-smartphone" class="w-5 h-5 text-sky-500 shrink-0"></i>
+              <span>จำลองการแสดงผลหลายขนาดหน้าจอ</span>
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">ทดสอบเลย์เอาต์บนมือถือ, iPad แนวตั้ง/แนวนอน และคอมพิวเตอร์ได้ทันทีจากหน้านี้</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <select id="vpRouteSelect" onchange="updateViewportPreview()" class="h-9 px-3.5 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold">
+              <option value="/home">/home · หน้าหลักสมาชิก</option>
+              <option value="/dashboard">/dashboard · Dashboard ผู้ดูแล</option>
+              <option value="/availability">/availability · ตารางเรียน</option>
+              <option value="/projects">/projects · โครงการ</option>
+              <option value="/calendar">/calendar · ปฏิทินงาน</option>
+              <option value="/members">/members · จัดการบัญชี</option>
+              <option value="/customize">/customize · ปรับแต่งระบบ</option>
+              <option value="/auth">/auth · หน้าเข้าสู่ระบบ</option>
+            </select>
+            <button type="button" onclick="setViewportPreset(375, 667, 'iPhone SE')" class="vp-btn h-9 px-3 rounded-full border border-slate-200 dark:border-slate-700 text-xs font-semibold whitespace-nowrap cursor-pointer">375×667</button>
+            <button type="button" onclick="setViewportPreset(820, 1024, 'iPad Air แนวตั้ง')" class="vp-btn h-9 px-3 rounded-full border border-slate-200 dark:border-slate-700 text-xs font-semibold whitespace-nowrap cursor-pointer">820×1024</button>
+            <button type="button" onclick="setViewportPreset(1024, 768, 'iPad แนวนอน')" class="vp-btn h-9 px-3 rounded-full border border-slate-200 dark:border-slate-700 text-xs font-semibold whitespace-nowrap cursor-pointer">1024×768</button>
+            <button type="button" onclick="setViewportPreset(1280, 800, 'Desktop')" class="vp-btn h-9 px-3 rounded-full border border-slate-200 dark:border-slate-700 text-xs font-semibold whitespace-nowrap cursor-pointer">1280×800</button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+          <span id="vpActiveLabel">ขนาดจำลอง: iPad Air แนวตั้ง · 820×1024 px</span>
+          <span class="text-[11px]">แสดงผลแบบ Live จากโดเมนปัจจุบัน</span>
+        </div>
+
+        <div class="w-full overflow-x-auto py-2 flex justify-center bg-slate-100/80 dark:bg-slate-950/60 rounded-2xl border border-slate-200 dark:border-slate-800">
+          <div id="vpFrameShell" class="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border-4 border-slate-800 overflow-hidden transition-all duration-300" style="width:820px; height:620px;">
+            <iframe id="vpPreviewIframe" src="about:blank" class="w-full h-full border-0" title="Responsive Viewport Preview"></iframe>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live Diagnostic Console Log -->
+    <section class="diag-card p-5 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="text-sm font-bold flex items-center gap-2">
+          <i data-lucide="terminal" class="w-4 h-4 text-indigo-500"></i>
+          <span>บันทึกการทำงานแบบเรียลไทม์</span>
+        </h2>
+        <button type="button" onclick="clearDiagLogs()" class="h-8 px-3 rounded-full border border-slate-200 dark:border-slate-700 text-[11px] font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+          ล้างบันทึก
+        </button>
+      </div>
+      <div id="diagLogBox" class="h-44 overflow-y-auto rounded-2xl bg-slate-950 text-slate-200 p-3.5 text-[11px] space-y-1 log-line"></div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const diagReport = {
+        generatedAt: new Date().toISOString(),
+        userAgent: navigator.userAgent,
+        cloud: null,
+        assets: [],
+        device: {},
+        meetingSandbox: null,
+        loadTest: null,
+        realtimePing: null,
+        unitTests: []
+      };
+
+      // Theme sync (read-only preference with local toggle)
+      function applyTheme(isDark) {
+        document.documentElement.classList.toggle('dark', isDark);
+        const icon = document.getElementById('diagThemeIcon');
+        if (icon) {
+          icon.setAttribute('data-lucide', isDark ? 'moon' : 'sun');
+          icon.className = isDark ? 'w-4 h-4 text-indigo-300' : 'w-4 h-4 text-amber-500';
+        }
+        if (window.lucide) window.lucide.createIcons();
+      }
+      const initialDark = localStorage.getItem('theme') === 'dark' || localStorage.getItem('comsan_theme') === 'dark';
+      applyTheme(initialDark);
+
+      window.toggleDiagTheme = function () {
+        applyTheme(!document.documentElement.classList.contains('dark'));
+      };
+
+      function log(msg, level = 'INFO') {
+        const box = document.getElementById('diagLogBox');
+        if (!box) return;
+        const ts = new Date().toLocaleTimeString('th-TH', { hour12: false });
+        const color = level === 'PASS' ? 'text-emerald-400'
+          : level === 'WARN' ? 'text-amber-400'
+          : level === 'FAIL' ? 'text-rose-400'
+          : 'text-indigo-300';
+        const div = document.createElement('div');
+        div.innerHTML = `<span class="text-slate-500">[${ts}]</span> <span class="${color} font-bold">[${level}]</span> ${escapeHtml(msg)}`;
+        box.appendChild(div);
+        box.scrollTop = box.scrollHeight;
+      }
+
+      window.clearDiagLogs = function () {
+        const box = document.getElementById('diagLogBox');
+        if (box) box.innerHTML = '';
+        log('ล้างบันทึกเรียบร้อยแล้ว', 'INFO');
+      };
+
+      function escapeHtml(s) {
+        return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      window.switchDiagTab = function (tab) {
+        ['HEALTH', 'MEETING', 'LOAD', 'UNIT', 'VIEWPORT'].forEach(t => {
+          const panel = document.getElementById(`panel_${t}`);
+          const btn = document.getElementById(`tabBtn_${t}`);
+          const active = t === tab;
+          if (panel) panel.classList.toggle('hidden', !active);
+          if (btn) {
+            btn.className = active
+              ? 'diag-tab-btn h-10 px-4 rounded-full text-xs sm:text-sm font-bold inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition cursor-pointer grad-btn'
+              : 'diag-tab-btn h-10 px-4 rounded-full text-xs sm:text-sm font-semibold inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition cursor-pointer border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900';
+          }
+        });
+        if (tab === 'VIEWPORT') {
+          const iframe = document.getElementById('vpPreviewIframe');
+          if (iframe && iframe.src === 'about:blank') updateViewportPreview();
+        }
+        if (window.lucide) window.lucide.createIcons();
+      };
+
+      // =========================================================================
+      // 1. READ-ONLY CLOUD HEALTH & ASSET/DEVICE DIAGNOSTICS
+      // =========================================================================
+      function getSupabaseClientSafe() {
+        if (window._diagSupabase) return window._diagSupabase;
+        const cfg = window.COMSAN_SUPABASE_CONFIG || {};
+        if (!cfg.url || !cfg.anonKey || !window.supabase) return null;
+        window._diagSupabase = window.supabase.createClient(cfg.url, cfg.anonKey, {
+          auth: { persistSession: false, autoRefreshToken: false }
+        });
+        return window._diagSupabase;
+      }
+
+      window.runCloudHealthCheck = async function () {
+        const out = document.getElementById('cloudHealthResult');
+        const kpi = document.getElementById('kpiCloudStatus');
+        const sub = document.getElementById('kpiCloudSub');
+        if (out) out.innerHTML = '<p class="text-indigo-500 font-semibold">กำลังตรวจสอบการเชื่อมต่อ Supabase...</p>';
+        log('เริ่มตรวจสุขภาพ Supabase Cloud แบบอ่านอย่างเดียว...', 'INFO');
+
+        const sb = getSupabaseClientSafe();
+        if (!sb) {
+          if (out) out.innerHTML = '<p class="text-rose-500 font-semibold">ไม่พบการตั้งค่า Supabase หรือ SDK ยังไม่พร้อม</p>';
+          if (kpi) kpi.textContent = 'ออฟไลน์';
+          log('ไม่พบ Supabase client', 'FAIL');
+          return;
+        }
+
+        const table = (window.COMSAN_SUPABASE_CONFIG && window.COMSAN_SUPABASE_CONFIG.tableName) || 'comsan_meeting_state';
+        const t0 = performance.now();
+        try {
+          const { data, error } = await sb.from(table).select('id, updated_at, state');
+          const ms = Math.round(performance.now() - t0);
+          if (error) throw error;
+
+          const rows = Array.isArray(data) ? data : [];
+          let totalBytes = 0;
+          const rowItems = rows.map(r => {
+            const bytes = new Blob([JSON.stringify(r.state || {})]).size;
+            totalBytes += bytes;
+            return { id: r.id, updatedAt: r.updated_at, kb: (bytes / 1024).toFixed(1) };
+          }).sort((a, b) => Number(b.kb) - Number(a.kb));
+
+          const totalKb = (totalBytes / 1024).toFixed(1);
+          diagReport.cloud = { ok: true, latencyMs: ms, rowCount: rows.length, totalKb: Number(totalKb), rows: rowItems };
+
+          if (kpi) kpi.innerHTML = `<span class="text-emerald-600 dark:text-emerald-400">ออนไลน์ · ${ms} ms</span>`;
+          if (sub) sub.textContent = `${rows.length} แถว · รวม ${totalKb} KB`;
+
+          if (out) {
+            out.innerHTML = `
+              <div class="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-700 dark:text-emerald-300 font-semibold flex items-center justify-between">
+                <span>เชื่อมต่อ Supabase สำเร็จ · ตาราง ${escapeHtml(table)}</span>
+                <span>${ms} ms · ${totalKb} KB</span>
+              </div>
+              <div class="space-y-1.5 max-h-56 overflow-y-auto pr-1">
+                ${rowItems.map(r => {
+                  const heavy = Number(r.kb) > 500;
+                  return `
+                    <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800">
+                      <div class="min-w-0">
+                        <div class="font-bold text-slate-800 dark:text-slate-100 truncate">${escapeHtml(r.id)}</div>
+                        <div class="text-[10px] text-slate-400">อัปเดตล่าสุด: ${r.updatedAt ? new Date(r.updatedAt).toLocaleString('th-TH') : '-'}</div>
+                      </div>
+                      <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold shrink-0 ${heavy ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400' : 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400'}">${r.kb} KB</span>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `;
+          }
+          log(`Supabase Cloud ออนไลน์ (${ms} ms, ${rows.length} แถว, รวม ${totalKb} KB)`, 'PASS');
+        } catch (err) {
+          diagReport.cloud = { ok: false, error: err.message };
+          if (kpi) kpi.innerHTML = '<span class="text-rose-500">ผิดพลาด</span>';
+          if (out) out.innerHTML = `<div class="p-3 rounded-2xl bg-rose-500/10 border border-rose-500/25 text-rose-600 dark:text-rose-400 font-semibold">เชื่อมต่อไม่สำเร็จ: ${escapeHtml(err.message)}</div>`;
+          log(`Supabase Health Check ล้มเหลว: ${err.message}`, 'FAIL');
+        }
+      };
+
+      window.runAssetAndDeviceCheck = async function () {
+        const capGrid = document.getElementById('deviceCapGrid');
+        const listEl = document.getElementById('assetsCheckList');
+        const kpi = document.getElementById('kpiAssetsStatus');
+        const sub = document.getElementById('kpiAssetsSub');
+
+        // LocalStorage size audit (read-only)
+        let lsBytes = 0;
+        try {
+          for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            lsBytes += (k.length + (localStorage.getItem(k) || '').length) * 2;
+          }
+        } catch (e) {}
+        const lsKb = (lsBytes / 1024).toFixed(1);
+
+        const caps = [
+          { name: 'Web NFC', ok: 'NDEFReader' in window, detail: 'NDEFReader' in window ? 'รองรับ' : 'ไม่รองรับบนเบราว์เซอร์นี้' },
+          { name: 'กล้องสแกน QR', ok: Boolean(navigator.mediaDevices && navigator.mediaDevices.getUserMedia), detail: navigator.mediaDevices ? 'พร้อมใช้งาน' : 'ไม่รองรับ' },
+          { name: 'BroadcastChannel', ok: 'BroadcastChannel' in window, detail: 'BroadcastChannel' in window ? 'รองรับ' : 'ไม่รองรับ' },
+          { name: 'LocalStorage', ok: Number(lsKb) < 4000, detail: `${lsKb} KB / 5,120 KB` },
+          { name: 'ActionReducer', ok: Boolean(window.ActionReducer), detail: window.ActionReducer ? 'พร้อมใช้งาน' : 'ไม่พบโมดูล' },
+          { name: 'หน้าจอปัจจุบัน', ok: true, detail: `${window.innerWidth}×${window.innerHeight} px` }
+        ];
+        diagReport.device = caps;
+
+        if (capGrid) {
+          capGrid.innerHTML = caps.map(c => `
+            <div class="p-2.5 rounded-xl border ${c.ok ? 'border-emerald-500/25 bg-emerald-500/[0.06]' : 'border-amber-500/25 bg-amber-500/[0.06]'}">
+              <div class="text-[11px] font-bold ${c.ok ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-700 dark:text-amber-300'}">${escapeHtml(c.name)}</div>
+              <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">${escapeHtml(c.detail)}</div>
+            </div>
+          `).join('');
+        }
+
+        const assets = [
+          'index.html', 'auth.html', 'css/comsan-core.css',
+          'js/app.js', 'js/state.js', 'js/services/actionReducer.js',
+          'js/services/supabaseAdapter.js', 'js/components/availability.js',
+          'js/components/calendar.js', 'js/components/projects.js',
+          'js/components/virtualIdCard.js', 'js/i18n.js'
+        ];
+
+        let okCount = 0;
+        const results = [];
+        for (const path of assets) {
+          const t0 = performance.now();
+          try {
+            const resp = await fetch(path + '?_diag=' + Date.now(), { cache: 'no-store' });
+            const ms = Math.round(performance.now() - t0);
+            const ok = resp.ok;
+            if (ok) okCount++;
+            results.push({ path, status: resp.status, ms, ok });
+          } catch (e) {
+            results.push({ path, status: 'ERR', ms: 0, ok: false });
+          }
+        }
+
+        diagReport.assets = results;
+        if (kpi) kpi.innerHTML = `<span class="${okCount === assets.length ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-500'}">${okCount} / ${assets.length}</span>`;
+        if (sub) sub.textContent = okCount === assets.length ? 'โหลดครบสมบูรณ์ทุกไฟล์' : 'พบไฟล์โหลดไม่สำเร็จ';
+
+        if (listEl) {
+          listEl.innerHTML = results.map(r => `
+            <div class="flex items-center justify-between px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800">
+              <span class="font-mono text-[11px] truncate">${escapeHtml(r.path)}</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${r.ok ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-rose-500/15 text-rose-500'}">
+                HTTP ${r.status} · ${r.ms}ms
+              </span>
+            </div>
+          `).join('');
+        }
+        log(`ตรวจสอบไฟล์สคริปต์หลักสำเร็จ: ${okCount}/${assets.length} ไฟล์`, okCount === assets.length ? 'PASS' : 'WARN');
+      };
+
+      // =========================================================================
+      // 2. ISOLATED MEETING LIFECYCLE SIMULATOR (ZERO PROD SIDE EFFECTS)
+      // =========================================================================
+      function createVirtualUsers(count) {
+        const majors = ['ปัญญาประดิษฐ์ ภาคปกติ (AI)', 'วิทยาการคอมพิวเตอร์ ภาคปกติ (CS)', 'ความมั่นคงปลอดภัยไซเบอร์ ภาคปกติ (CY)', 'เทคโนโลยีสารสนเทศและนวัตกรรมอัจฉริยะ (IT / ITII)', 'ภูมิสารสนเทศศาสตร์ ภาคปกติ (GIS)'];
+        const roles = ['ประธานชมรม', 'รองประธานชมรม', 'เลขานุการ', 'เหรัญญิก', 'สมาชิกชมรม'];
+        const users = [];
+        for (let i = 1; i <= count; i++) {
+          const num = String(i).padStart(2, '0');
+          users.push({
+            id: `SIM-${num}`,
+            firstName: `สมาชิกจำลองที่ ${i}`,
+            lastName: 'ทดสอบระบบ',
+            nickname: `จำลอง${i}`,
+            year: String((i % 4) + 1),
+            major: majors[i % majors.length],
+            position: i <= 4 ? roles[i - 1] : roles[4],
+            checkedIn: false,
+            checkInTimeStr: '-',
+            checkInTimestamp: null,
+            isLate: false,
+            isLeave: false,
+            leaveReason: '',
+            attendedMinutes: 0,
+            raiseHandCount: 0,
+            orgAccess: ['org_comsan'],
+            adminOrgs: i === 1 ? ['org_comsan'] : [],
+            isAdmin: i === 1,
+            accountStatus: 'APPROVED'
+          });
+        }
+        return users;
+      }
+
+      function createFreshSandboxState(userCount = 50) {
+        return {
+          meeting: {
+            title: '',
+            location: '',
+            format: 'ONSITE',
+            date: new Date().toISOString().slice(0, 10),
+            endDate: new Date().toISOString().slice(0, 10),
+            startTime: '17:00',
+            lateTime: '17:15',
+            endTime: '19:00',
+            startedAtMs: null,
+            isStarted: false,
+            isEnded: false,
+            realtimeVoting: true,
+            showSeatsToUsers: true
+          },
+          users: createVirtualUsers(userCount),
+          pendingAccounts: [],
+          deletedUserIds: [],
+          motions: [],
+          raiseHandQueue: [],
+          chats: [],
+          chatAuditLogs: [],
+          files: [],
+          meetingHistory: [],
+          calendarEvents: [],
+          calendarCategories: [
+            { id: 'MEETING', key: 'MEETING', label: 'ประชุม', color: 'indigo', icon: 'users' },
+            { id: 'ACTIVITY', key: 'ACTIVITY', label: 'กิจกรรม', color: 'emerald', icon: 'star' }
+          ],
+          projects: [],
+          systemVersion: '3.0.0',
+          versionNotes: null
+        };
+      }
+
+      let sandboxState = createFreshSandboxState(50);
+
+      function applySandboxAction(action, payload) {
+        if (!window.ActionReducer || typeof window.ActionReducer.applyAction !== 'function') {
+          log('ไม่พบ window.ActionReducer', 'FAIL');
+          return { ok: false };
+        }
+        const { state, result } = window.ActionReducer.applyAction(sandboxState, action, payload, () => {});
+        sandboxState = state;
+        return result;
+      }
+
+      function renderMeetingSandboxPreview() {
+        const el = document.getElementById('meetingSandboxPreview');
+        if (!el) return;
+        const m = sandboxState.meeting || {};
+        const users = sandboxState.users || [];
+        const checkedIn = users.filter(u => u.checkedIn && !u.isLate).length;
+        const late = users.filter(u => u.checkedIn && u.isLate).length;
+        const leave = users.filter(u => u.isLeave).length;
+        const absent = users.length - checkedIn - late - leave;
+        const motions = sandboxState.motions || [];
+        const latestMot = motions[0];
+        const statusText = m.isStarted ? 'กำลังดำเนินการ' : (m.isEnded ? 'จบการประชุมแล้ว' : 'ยังไม่เริ่ม');
+        const statusCls = m.isStarted
+          ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30'
+          : (m.isEnded ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30' : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-transparent');
+
+        let voteBreakdownHtml = '<p class="text-xs text-slate-400">ยังไม่มีญัตติการโหวตใน Sandbox</p>';
+        if (latestMot) {
+          const votes = Object.values(latestMot.votes || {});
+          const opts = Array.isArray(latestMot.options) && latestMot.options.length > 0
+            ? latestMot.options
+            : [{ id: 'YES', label: 'เห็นด้วย' }, { id: 'NO', label: 'ไม่เห็นด้วย' }, { id: 'ABSTAIN', label: 'งดออกเสียง' }];
+          voteBreakdownHtml = `
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold truncate">${escapeHtml(latestMot.title)}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${latestMot.isOpen ? 'bg-emerald-500/15 text-emerald-600' : 'bg-slate-200 dark:bg-slate-800 text-slate-500'} shrink-0">
+                  ${latestMot.isOpen ? 'เปิดโหวต' : 'ปิดโหวตแล้ว'}${latestMot.isSecret ? ' · โหวตลับ' : ''}
+                </span>
+              </div>
+              ${opts.map(o => {
+                const cnt = votes.filter(v => v === o.id).length;
+                const pct = votes.length ? Math.round((cnt / votes.length) * 100) : 0;
+                return `
+                  <div class="space-y-1">
+                    <div class="flex justify-between text-[11px]"><span>${escapeHtml(o.label)}</span><span class="font-bold">${cnt} เสียง (${pct}%)</span></div>
+                    <div class="h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                      <div class="h-full bg-indigo-500 rounded-full" style="width:${pct}%"></div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `;
+        }
+
+        el.innerHTML = `
+          <div class="lg:col-span-7 p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <div class="text-xs font-bold text-indigo-600 dark:text-indigo-400">สถานะห้องจำลอง Sandbox</div>
+                <div class="text-sm font-bold mt-0.5">${escapeHtml(m.title || 'ยังไม่ได้เปิดการประชุมจำลอง')}</div>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-bold border ${statusCls} shrink-0">${statusText}</span>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+              <div class="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
+                <div class="text-[10px] text-emerald-700 dark:text-emerald-300">มาทันเวลา</div>
+                <div class="text-lg font-extrabold text-emerald-600 dark:text-emerald-400">${checkedIn}</div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20">
+                <div class="text-[10px] text-amber-700 dark:text-amber-300">มาสาย</div>
+                <div class="text-lg font-extrabold text-amber-600 dark:text-amber-400">${late}</div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-sky-500/10 border border-sky-500/20">
+                <div class="text-[10px] text-sky-700 dark:text-sky-300">แจ้งลา</div>
+                <div class="text-lg font-extrabold text-sky-600 dark:text-sky-400">${leave}</div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20">
+                <div class="text-[10px] text-rose-700 dark:text-rose-300">ยังไม่มา</div>
+                <div class="text-lg font-extrabold text-rose-600 dark:text-rose-400">${absent}</div>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2 text-[11px] text-slate-500 dark:text-slate-400 pt-1">
+              <span class="px-2.5 py-1 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">คิวยกมือ: <strong>${(sandboxState.raiseHandQueue || []).length}</strong></span>
+              <span class="px-2.5 py-1 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">ข้อความแชท: <strong>${(sandboxState.chats || []).length}</strong></span>
+              <span class="px-2.5 py-1 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">ประวัติย้อนหลัง: <strong>${(sandboxState.meetingHistory || []).length} รอบ</strong></span>
+            </div>
+          </div>
+          <div class="lg:col-span-5 p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-2.5">
+            <div class="text-xs font-bold text-violet-600 dark:text-violet-400">ผลโหวตญัตติล่าสุดใน Sandbox</div>
+            ${voteBreakdownHtml}
+          </div>
+        `;
+      }
+
+      window.resetMeetingSandbox = function () {
+        sandboxState = createFreshSandboxState(50);
+        renderMeetingSandboxPreview();
+        log('รีเซ็ต Sandbox จำลองการประชุมเรียบร้อยแล้ว', 'INFO');
+      };
+
+      window.simStartMeeting = function (format) {
+        const now = new Date();
+        const pad = n => String(n).padStart(2, '0');
+        const startStr = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+        const lateDate = new Date(now.getTime() + 15 * 60000);
+        const lateStr = `${pad(lateDate.getHours())}:${pad(lateDate.getMinutes())}`;
+        const endDate = new Date(now.getTime() + 120 * 60000);
+        const endStr = `${pad(endDate.getHours())}:${pad(endDate.getMinutes())}`;
+
+        const res = applySandboxAction('admin:startMeeting', {
+          format,
+          title: `จำลองการประชุม ${format} #${Math.floor(Math.random() * 90 + 10)}`,
+          location: format === 'ONLINE' ? 'Google Meet' : 'ห้องประชุม CP-9127',
+          onlinePlatform: format === 'ONLINE' ? 'Google Meet' : '',
+          onlinePasscode: format === 'ONLINE' ? '654321' : '',
+          date: now.toISOString().slice(0, 10),
+          endDate: now.toISOString().slice(0, 10),
+          startTime: startStr,
+          lateTime: lateStr,
+          endTime: endStr
+        });
+        renderMeetingSandboxPreview();
+        log(`จำลองเปิดการประชุมรูปแบบ ${format}: ${res?.ok ? 'สำเร็จ' : 'ล้มเหลว'}`, res?.ok ? 'PASS' : 'FAIL');
+      };
+
+      window.simBulkCheckIn = function (count) {
+        if (!sandboxState.meeting.isStarted) simStartMeeting('ONSITE');
+        const users = sandboxState.users;
+        let ok = 0;
+        for (let i = 0; i < Math.min(count, users.length); i++) {
+          if (i % 9 === 0) {
+            applySandboxAction('user:submitLeave', { userId: users[i].id, reason: 'ติดเรียนแล็บจำลอง' });
+          } else {
+            const r = applySandboxAction('admin:checkIn', { userId: users[i].id, forceLate: i % 5 === 0 });
+            if (r?.ok) ok++;
+          }
+        }
+        renderMeetingSandboxPreview();
+        log(`จำลองเช็คชื่อสมาชิก ${ok} คน + แจ้งลาเรียบร้อย`, 'PASS');
+      };
+
+      window.simOpenAndVote = function (isSecret) {
+        if (!sandboxState.meeting.isStarted) simStartMeeting('ONSITE');
+        const createRes = applySandboxAction('admin:createMotion', {
+          title: isSecret ? 'ญัตติจำลองโหวตลับ: เลือกสีเสื้อประจำปี' : 'ญัตติจำลอง: รับรองงบประมาณกิจกรรมประจำภาคเรียน',
+          type: 'STANDARD',
+          isSecret
+        });
+        const mot = sandboxState.motions[0];
+        if (mot) {
+          const choices = ['YES', 'YES', 'YES', 'NO', 'ABSTAIN'];
+          sandboxState.users.forEach((u, idx) => {
+            if (idx < 40) {
+              applySandboxAction('user:vote', { userId: u.id, motionId: mot.id, choice: choices[idx % choices.length] });
+            }
+          });
+        }
+        renderMeetingSandboxPreview();
+        log(`จำลองเปิดญัตติ (${isSecret ? 'โหวตลับ' : 'เปิดเผย'}) และลงคะแนน 40 คน`, createRes?.ok ? 'PASS' : 'FAIL');
+      };
+
+      window.simRaiseHandsAndChat = function () {
+        if (!sandboxState.meeting.isStarted) simStartMeeting('ONSITE');
+        for (let i = 0; i < 6; i++) {
+          applySandboxAction('user:toggleRaiseHand', { userId: sandboxState.users[i].id });
+        }
+        for (let i = 0; i < 5; i++) {
+          applySandboxAction('chat:send', {
+            senderId: sandboxState.users[i].id,
+            sender: sandboxState.users[i].nickname,
+            text: `ข้อความทดสอบจากสมาชิกจำลอง #${i + 1}`,
+            room: 'PUBLIC'
+          });
+        }
+        renderMeetingSandboxPreview();
+        log('จำลองยกมือขอพูด 6 คิว และส่งแชทห้องรวม 5 ข้อความ', 'PASS');
+      };
+
+      window.simEndMeeting = function () {
+        const res = applySandboxAction('admin:endMeeting', {});
+        renderMeetingSandboxPreview();
+        const histCount = (sandboxState.meetingHistory || []).length;
+        const openMotions = (sandboxState.motions || []).filter(m => m.isOpen).length;
+        diagReport.meetingSandbox = { ended: Boolean(sandboxState.meeting.isEnded), historyCount: histCount, openMotionsRemaining: openMotions };
+        log(`จำลองจบการประชุม: ปิดโหวตอัตโนมัติ (ค้าง ${openMotions}) · บันทึกประวัติแล้ว ${histCount} รอบ`, res?.ok && openMotions === 0 ? 'PASS' : 'WARN');
+      };
+
+      window.runFullMeetingScenario = function () {
+        resetMeetingSandbox();
+        simStartMeeting('ONSITE');
+        simBulkCheckIn(38);
+        simOpenAndVote(false);
+        simRaiseHandsAndChat();
+        simEndMeeting();
+      };
+
+      // =========================================================================
+      // 3. CONCURRENT USERS LOAD & STRESS SIMULATOR
+      // =========================================================================
+      window.runConcurrentStressTest = async function () {
+        const userCount = Number(document.getElementById('loadUserSlider')?.value || 100);
+        const scenario = document.getElementById('loadScenarioSelect')?.value || 'BURST_CHECKIN';
+        const badge = document.getElementById('loadTestBadge');
+        const bar = document.getElementById('loadProgressBar');
+
+        if (badge) {
+          badge.textContent = 'กำลังจำลอง...';
+          badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-500/15 text-indigo-600 dark:text-indigo-400';
+        }
+        if (bar) bar.style.width = '15%';
+        log(`เริ่มจำลองผู้ใช้พร้อมกัน ${userCount} คน · โหมด ${scenario}`, 'INFO');
+
+        await new Promise(r => setTimeout(r, 40));
+
+        let stressState = createFreshSandboxState(userCount);
+        stressState = window.ActionReducer.applyAction(stressState, 'admin:startMeeting', {
+          format: 'ONSITE', title: `Stress Test ${userCount} Users`, location: 'Sandbox',
+          date: new Date().toISOString().slice(0, 10), startTime: '09:00', lateTime: '09:15', endTime: '12:00'
+        }, () => {}).state;
+
+        let motionId = null;
+        if (scenario === 'MASS_VOTING' || scenario === 'MIXED_MEETING') {
+          stressState = window.ActionReducer.applyAction(stressState, 'admin:createMotion', {
+            title: 'Stress Motion', type: 'STANDARD', isSecret: false
+          }, () => {}).state;
+          motionId = stressState.motions[0]?.id;
+        }
+
+        const latencies = [];
+        let ops = 0;
+        const tStart = performance.now();
+
+        for (let i = 0; i < userCount; i++) {
+          const uid = stressState.users[i].id;
+          const opT0 = performance.now();
+          if (scenario === 'BURST_CHECKIN') {
+            stressState = window.ActionReducer.applyAction(stressState, 'admin:checkIn', { userId: uid }, () => {}).state;
+            ops++;
+          } else if (scenario === 'MASS_VOTING') {
+            const choices = ['YES', 'NO', 'ABSTAIN'];
+            stressState = window.ActionReducer.applyAction(stressState, 'user:vote', { userId: uid, motionId, choice: choices[i % 3] }, () => {}).state;
+            ops++;
+            // Simulate 30% changing vote
+            if (i % 3 === 0) {
+              stressState = window.ActionReducer.applyAction(stressState, 'user:vote', { userId: uid, motionId, choice: 'YES' }, () => {}).state;
+              ops++;
+            }
+          } else {
+            stressState = window.ActionReducer.applyAction(stressState, 'admin:checkIn', { userId: uid }, () => {}).state;
+            stressState = window.ActionReducer.applyAction(stressState, 'user:vote', { userId: uid, motionId, choice: i % 2 === 0 ? 'YES' : 'NO' }, () => {}).state;
+            ops += 2;
+            if (i % 5 === 0) {
+              stressState = window.ActionReducer.applyAction(stressState, 'user:toggleRaiseHand', { userId: uid }, () => {}).state;
+              ops++;
+            }
+            if (i % 4 === 0) {
+              stressState = window.ActionReducer.applyAction(stressState, 'chat:send', { senderId: uid, sender: `User${i}`, text: `Msg ${i}`, room: 'PUBLIC' }, () => {}).state;
+              ops++;
+            }
+          }
+          latencies.push(performance.now() - opT0);
+        }
+
+        const totalMs = Math.max(0.1, performance.now() - tStart);
+        latencies.sort((a, b) => a - b);
+        const avgMs = (latencies.reduce((s, v) => s + v, 0) / latencies.length).toFixed(2);
+        const p95Ms = latencies[Math.min(latencies.length - 1, Math.floor(latencies.length * 0.95))].toFixed(2);
+        const opsSec = Math.round((ops / totalMs) * 1000);
+
+        // Integrity verification
+        let integrityOk = true;
+        if (scenario === 'BURST_CHECKIN') {
+          integrityOk = stressState.users.filter(u => u.checkedIn).length === userCount;
+        } else if (scenario === 'MASS_VOTING') {
+          const voteCount = Object.keys(stressState.motions[0]?.votes || {}).length;
+          integrityOk = voteCount === userCount;
+        } else {
+          const checkedCount = stressState.users.filter(u => u.checkedIn).length;
+          const voteCount = Object.keys(stressState.motions[0]?.votes || {}).length;
+          integrityOk = checkedCount === userCount && voteCount === userCount;
+        }
+
+        diagReport.loadTest = { userCount, scenario, ops, totalMs: Number(totalMs.toFixed(1)), opsPerSec: opsSec, avgMs: Number(avgMs), p95Ms: Number(p95Ms), integrityOk };
+
+        if (bar) bar.style.width = '100%';
+        if (badge) {
+          badge.textContent = integrityOk ? `ผ่าน · ${totalMs.toFixed(1)} ms` : 'พบความผิดพลาด';
+          badge.className = integrityOk
+            ? 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+            : 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/15 text-rose-500';
+        }
+        document.getElementById('mTotalOps').textContent = `${ops} ops`;
+        document.getElementById('mThroughput').textContent = `${opsSec.toLocaleString()} /s`;
+        document.getElementById('mLatency').textContent = `${avgMs} / ${p95Ms} ms`;
+        document.getElementById('mIntegrity').textContent = integrityOk ? '100% ตรงเป๊ะ' : 'คลาดเคลื่อน';
+        document.getElementById('kpiLoadSpeed').innerHTML = `<span class="text-amber-600 dark:text-amber-400">${opsSec.toLocaleString()} ops/s</span>`;
+        document.getElementById('kpiLoadSub').textContent = `${userCount} คน · เฉลี่ย ${avgMs} ms`;
+
+        log(`Stress Test (${userCount} คน, ${ops} ops) เสร็จใน ${totalMs.toFixed(1)} ms (${opsSec.toLocaleString()} ops/s) · ความถูกต้อง: ${integrityOk ? '100%' : 'FAIL'}`, integrityOk ? 'PASS' : 'FAIL');
+      };
+
+      window.runRealtimePingTest = async function () {
+        const box = document.getElementById('realtimePingBox');
+        const sb = getSupabaseClientSafe();
+        if (!sb) {
+          if (box) box.textContent = 'ไม่สามารถทดสอบ Realtime ได้เนื่องจากไม่พบการตั้งค่า Supabase';
+          return;
+        }
+        const channelName = 'comsan-diagnostic-sandbox-' + Math.random().toString(36).slice(2, 8);
+        if (box) box.innerHTML = `<span class="text-indigo-500 font-semibold">กำลังเชื่อมต่อ WebSocket ห้องทดสอบแยกอิสระ (${channelName})...</span>`;
+        log(`เปิดห้องทดสอบ Realtime ชั่วคราว: ${channelName}`, 'INFO');
+
+        const ch = sb.channel(channelName, { config: { broadcast: { self: true } } });
+        const tSub = performance.now();
+        let finished = false;
+
+        const timer = setTimeout(() => {
+          if (finished) return;
+          finished = true;
+          try { sb.removeChannel(ch); } catch (e) {}
+          if (box) box.innerHTML = '<span class="text-rose-500 font-semibold">หมดเวลาเชื่อมต่อ WebSocket (เกิน 6 วินาที)</span>';
+          log('ทดสอบ Realtime Ping หมดเวลา', 'FAIL');
+        }, 6000);
+
+        ch.on('broadcast', { event: 'diag:ping' }, (payload) => {
+          if (finished) return;
+          finished = true;
+          clearTimeout(timer);
+          const sentAt = payload?.payload?.sentAt || performance.now();
+          const rtt = Math.max(1, Math.round(performance.now() - sentAt));
+          diagReport.realtimePing = { ok: true, rttMs: rtt, channel: channelName };
+          if (box) {
+            box.innerHTML = `<span class="text-emerald-600 dark:text-emerald-400 font-bold">Realtime Broadcast พร้อมใช้งาน!</span> · ความหน่วงไป-กลับ (RTT): <strong>${rtt} ms</strong> · ปิดห้องทดสอบชั่วคราวแล้ว`;
+          }
+          log(`Realtime Broadcast RTT = ${rtt} ms (ห้องทดสอบแยกอิสระ)`, 'PASS');
+          setTimeout(() => { try { sb.removeChannel(ch); } catch (e) {} }, 200);
+        });
+
+        ch.subscribe((status) => {
+          if (status === 'SUBSCRIBED') {
+            const subMs = Math.round(performance.now() - tSub);
+            log(`Subscribe WebSocket สำเร็จใน ${subMs} ms · กำลังยิง Ping...`, 'INFO');
+            ch.send({ type: 'broadcast', event: 'diag:ping', payload: { sentAt: performance.now() } });
+          }
+        });
+      };
+
+      // =========================================================================
+      // 4. AUTOMATED LOGIC & MULTI-ORG ISOLATION TESTS
+      // =========================================================================
+      window.runAutomatedLogicTests = function () {
+        const tests = [];
+        const run = (name, fn) => {
+          try {
+            const detail = fn();
+            tests.push({ name, ok: true, detail });
+          } catch (err) {
+            tests.push({ name, ok: false, detail: err.message });
+          }
+        };
+
+        // Test 1: ActionReducer loaded
+        run('โหลด ActionReducer และฟังก์ชัน applyAction', () => {
+          if (!window.ActionReducer || typeof window.ActionReducer.applyAction !== 'function') throw new Error('ไม่พบ ActionReducer');
+          return 'พร้อมประมวลผลทุกคำสั่ง';
+        });
+
+        // Test 2: Strict Multi-Org Admin Isolation
+        run('การแยกสิทธิ์ผู้ดูแลระบบข้ามองค์กร (Strict adminOrgs)', () => {
+          const user = { id: 'U-1', isAdmin: true, orgAccess: ['org_comsan'], adminOrgs: ['org_comsan'] };
+          const hasComsan = window.OrgManager ? window.OrgManager.userHasOrgAccess(user, 'org_comsan') : true;
+          const hasSmo = window.OrgManager ? window.OrgManager.userHasOrgAccess(user, 'org_smo') : false;
+          if (!hasComsan || hasSmo) throw new Error('สิทธิ์องค์กรรั่วไหลข้ามองค์กร');
+          return 'Admin ใน org_comsan ไม่ได้รับสิทธิ์เข้า org_smo อัตโนมัติ';
+        });
+
+        // Test 3: Meeting guard prevents voting when ended
+        run('ปิดญัตติโหวตอัตโนมัติเมื่อจบการประชุม', () => {
+          let st = createFreshSandboxState(5);
+          st = window.ActionReducer.applyAction(st, 'admin:startMeeting', { format: 'ONSITE', title: 'T', location: 'L', date: '2026-12-20', startTime: '09:00', lateTime: '09:15', endTime: '11:00' }, () => {}).state;
+          st = window.ActionReducer.applyAction(st, 'admin:createMotion', { title: 'M1', type: 'STANDARD' }, () => {}).state;
+          st = window.ActionReducer.applyAction(st, 'admin:endMeeting', {}, () => {}).state;
+          if (st.motions.some(m => m.isOpen)) throw new Error('ยังมีญัตติเปิดค้างหลังจบการประชุม');
+          return 'ปิดญัตติทั้งหมดและบันทึกลง meetingHistory ถูกต้อง';
+        });
+
+        // Test 4: Duplicate vote overwrites cleanly without inflating count
+        run('ป้องกันการลงคะแนนซ้ำซ้อนจากผู้ใช้เดิม', () => {
+          let st = createFreshSandboxState(5);
+          st = window.ActionReducer.applyAction(st, 'admin:startMeeting', { format: 'ONSITE', title: 'T', location: 'L', date: '2026-12-20', startTime: '09:00', lateTime: '09:15', endTime: '11:00' }, () => {}).state;
+          st = window.ActionReducer.applyAction(st, 'admin:createMotion', { title: 'M1', type: 'STANDARD' }, () => {}).state;
+          const mid = st.motions[0].id;
+          st = window.ActionReducer.applyAction(st, 'user:vote', { userId: 'SIM-01', motionId: mid, choice: 'YES' }, () => {}).state;
+          st = window.ActionReducer.applyAction(st, 'user:vote', { userId: 'SIM-01', motionId: mid, choice: 'NO' }, () => {}).state;
+          const votes = st.motions[0].votes || {};
+          if (Object.keys(votes).length !== 1 || votes['SIM-01'] !== 'NO') throw new Error('นับคะแนนซ้ำซ้อน');
+          return 'เปลี่ยนคะแนนเดิมได้โดยไม่เพิ่มจำนวนเสียงเกินจริง';
+        });
+
+        // Test 5: Global System Version reducer preserves features & bugFixes
+        run('บันทึกเลขเวอร์ชันและรายการ Release Notes ครบถ้วน', () => {
+          let st = createFreshSandboxState(2);
+          const prevGlobal = localStorage.getItem('comsan_global_system_version');
+          const savedOrgMgr = window.OrgManager;
+          try {
+            window.OrgManager = null;
+            const out = window.ActionReducer.applyAction(st, 'admin:updateSystemVersion', {
+              version: '9.9.9-sim',
+              features: [{ title: 'F1', desc: 'D1', visible: true }],
+              bugFixes: [{ title: 'B1', desc: 'D2', visible: true }]
+            }, () => {});
+            if (!out.result.ok || out.state.systemVersion !== '9.9.9-sim' || out.state.versionNotes.features.length !== 1) {
+              throw new Error('ข้อมูล versionNotes หายหรือไม่ครบ');
+            }
+          } finally {
+            window.OrgManager = savedOrgMgr;
+            if (prevGlobal === null) localStorage.removeItem('comsan_global_system_version');
+            else localStorage.setItem('comsan_global_system_version', prevGlobal);
+          }
+          return 'เก็บรักษา version, features, bugFixes และ versionUpdatedAt ครบ';
+        });
+
+        // Test 6: Raise Hand Queue toggle (add & remove)
+        run('ระบบคิวยกมือขอพูดและนำมือลง', () => {
+          let st = createFreshSandboxState(3);
+          st = window.ActionReducer.applyAction(st, 'admin:startMeeting', { format: 'ONSITE', title: 'T', location: 'L', date: '2026-12-20', startTime: '09:00', lateTime: '09:15', endTime: '11:00' }, () => {}).state;
+          st = window.ActionReducer.applyAction(st, 'user:toggleRaiseHand', { userId: 'SIM-01' }, () => {}).state;
+          if (st.raiseHandQueue.length !== 1) throw new Error('ไม่เพิ่มเข้าคิว');
+          st = window.ActionReducer.applyAction(st, 'user:toggleRaiseHand', { userId: 'SIM-01' }, () => {}).state;
+          if (st.raiseHandQueue.length !== 0) throw new Error('ไม่นำออกจากคิว');
+          return 'เข้าคิวและยกเลิกคิวทำงานแม่นยำ';
+        });
+
+        // Test 7: OrgManager Prefix & Default Comsan Guarantee
+        run('OrgManager รักษาองค์กรหลักและรหัสนำหน้าสมาชิก', () => {
+          if (!window.OrgManager) throw new Error('ไม่พบ OrgManager');
+          const orgs = window.OrgManager.getOrganizations();
+          const comsan = orgs.find(o => o.id === 'org_comsan');
+          if (!comsan || comsan.stateRowId !== 'current') throw new Error('ไม่พบ org_comsan หรือ stateRowId ผิด');
+          return `พบ ${orgs.length} องค์กร · org_comsan เชื่อมกับแถว current ถูกต้อง`;
+        });
+
+        // Test 8: Class Schedule Save Integrity
+        run('บันทึกตารางเรียนไม่ทับข้อมูลสมาชิกอื่น', () => {
+          let st = createFreshSandboxState(3);
+          const out = window.ActionReducer.applyAction(st, 'user:saveClassSchedule', {
+            userId: 'SIM-02',
+            majorCode: 'AI',
+            yearCode: '2',
+            slots: { MON: [9, 10, 11] }
+          }, () => {});
+          const u2 = out.state.users.find(u => u.id === 'SIM-02');
+          const u1 = out.state.users.find(u => u.id === 'SIM-01');
+          if (!u2?.classSchedule || u1?.classSchedule) throw new Error('ตารางเรียนบันทึกผิดบุคคล');
+          return 'บันทึกตารางเรียนลงเฉพาะผู้ใช้เป้าหมายอย่างแม่นยำ';
+        });
+
+        diagReport.unitTests = tests;
+        const passed = tests.filter(t => t.ok).length;
+        document.getElementById('kpiUnitStatus').innerHTML = `<span class="${passed === tests.length ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'}">${passed} / ${tests.length}</span>`;
+        document.getElementById('kpiUnitSub').textContent = passed === tests.length ? 'ผ่านครบทุกเงื่อนไข' : 'พบข้อที่ต้องตรวจสอบ';
+
+        const list = document.getElementById('unitTestsList');
+        if (list) {
+          list.innerHTML = tests.map((t, idx) => `
+            <div class="flex items-start justify-between gap-3 p-3 rounded-2xl border ${t.ok ? 'border-emerald-500/25 bg-emerald-500/[0.05]' : 'border-rose-500/30 bg-rose-500/[0.06]'}">
+              <div class="min-w-0">
+                <div class="font-bold text-slate-800 dark:text-slate-100">${idx + 1}. ${escapeHtml(t.name)}</div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">${escapeHtml(t.detail)}</div>
+              </div>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold shrink-0 ${t.ok ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-rose-500/15 text-rose-500'}">
+                ${t.ok ? 'ผ่าน' : 'ไม่ผ่าน'}
+              </span>
+            </div>
+          `).join('');
+        }
+        log(`ชุดทดสอบอัตโนมัติ: ผ่าน ${passed}/${tests.length} ข้อ`, passed === tests.length ? 'PASS' : 'FAIL');
+      };
+
+      // =========================================================================
+      // 5. RESPONSIVE VIEWPORT PREVIEW
+      // =========================================================================
+      let currentVp = { w: 820, h: 620, label: 'iPad Air แนวตั้ง' };
+      window.setViewportPreset = function (w, h, label) {
+        currentVp = { w, h: Math.min(h, 760), label };
+        const shell = document.getElementById('vpFrameShell');
+        const lbl = document.getElementById('vpActiveLabel');
+        if (shell) {
+          shell.style.width = w + 'px';
+          shell.style.height = Math.min(h, 760) + 'px';
+        }
+        if (lbl) lbl.textContent = `ขนาดจำลอง: ${label} · ${w}×${h} px`;
+        updateViewportPreview();
+      };
+
+      window.updateViewportPreview = function () {
+        const sel = document.getElementById('vpRouteSelect');
+        const iframe = document.getElementById('vpPreviewIframe');
+        if (!sel || !iframe) return;
+        const route = sel.value || '/home';
+        iframe.src = route;
+        log(`โหลดพรีวิวหน้า ${route} ที่ขนาด ${currentVp.w}px`, 'INFO');
+      };
+
+      // =========================================================================
+      // MASTER RUNNER & EXPORT
+      // =========================================================================
+      window.runFullDiagnosticSuite = async function () {
+        log('=== เริ่มรันชุดวินิจฉัยและจำลองระบบทั้งหมด ===', 'INFO');
+        await runCloudHealthCheck();
+        await runAssetAndDeviceCheck();
+        runFullMeetingScenario();
+        await runConcurrentStressTest();
+        runAutomatedLogicTests();
+        log('=== เสร็จสิ้นการทดสอบทั้งหมด ===', 'PASS');
+      };
+
+      window.exportDiagnosticReport = function () {
+        diagReport.generatedAt = new Date().toISOString();
+        const blob = new Blob([JSON.stringify(diagReport, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `meeting-diagnostics-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        log('ดาวน์โหลดไฟล์รายงานผลวินิจฉัย (.json) เรียบร้อยแล้ว', 'PASS');
+      };
+
+      // Initial render
+      renderMeetingSandboxPreview();
+      log('ศูนย์ทดสอบและวินิจฉัยระบบพร้อมใช้งาน (โหมด Sandbox แยกจากเว็บหลัก 100%)', 'PASS');
+      if (window.lucide) window.lucide.createIcons();
+    })();
+  </script>
+</body>
+</html>
