@@ -569,9 +569,10 @@
           if (metaErr) throw metaErr;
 
           const allMeta = Array.isArray(metaRows) ? metaRows : [];
+          const isFileRow = (id) => /^file[:_]/i.test(String(id || ''));
           const coreIds = allMeta
             .map(r => r.id)
-            .filter(id => id && !String(id).startsWith('file_'));
+            .filter(id => id && !isFileRow(id));
           const fileRowCount = allMeta.length - coreIds.length;
 
           // Step 2: Fetch state payload sizes only for non-binary core state/registry rows
@@ -589,7 +590,7 @@
           }
 
           const rowItems = allMeta.map(r => {
-            const isFile = String(r.id || '').startsWith('file_');
+            const isFile = isFileRow(r.id);
             const bytes = sizeMap[r.id] || 0;
             return {
               id: r.id,
@@ -816,17 +817,17 @@
           ? sandboxState.motions
           : (sandboxState.lastMeetingSummary?.motions || []);
         const latestMot = motions[0];
-        const statusText = m.isStarted ? 'กำลังดำเนินการ' : (m.isEnded ? 'จบการประชุมแล้ว' : 'ยังไม่เริ่ม');
-        const statusCls = m.isStarted
-          ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30'
-          : (m.isEnded ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30' : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-transparent');
+        const statusText = m.isEnded ? 'จบการประชุมแล้ว' : (m.isStarted ? 'กำลังดำเนินการ' : 'ยังไม่เริ่ม');
+        const statusCls = m.isEnded
+          ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30'
+          : (m.isStarted ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30' : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-transparent');
 
         let voteBreakdownHtml = '<p class="text-xs text-slate-400">ยังไม่มีญัตติการโหวตใน Sandbox</p>';
         if (latestMot) {
           const votes = Object.values(latestMot.votes || {});
           const opts = Array.isArray(latestMot.options) && latestMot.options.length > 0
             ? latestMot.options
-            : [{ id: 'YES', label: 'เห็นด้วย' }, { id: 'NO', label: 'ไม่เห็นด้วย' }, { id: 'ABSTAIN', label: 'งดออกเสียง' }];
+            : [{ id: 'APPROVE', label: 'เห็นด้วย' }, { id: 'REJECT', label: 'ไม่เห็นด้วย' }, { id: 'ABSTAIN', label: 'งดออกเสียง' }];
           voteBreakdownHtml = `
             <div class="space-y-2">
               <div class="flex items-center justify-between gap-2">
@@ -958,7 +959,7 @@
         const mot = sandboxState.motions[0];
         let votedCount = 0;
         if (mot) {
-          const choices = ['YES', 'YES', 'YES', 'NO', 'ABSTAIN'];
+          const choices = ['APPROVE', 'APPROVE', 'APPROVE', 'REJECT', 'ABSTAIN'];
           sandboxState.users.forEach((u, idx) => {
             if (u.checkedIn) {
               const vr = applySandboxAction('user:vote', { userId: u.id, motionId: mot.id, choice: choices[idx % choices.length] });
@@ -1061,17 +1062,17 @@
             stressState = window.ActionReducer.applyAction(stressState, 'admin:checkIn', uid, () => {}).state;
             ops++;
           } else if (scenario === 'MASS_VOTING') {
-            const choices = ['YES', 'NO', 'ABSTAIN'];
+            const choices = ['APPROVE', 'REJECT', 'ABSTAIN'];
             stressState = window.ActionReducer.applyAction(stressState, 'user:vote', { userId: uid, motionId, choice: choices[i % 3] }, () => {}).state;
             ops++;
             // Simulate 30% changing vote
             if (i % 3 === 0) {
-              stressState = window.ActionReducer.applyAction(stressState, 'user:vote', { userId: uid, motionId, choice: 'YES' }, () => {}).state;
+              stressState = window.ActionReducer.applyAction(stressState, 'user:vote', { userId: uid, motionId, choice: 'APPROVE' }, () => {}).state;
               ops++;
             }
           } else {
             stressState = window.ActionReducer.applyAction(stressState, 'admin:checkIn', uid, () => {}).state;
-            stressState = window.ActionReducer.applyAction(stressState, 'user:vote', { userId: uid, motionId, choice: i % 2 === 0 ? 'YES' : 'NO' }, () => {}).state;
+            stressState = window.ActionReducer.applyAction(stressState, 'user:vote', { userId: uid, motionId, choice: i % 2 === 0 ? 'APPROVE' : 'REJECT' }, () => {}).state;
             ops += 2;
             if (i % 5 === 0) {
               stressState = window.ActionReducer.applyAction(stressState, 'user:raiseHand', uid, () => {}).state;
