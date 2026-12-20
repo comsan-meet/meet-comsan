@@ -100,11 +100,11 @@
             <div class="flex items-center gap-2 flex-wrap">
               <h1 class="text-xl sm:text-2xl font-bold tracking-tight">ศูนย์ทดสอบและวินิจฉัยระบบ</h1>
               <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 whitespace-nowrap shrink-0">
-                Sandbox ปลอดภัย 100%
+                Live + Sandbox
               </span>
             </div>
             <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
-              จำลองเปิดประชุม จำลองผู้ใช้พร้อมกัน ตรวจสุขภาพฐานข้อมูล และทดสอบ Multi-Org โดยไม่แก้ไขโค้ดหรือข้อมูลจริงบนเว็บไซต์หลัก
+              ส่งข้อมูลจำลองเข้าเว็บจริงแบบเรียลไทม์พร้อมระบบสำรองและกู้คืนข้อมูลเดิม หรือรันทดสอบใน Sandbox โดยไม่แก้ไขโค้ดเว็บหลัก
             </p>
           </div>
         </div>
@@ -135,11 +135,14 @@
 
     <!-- Navigation Pills -->
     <nav class="flex items-center gap-2 overflow-x-auto pb-1">
-      <button type="button" onclick="switchDiagTab('HEALTH')" id="tabBtn_HEALTH" class="diag-tab-btn h-10 px-4 rounded-full text-xs sm:text-sm font-bold inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition cursor-pointer grad-btn">
+      <button type="button" onclick="switchDiagTab('LIVE')" id="tabBtn_LIVE" class="diag-tab-btn h-10 px-4 rounded-full text-xs sm:text-sm font-bold inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition cursor-pointer grad-btn">
+        <i data-lucide="radio" class="w-4 h-4"></i><span>ส่งข้อมูลเข้าเว็บจริง</span>
+      </button>
+      <button type="button" onclick="switchDiagTab('HEALTH')" id="tabBtn_HEALTH" class="diag-tab-btn h-10 px-4 rounded-full text-xs sm:text-sm font-semibold inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition cursor-pointer border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
         <i data-lucide="heart-pulse" class="w-4 h-4"></i><span>สุขภาพระบบ</span>
       </button>
       <button type="button" onclick="switchDiagTab('MEETING')" id="tabBtn_MEETING" class="diag-tab-btn h-10 px-4 rounded-full text-xs sm:text-sm font-semibold inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition cursor-pointer border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
-        <i data-lucide="presentation" class="w-4 h-4"></i><span>จำลองเปิดประชุม</span>
+        <i data-lucide="presentation" class="w-4 h-4"></i><span>จำลอง Sandbox</span>
       </button>
       <button type="button" onclick="switchDiagTab('LOAD')" id="tabBtn_LOAD" class="diag-tab-btn h-10 px-4 rounded-full text-xs sm:text-sm font-semibold inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition cursor-pointer border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
         <i data-lucide="users" class="w-4 h-4"></i><span>จำลองผู้ใช้พร้อมกัน</span>
@@ -188,8 +191,119 @@
       </div>
     </section>
 
+    <!-- ==================== TAB 0: LIVE REAL-WEB INJECTOR ==================== -->
+    <section id="panel_LIVE" class="diag-panel space-y-5">
+      <div class="diag-card p-5 space-y-5">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 pb-4 border-b border-slate-200 dark:border-slate-800">
+          <div class="w-full lg:w-auto lg:flex-1 min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-base sm:text-lg font-bold flex items-center gap-2">
+                <i data-lucide="radio" class="w-5 h-5 text-rose-500"></i>
+                <span>ส่งข้อมูลจำลองเข้าเว็บจริงแบบเรียลไทม์</span>
+              </h2>
+              <span id="liveConnBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 whitespace-nowrap shrink-0">กำลังเชื่อมต่อ...</span>
+              <span id="liveBackupBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-400 whitespace-nowrap shrink-0">ยังไม่ได้สำรอง</span>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+              ส่งคำสั่งเปิดประชุม เช็คชื่อ โหวต ยกมือ และแชทเข้า Supabase และ Realtime ของเว็บจริงทันที พร้อมสำรองข้อมูลเดิมอัตโนมัติให้กดกู้คืนกลับสภาพเดิมได้ทุกเมื่อ
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button type="button" onclick="backupLiveOrgState(false)"
+              class="h-10 px-4 rounded-full border border-indigo-500/30 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition cursor-pointer">
+              <i data-lucide="save" class="w-4 h-4"></i><span>สำรองข้อมูลเดิม</span>
+            </button>
+            <button type="button" onclick="restoreLiveOrgState()" id="btnRestoreLiveOrg"
+              class="h-10 px-4 rounded-full border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition cursor-pointer">
+              <i data-lucide="rotate-ccw" class="w-4 h-4"></i><span>กู้คืนข้อมูลเดิม</span>
+            </button>
+            <a href="/dashboard" target="_blank" rel="noopener"
+              class="h-10 px-4 rounded-full grad-btn text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition">
+              <i data-lucide="external-link" class="w-4 h-4"></i><span>เปิดเว็บจริงดูผล</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Target Org & Speed Toolbar -->
+        <div class="flex flex-col lg:flex-row lg:items-center gap-3">
+          <div class="flex-1 min-w-0">
+            <label for="liveTargetOrgSelect" class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">องค์กรเป้าหมายบนเว็บจริง</label>
+            <select id="liveTargetOrgSelect" onchange="connectLiveOrg()"
+              class="h-10 w-full px-4 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs sm:text-sm font-semibold">
+              <option value="org_comsan">ชมรมคมสัน · แถว current</option>
+            </select>
+          </div>
+          <div class="w-full lg:w-48 shrink-0">
+            <label for="liveCheckinCountSelect" class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">จำนวนสมาชิกจำลอง</label>
+            <select id="liveCheckinCountSelect"
+              class="h-10 w-full px-4 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs sm:text-sm font-semibold">
+              <option value="5">5 คน</option>
+              <option value="12" selected>12 คน</option>
+              <option value="25">25 คน</option>
+              <option value="999">สมาชิกทั้งหมด</option>
+            </select>
+          </div>
+          <div class="w-full lg:w-52 shrink-0">
+            <label for="liveSpeedSelect" class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">จังหวะการส่งข้อมูล</label>
+            <select id="liveSpeedSelect"
+              class="h-10 w-full px-4 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs sm:text-sm font-semibold">
+              <option value="450" selected>ทยอยทีละคน · 0.45 วิ</option>
+              <option value="1000">ทยอยช้าๆ · 1 วิ</option>
+              <option value="0">ส่งพร้อมกันทันที</option>
+            </select>
+          </div>
+          <div class="w-full lg:w-auto lg:self-end shrink-0">
+            <button type="button" onclick="connectLiveOrg()"
+              class="h-10 w-full lg:w-auto px-4 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition cursor-pointer">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i><span>ดึงสถานะล่าสุด</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Action Cards -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-3">
+            <div class="text-xs font-bold text-indigo-600 dark:text-indigo-400">1. เปิดและจบการประชุมจริง</div>
+            <input id="liveMeetingTitleInput" type="text" value="ทดสอบเปิดการประชุมจำลอง"
+              class="h-10 w-full px-4 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs font-semibold"
+              placeholder="หัวข้อการประชุมทดสอบ">
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="liveStartMeeting('ONSITE')" class="h-9 px-3.5 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer">เปิด On-site</button>
+              <button type="button" onclick="liveStartMeeting('ONLINE')" class="h-9 px-3.5 rounded-full bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer">เปิด Online</button>
+              <button type="button" onclick="liveStartMeeting('ACTIVITY')" class="h-9 px-3.5 rounded-full bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer">เปิดกิจกรรม</button>
+              <button type="button" onclick="liveEndMeeting()" class="h-9 px-3.5 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer">จบประชุมจริง</button>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-3">
+            <div class="text-xs font-bold text-emerald-600 dark:text-emerald-400">2. จำลองเช็คชื่อและแจ้งลาจริง</div>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">ดึงรายชื่อสมาชิกจริงขององค์กรมาทยอยเช็คชื่อเข้าห้อง เพื่อให้กราฟและตารางบนเว็บจริงขยับตามทันที</p>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="liveSimulateCheckIns()" id="btnLiveCheckIn" class="h-9 px-3.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer">เริ่มเช็คชื่อจริง</button>
+              <button type="button" onclick="liveSimulateLeaves()" class="h-9 px-3.5 rounded-full bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer">จำลองแจ้งลา 3 คน</button>
+              <button type="button" onclick="stopLiveStreamJob()" class="h-9 px-3.5 rounded-full border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer">หยุดส่งกลางคัน</button>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-3">
+            <div class="text-xs font-bold text-amber-600 dark:text-amber-400">3. จำลองโหวต ยกมือ และแชทจริง</div>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">เปิดญัตติแล้วให้สมาชิกที่เช็คชื่อแล้วทยอยโหวต ยกมือเข้าคิว และส่งข้อความเข้าแชทห้องรวมจริง</p>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="liveSimulateVoteWave(false)" class="h-9 px-3.5 rounded-full bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer">เปิดญัตติและโหวต</button>
+              <button type="button" onclick="liveSimulateVoteWave(true)" class="h-9 px-3.5 rounded-full bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer">เปิดโหวตลับ</button>
+              <button type="button" onclick="liveSimulateRaiseHands()" class="h-9 px-3.5 rounded-full bg-pink-600 hover:bg-pink-700 text-white text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer">ยกมือ 5 คน</button>
+              <button type="button" onclick="liveSimulateChats()" class="h-9 px-3.5 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer">ส่งแชท 5 ข้อความ</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live State Monitor -->
+        <div id="liveStatusBox" class="grid grid-cols-1 lg:grid-cols-12 gap-4"></div>
+      </div>
+    </section>
+
     <!-- ==================== TAB 1: SYSTEM HEALTH ==================== -->
-    <section id="panel_HEALTH" class="diag-panel space-y-5">
+    <section id="panel_HEALTH" class="diag-panel hidden space-y-5">
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <!-- Supabase Cloud Read-Only Health -->
         <div class="diag-card p-5 space-y-4">
@@ -514,7 +628,7 @@
       }
 
       window.switchDiagTab = function (tab) {
-        ['HEALTH', 'MEETING', 'LOAD', 'UNIT', 'VIEWPORT'].forEach(t => {
+        ['LIVE', 'HEALTH', 'MEETING', 'LOAD', 'UNIT', 'VIEWPORT'].forEach(t => {
           const panel = document.getElementById(`panel_${t}`);
           const btn = document.getElementById(`tabBtn_${t}`);
           const active = t === tab;
@@ -1358,9 +1472,530 @@
         log('ดาวน์โหลดไฟล์รายงานผลวินิจฉัย (.json) เรียบร้อยแล้ว', 'PASS');
       };
 
+      // =========================================================================
+      // 0. LIVE REAL-WEB INJECTOR (WITH AUTO-BACKUP & 1-CLICK RESTORE)
+      // =========================================================================
+      let liveOrgsList = [];
+      let liveActiveOrg = null;
+      let liveState = null;
+      let liveChannel = null;
+      let liveBackups = {};
+      let liveJobAbort = false;
+
+      function prepareLivePayload(state) {
+        if (!state) return state;
+        const clone = { ...state, activeStream: null };
+        if (Array.isArray(clone.files)) {
+          clone.files = clone.files.map(f => (f && f.dataUrl && f.dataUrl.length > 25000) ? { ...f, dataUrl: null, hasContent: true } : f);
+        }
+        if (Array.isArray(clone.chats)) {
+          clone.chats = clone.chats.map(c => (c && c.mediaUrl && c.mediaUrl.length > 25000) ? { ...c, mediaUrl: null, hasMedia: true } : c);
+        }
+        if (Array.isArray(clone.chatLogs)) {
+          clone.chatLogs = clone.chatLogs.map(l => (l && l.mediaUrl && l.mediaUrl.length > 25000) ? { ...l, mediaUrl: null, hasMedia: true } : l);
+        }
+        return clone;
+      }
+
+      function getBackupStorageKey(rowId) {
+        return `comsan_diag_live_backup_${rowId}`;
+      }
+
+      function updateLiveBackupBadge() {
+        const badge = document.getElementById('liveBackupBadge');
+        if (!badge || !liveActiveOrg) return;
+        const rowId = liveActiveOrg.stateRowId;
+        let savedAt = liveBackups[rowId]?.savedAt || null;
+        if (!savedAt) {
+          try {
+            const raw = localStorage.getItem(getBackupStorageKey(rowId));
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              if (parsed && parsed.state) {
+                liveBackups[rowId] = parsed;
+                savedAt = parsed.savedAt;
+              }
+            }
+          } catch (e) {}
+        }
+        if (savedAt) {
+          badge.textContent = `สำรองแล้ว · ${savedAt}`;
+          badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 whitespace-nowrap shrink-0';
+        } else {
+          badge.textContent = 'ยังไม่ได้สำรอง';
+          badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-400 whitespace-nowrap shrink-0';
+        }
+      }
+
+      function renderLiveStatusBox() {
+        const box = document.getElementById('liveStatusBox');
+        if (!box) return;
+        if (!liveState || !liveActiveOrg) {
+          box.innerHTML = '<div class="lg:col-span-12 p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 text-xs text-slate-500">กำลังเชื่อมต่อข้อมูลจริงจาก Supabase...</div>';
+          return;
+        }
+        const m = liveState.meeting || {};
+        const users = Array.isArray(liveState.users) ? liveState.users : [];
+        const useSummary = Boolean(m.isEnded && liveState.lastMeetingSummary && liveState.lastMeetingSummary.stats);
+        const stStats = useSummary ? liveState.lastMeetingSummary.stats : null;
+        const onTime = useSummary ? (stStats.onTime || 0) : users.filter(u => u.checkedIn && !u.isLate).length;
+        const late = useSummary ? (stStats.late || 0) : users.filter(u => u.checkedIn && u.isLate).length;
+        const leave = useSummary ? (stStats.leave || 0) : users.filter(u => u.isLeave).length;
+        const absent = useSummary ? (stStats.absent || 0) : Math.max(0, users.length - onTime - late - leave);
+        const statusText = m.isEnded ? 'จบการประชุมแล้ว' : (m.isStarted ? 'กำลังดำเนินการ' : 'ยังไม่เริ่ม');
+        const statusCls = m.isEnded
+          ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30'
+          : (m.isStarted ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30' : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-transparent');
+
+        const motions = Array.isArray(liveState.motions) ? liveState.motions : [];
+        const latestMot = motions[motions.length - 1] || null;
+        let voteHtml = '<p class="text-xs text-slate-400">ยังไม่มีญัตติที่เปิดอยู่บนเว็บจริง</p>';
+        if (latestMot) {
+          const votes = Object.values(latestMot.votes || {});
+          const opts = Array.isArray(latestMot.options) && latestMot.options.length > 0
+            ? latestMot.options
+            : [{ id: 'APPROVE', label: 'เห็นด้วย' }, { id: 'REJECT', label: 'ไม่เห็นด้วย' }, { id: 'ABSTAIN', label: 'งดออกเสียง' }];
+          voteHtml = `
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold truncate">${escapeHtml(latestMot.title)}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${latestMot.isOpen ? 'bg-emerald-500/15 text-emerald-600' : 'bg-slate-200 dark:bg-slate-800 text-slate-500'} shrink-0">
+                  ${latestMot.isOpen ? 'เปิดโหวต' : 'ปิดโหวต'}${latestMot.isSecret ? ' · โหวตลับ' : ''}
+                </span>
+              </div>
+              ${opts.map(o => {
+                const cnt = votes.filter(v => v === o.id).length;
+                const pct = votes.length ? Math.round((cnt / votes.length) * 100) : 0;
+                return `
+                  <div class="space-y-1">
+                    <div class="flex justify-between text-[11px]"><span>${escapeHtml(o.label)}</span><span class="font-bold">${cnt} เสียง (${pct}%)</span></div>
+                    <div class="h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                      <div class="h-full bg-indigo-500 rounded-full transition-all" style="width:${pct}%"></div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `;
+        }
+
+        box.innerHTML = `
+          <div class="lg:col-span-7 p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-rose-600 dark:text-rose-400">สถานะสดบนเว็บจริง · ${escapeHtml(liveActiveOrg.name)} (${escapeHtml(liveActiveOrg.stateRowId)})</div>
+                <div class="text-sm font-bold mt-0.5 truncate">${escapeHtml(m.title || 'ยังไม่มีหัวข้อการประชุม')}</div>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-bold border ${statusCls} shrink-0">${statusText}</span>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+              <div class="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
+                <div class="text-[10px] text-emerald-700 dark:text-emerald-300">มาทันเวลา</div>
+                <div class="text-lg font-extrabold text-emerald-600 dark:text-emerald-400">${onTime}</div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20">
+                <div class="text-[10px] text-amber-700 dark:text-amber-300">มาสาย</div>
+                <div class="text-lg font-extrabold text-amber-600 dark:text-amber-400">${late}</div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-sky-500/10 border border-sky-500/20">
+                <div class="text-[10px] text-sky-700 dark:text-sky-300">แจ้งลา</div>
+                <div class="text-lg font-extrabold text-sky-600 dark:text-sky-400">${leave}</div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20">
+                <div class="text-[10px] text-rose-700 dark:text-rose-300">ยังไม่มา</div>
+                <div class="text-lg font-extrabold text-rose-600 dark:text-rose-400">${absent}</div>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2 text-[11px] text-slate-500 dark:text-slate-400 pt-1">
+              <span class="px-2.5 py-1 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">สมาชิกจริง: <strong>${users.length} คน</strong></span>
+              <span class="px-2.5 py-1 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">คิวยกมือ: <strong>${(liveState.raiseHandQueue || []).length}</strong></span>
+              <span class="px-2.5 py-1 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">แชท: <strong>${(liveState.chats || []).length}</strong></span>
+              <span class="px-2.5 py-1 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">ห้อง Realtime: <strong>${escapeHtml(liveActiveOrg.channelName)}</strong></span>
+            </div>
+          </div>
+          <div class="lg:col-span-5 p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-2.5">
+            <div class="text-xs font-bold text-violet-600 dark:text-violet-400">ญัตติโหวตล่าสุดบนเว็บจริง</div>
+            ${voteHtml}
+          </div>
+        `;
+      }
+
+      async function loadLiveOrganizations() {
+        const sb = getSupabaseClientSafe();
+        const sel = document.getElementById('liveTargetOrgSelect');
+        let orgs = (window.OrgManager && typeof window.OrgManager.getOrganizations === 'function')
+          ? window.OrgManager.getOrganizations()
+          : [{ id: 'org_comsan', name: 'ชมรมคมสัน', stateRowId: 'current', channelName: 'comsan-meeting-room' }];
+
+        if (sb) {
+          try {
+            const table = (window.COMSAN_SUPABASE_CONFIG && window.COMSAN_SUPABASE_CONFIG.tableName) || 'comsan_meeting_state';
+            const { data } = await sb.from(table).select('state').eq('id', 'organizations_registry').maybeSingle();
+            if (data && data.state && Array.isArray(data.state.organizations) && data.state.organizations.length > 0) {
+              orgs = data.state.organizations;
+            }
+          } catch (e) {}
+        }
+
+        liveOrgsList = orgs.map(o => ({
+          id: o.id,
+          name: o.name || o.id,
+          stateRowId: o.stateRowId || (o.id === 'org_comsan' ? 'current' : `org_state_${o.id}`),
+          channelName: o.channelName || (o.id === 'org_comsan' ? 'comsan-meeting-room' : `comsan-meeting-room-${o.id}`)
+        }));
+
+        if (sel) {
+          sel.innerHTML = liveOrgsList.map(o =>
+            `<option value="${escapeHtml(o.id)}">${escapeHtml(o.name)} · แถว ${escapeHtml(o.stateRowId)}</option>`
+          ).join('');
+        }
+        await connectLiveOrg();
+      }
+
+      window.connectLiveOrg = async function () {
+        const sb = getSupabaseClientSafe();
+        const badge = document.getElementById('liveConnBadge');
+        const sel = document.getElementById('liveTargetOrgSelect');
+        const chosenId = sel ? sel.value : 'org_comsan';
+        liveActiveOrg = liveOrgsList.find(o => o.id === chosenId) || liveOrgsList[0] || {
+          id: 'org_comsan', name: 'ชมรมคมสัน', stateRowId: 'current', channelName: 'comsan-meeting-room'
+        };
+
+        if (!sb) {
+          if (badge) {
+            badge.textContent = 'ไม่พบ Supabase';
+            badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/15 text-rose-500 whitespace-nowrap shrink-0';
+          }
+          return;
+        }
+
+        const table = (window.COMSAN_SUPABASE_CONFIG && window.COMSAN_SUPABASE_CONFIG.tableName) || 'comsan_meeting_state';
+        if (badge) {
+          badge.textContent = 'กำลังดึงข้อมูลจริง...';
+          badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 whitespace-nowrap shrink-0';
+        }
+
+        try {
+          const { data, error } = await sb.from(table).select('id, state, updated_at').eq('id', liveActiveOrg.stateRowId).maybeSingle();
+          if (error) throw error;
+          liveState = (data && data.state) ? data.state : createFreshSandboxState(10);
+
+          // Reconnect Realtime channel for this org
+          if (liveChannel) {
+            try { sb.removeChannel(liveChannel); } catch (e) {}
+            liveChannel = null;
+          }
+          liveChannel = sb.channel(liveActiveOrg.channelName, { config: { broadcast: { self: false } } });
+          liveChannel.on('broadcast', { event: 'state:update' }, (msg) => {
+            if (msg && msg.payload) {
+              liveState = msg.payload;
+              renderLiveStatusBox();
+            }
+          });
+          liveChannel.subscribe((status) => {
+            if (status === 'SUBSCRIBED' && badge) {
+              badge.textContent = `เชื่อมต่อสด · ${liveActiveOrg.stateRowId}`;
+              badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 whitespace-nowrap shrink-0';
+            }
+          });
+
+          updateLiveBackupBadge();
+          renderLiveStatusBox();
+          log(`เชื่อมต่อองค์กรจริง "${liveActiveOrg.name}" (${liveActiveOrg.stateRowId}) · สมาชิก ${(liveState.users || []).length} คน`, 'PASS');
+        } catch (err) {
+          if (badge) {
+            badge.textContent = 'เชื่อมต่อไม่สำเร็จ';
+            badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/15 text-rose-500 whitespace-nowrap shrink-0';
+          }
+          log(`เชื่อมต่อองค์กรจริงล้มเหลว: ${err.message}`, 'FAIL');
+        }
+      };
+
+      window.backupLiveOrgState = function (isAuto = false) {
+        if (!liveState || !liveActiveOrg) {
+          log('ยังไม่ได้เชื่อมต่อข้อมูลองค์กรจริง', 'WARN');
+          return false;
+        }
+        const rowId = liveActiveOrg.stateRowId;
+        const savedAt = new Date().toLocaleTimeString('th-TH', { hour12: false });
+        const snap = { savedAt, state: JSON.parse(JSON.stringify(liveState)) };
+        liveBackups[rowId] = snap;
+        try {
+          localStorage.setItem(getBackupStorageKey(rowId), JSON.stringify(snap));
+        } catch (e) {
+          // Keep in memory if localStorage quota is tight
+        }
+        updateLiveBackupBadge();
+        log(`${isAuto ? 'สำรองข้อมูลเดิมอัตโนมัติก่อนส่งข้อมูลจริง' : 'สำรองข้อมูลเดิมเรียบร้อย'} (${liveActiveOrg.name} · ${savedAt})`, 'PASS');
+        return true;
+      };
+
+      async function commitLiveState(nextState, notifications = []) {
+        const sb = getSupabaseClientSafe();
+        if (!sb || !liveActiveOrg) return false;
+        const table = (window.COMSAN_SUPABASE_CONFIG && window.COMSAN_SUPABASE_CONFIG.tableName) || 'comsan_meeting_state';
+        const prepared = prepareLivePayload(nextState);
+        liveState = nextState;
+        renderLiveStatusBox();
+
+        const { error } = await sb.from(table).upsert({
+          id: liveActiveOrg.stateRowId,
+          state: prepared,
+          updated_at: new Date().toISOString()
+        }, { onConflict: 'id' });
+
+        if (error) {
+          log(`บันทึกข้อมูลขึ้น Supabase ล้มเหลว: ${error.message}`, 'FAIL');
+          return false;
+        }
+
+        if (liveChannel) {
+          try {
+            liveChannel.send({ type: 'broadcast', event: 'state:update', payload: prepared });
+            notifications.forEach(n => {
+              liveChannel.send({ type: 'broadcast', event: n.event, payload: n.payload });
+            });
+          } catch (e) {}
+        }
+        return true;
+      }
+
+      async function applyAndPushLiveAction(action, payload) {
+        if (!liveState || !liveActiveOrg) {
+          await connectLiveOrg();
+        }
+        if (!liveState || !liveActiveOrg) return { ok: false };
+        if (!liveBackups[liveActiveOrg.stateRowId]) {
+          backupLiveOrgState(true);
+        }
+        const notes = [];
+        const { state, result } = window.ActionReducer.applyAction(liveState, action, payload, (ev, pl) => {
+          notes.push({ event: ev, payload: pl });
+        });
+        await commitLiveState(state, notes);
+        return result;
+      }
+
+      window.restoreLiveOrgState = async function () {
+        if (!liveActiveOrg) return;
+        stopLiveStreamJob();
+        const rowId = liveActiveOrg.stateRowId;
+        let snap = liveBackups[rowId];
+        if (!snap) {
+          try {
+            const raw = localStorage.getItem(getBackupStorageKey(rowId));
+            if (raw) snap = JSON.parse(raw);
+          } catch (e) {}
+        }
+        if (!snap || !snap.state) {
+          log('ไม่พบข้อมูลสำรองขององค์กรนี้ กรุณากดสำรองก่อนทดสอบ', 'WARN');
+          return;
+        }
+        const ok = await commitLiveState(JSON.parse(JSON.stringify(snap.state)), [
+          { event: 'notify:event', payload: { type: 'info', text: 'กู้คืนข้อมูลเดิมจากการทดสอบระบบเรียบร้อยแล้ว' } }
+        ]);
+        if (ok) {
+          log(`กู้คืนข้อมูลเดิมของ "${liveActiveOrg.name}" (สำรองเมื่อ ${snap.savedAt}) กลับขึ้นเว็บจริงเรียบร้อย!`, 'PASS');
+        }
+      };
+
+      window.stopLiveStreamJob = function () {
+        liveJobAbort = true;
+        log('สั่งหยุดการทยอยส่งข้อมูลจำลองแล้ว', 'WARN');
+      };
+
+      window.liveStartMeeting = async function (format) {
+        const title = (document.getElementById('liveMeetingTitleInput')?.value || '').trim() || `ทดสอบเปิดการประชุม ${format}`;
+        const now = new Date();
+        const pad = n => String(n).padStart(2, '0');
+        const startStr = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+        const lateDate = new Date(now.getTime() + 15 * 60000);
+        const lateStr = `${pad(lateDate.getHours())}:${pad(lateDate.getMinutes())}`;
+        const endDate = new Date(now.getTime() + 120 * 60000);
+        const endStr = `${pad(endDate.getHours())}:${pad(endDate.getMinutes())}`;
+
+        const res = await applyAndPushLiveAction('admin:startMeeting', {
+          format,
+          title,
+          location: format === 'ONLINE' ? 'Google Meet' : 'ห้องประชุม CP-9127',
+          onlinePlatform: format === 'ONLINE' ? 'Google Meet' : '',
+          onlinePasscode: format === 'ONLINE' ? '123456' : '',
+          date: now.toISOString().slice(0, 10),
+          endDate: now.toISOString().slice(0, 10),
+          startTime: startStr,
+          lateTime: lateStr,
+          endTime: endStr
+        });
+        log(`ส่งคำสั่งเปิดประชุมจริง (${format}): "${title}" → ${res?.ok ? 'สำเร็จ เว็บจริงอัปเดตแล้ว!' : 'ล้มเหลว'}`, res?.ok ? 'PASS' : 'FAIL');
+      };
+
+      window.liveEndMeeting = async function () {
+        stopLiveStreamJob();
+        const res = await applyAndPushLiveAction('admin:endMeeting', {});
+        log(`ส่งคำสั่งจบการประชุมจริง → ${res?.ok ? 'สำเร็จ (กดกู้คืนข้อมูลเดิมได้หากต้องการลบประวัติทดสอบ)' : 'ล้มเหลว'}`, res?.ok ? 'PASS' : 'FAIL');
+      };
+
+      window.liveSimulateCheckIns = async function () {
+        if (!liveState || !liveActiveOrg) await connectLiveOrg();
+        if (!liveState?.meeting?.isStarted || liveState?.meeting?.isEnded) {
+          await liveStartMeeting('ONSITE');
+        }
+        const maxCount = Number(document.getElementById('liveCheckinCountSelect')?.value || 12);
+        const delayMs = Number(document.getElementById('liveSpeedSelect')?.value || 450);
+        const candidates = (liveState.users || []).filter(u => !u.checkedIn && !u.isLeave).slice(0, maxCount);
+
+        if (candidates.length === 0) {
+          log('สมาชิกทุกคนเช็คชื่อหรือแจ้งลาครบแล้ว', 'WARN');
+          return;
+        }
+        if (!liveBackups[liveActiveOrg.stateRowId]) backupLiveOrgState(true);
+
+        liveJobAbort = false;
+        log(`เริ่มส่งข้อมูลเช็คชื่อจริง ${candidates.length} คนเข้าเว็บจริง (${delayMs === 0 ? 'พร้อมกันทันที' : `ทีละคนทุก ${delayMs} ms`})...`, 'INFO');
+
+        if (delayMs === 0) {
+          let st = liveState;
+          let count = 0;
+          candidates.forEach(u => {
+            const out = window.ActionReducer.applyAction(st, 'admin:checkIn', u.id, () => {});
+            st = out.state;
+            if (out.result?.ok) count++;
+          });
+          await commitLiveState(st, [{ event: 'notify:event', payload: { type: 'success', text: `จำลองเช็คชื่อพร้อมกัน ${count} คนสำเร็จ` } }]);
+          log(`ส่งเช็คชื่อพร้อมกัน ${count} คนขึ้นเว็บจริงสำเร็จ!`, 'PASS');
+          return;
+        }
+
+        let done = 0;
+        for (const u of candidates) {
+          if (liveJobAbort) break;
+          const res = await applyAndPushLiveAction('admin:checkIn', u.id);
+          if (res?.ok) done++;
+          log(`เช็คชื่อจริง [${done}/${candidates.length}]: ${u.nickname || u.firstName} (${u.id})`, 'PASS');
+          await new Promise(r => setTimeout(r, delayMs));
+        }
+        log(`เสร็จสิ้นการทยอยเช็คชื่อจริงรวม ${done} คน`, 'PASS');
+      };
+
+      window.liveSimulateLeaves = async function () {
+        if (!liveState || !liveActiveOrg) await connectLiveOrg();
+        if (!liveState?.meeting?.isStarted || liveState?.meeting?.isEnded) {
+          await liveStartMeeting('ONSITE');
+        }
+        const candidates = (liveState.users || []).filter(u => !u.checkedIn && !u.isLeave).slice(0, 3);
+        const reasons = ['ติดเรียนแล็บ', 'ติดภารกิจคณะ', 'ลาป่วย'];
+        let count = 0;
+        for (let i = 0; i < candidates.length; i++) {
+          const u = candidates[i];
+          const res = await applyAndPushLiveAction('user:requestLeave', { userId: u.id, reason: reasons[i % reasons.length] });
+          if (res?.ok) count++;
+        }
+        log(`ส่งข้อมูลแจ้งลาจริง ${count} คนขึ้นเว็บจริงเรียบร้อย`, count > 0 ? 'PASS' : 'WARN');
+      };
+
+      window.liveSimulateVoteWave = async function (isSecret) {
+        if (!liveState || !liveActiveOrg) await connectLiveOrg();
+        if (!liveState?.meeting?.isStarted || liveState?.meeting?.isEnded) {
+          await liveStartMeeting('ONSITE');
+        }
+        let checkedUsers = (liveState.users || []).filter(u => u.checkedIn);
+        if (checkedUsers.length === 0) {
+          log('ยังไม่มีผู้เช็คชื่อ กำลังเช็คชื่อ 10 คนแรกอัตโนมัติก่อนเปิดโหวต...', 'INFO');
+          let st = liveState;
+          (st.users || []).slice(0, 10).forEach(u => {
+            st = window.ActionReducer.applyAction(st, 'admin:checkIn', u.id, () => {}).state;
+          });
+          await commitLiveState(st);
+          checkedUsers = (liveState.users || []).filter(u => u.checkedIn);
+        }
+
+        const createRes = await applyAndPushLiveAction('admin:createMotion', {
+          title: isSecret ? 'ญัตติทดสอบโหวตลับ: เลือกธีมกิจกรรมประจำปี' : 'ญัตติทดสอบสด: รับรองแผนกิจกรรมและงบประมาณ',
+          type: 'STANDARD',
+          isSecret
+        });
+        const mot = (liveState.motions || [])[liveState.motions.length - 1];
+        if (!mot) {
+          log('ไม่สามารถสร้างญัตติบนเว็บจริงได้', 'FAIL');
+          return;
+        }
+
+        const delayMs = Number(document.getElementById('liveSpeedSelect')?.value || 450);
+        const choices = ['APPROVE', 'APPROVE', 'APPROVE', 'REJECT', 'ABSTAIN'];
+        liveJobAbort = false;
+        log(`เปิดญัตติจริง "${mot.title}" แล้ว กำลังส่งผลโหวตจากสมาชิก ${checkedUsers.length} คน...`, 'INFO');
+
+        if (delayMs === 0) {
+          let st = liveState;
+          checkedUsers.forEach((u, idx) => {
+            st = window.ActionReducer.applyAction(st, 'user:vote', { userId: u.id, motionId: mot.id, choice: choices[idx % choices.length] }, () => {}).state;
+          });
+          await commitLiveState(st);
+          log(`ส่งคะแนนโหวตพร้อมกัน ${checkedUsers.length} เสียงขึ้นเว็บจริงสำเร็จ!`, 'PASS');
+          return;
+        }
+
+        let voted = 0;
+        for (let i = 0; i < checkedUsers.length; i++) {
+          if (liveJobAbort) break;
+          const u = checkedUsers[i];
+          const vr = await applyAndPushLiveAction('user:vote', { userId: u.id, motionId: mot.id, choice: choices[i % choices.length] });
+          if (vr?.ok) voted++;
+          await new Promise(r => setTimeout(r, Math.min(delayMs, 600)));
+        }
+        log(`ส่งคะแนนโหวตจริงครบ ${voted} เสียงเรียบร้อย (${createRes?.ok ? 'สำเร็จ' : 'เตือน'})`, 'PASS');
+      };
+
+      window.liveSimulateRaiseHands = async function () {
+        if (!liveState || !liveActiveOrg) await connectLiveOrg();
+        if (!liveState?.meeting?.isStarted || liveState?.meeting?.isEnded) {
+          await liveStartMeeting('ONSITE');
+        }
+        let checkedUsers = (liveState.users || []).filter(u => u.checkedIn);
+        if (checkedUsers.length < 5) {
+          let st = liveState;
+          (st.users || []).slice(0, 5).forEach(u => {
+            if (!u.checkedIn) st = window.ActionReducer.applyAction(st, 'admin:checkIn', u.id, () => {}).state;
+          });
+          await commitLiveState(st);
+          checkedUsers = (liveState.users || []).filter(u => u.checkedIn);
+        }
+        let raised = 0;
+        for (const u of checkedUsers.slice(0, 5)) {
+          const r = await applyAndPushLiveAction('user:raiseHand', u.id);
+          if (r?.ok) raised++;
+        }
+        log(`ส่งคิวยกมือขอพูดจริง ${raised} คนขึ้นเว็บจริงแล้ว`, raised > 0 ? 'PASS' : 'WARN');
+      };
+
+      window.liveSimulateChats = async function () {
+        if (!liveState || !liveActiveOrg) await connectLiveOrg();
+        const users = (liveState.users || []).slice(0, 5);
+        const texts = [
+          'สวัสดีครับ ขอทดสอบระบบแชทห้องประชุมแบบเรียลไทม์',
+          'เช็คชื่อเข้าห้องประชุมเรียบร้อยแล้วครับ',
+          'เสียงและภาพชัดเจนดีครับ',
+          'เห็นด้วยกับวาระการประชุมนี้ครับ',
+          'ทดสอบการรับส่งข้อความสดผ่านศูนย์วินิจฉัยระบบ'
+        ];
+        const baseId = Date.now();
+        for (let i = 0; i < users.length; i++) {
+          const u = users[i];
+          await applyAndPushLiveAction('chat:send', {
+            id: baseId + i,
+            senderId: u.id,
+            sender: u.nickname || u.firstName || u.id,
+            text: texts[i % texts.length],
+            target: 'ALL'
+          });
+        }
+        log(`ส่งข้อความแชทจำลอง ${users.length} ข้อความเข้าห้องแชทจริงเรียบร้อย`, 'PASS');
+      };
+
       // Initial render
       renderMeetingSandboxPreview();
-      log('ศูนย์ทดสอบและวินิจฉัยระบบพร้อมใช้งาน (โหมด Sandbox แยกจากเว็บหลัก 100%)', 'PASS');
+      loadLiveOrganizations();
+      log('ศูนย์ทดสอบและวินิจฉัยระบบพร้อมใช้งาน (รองรับทั้งส่งข้อมูลเข้าเว็บจริงและโหมด Sandbox)', 'PASS');
       if (window.lucide) window.lucide.createIcons();
     })();
   </script>
