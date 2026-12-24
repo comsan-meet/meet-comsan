@@ -124,7 +124,7 @@
   </script>
 
   <!-- Core Unified Design System (Extracted for browser caching) -->
-  <link rel="stylesheet" href="css/comsan-core.css?v=20261219_07" />
+  <link rel="stylesheet" href="css/comsan-core.css?v=20261225_01" />
 
   <!-- Modular CSS Architecture (Comsan Choice Design Tokens & Components) -->
   <link rel="stylesheet" href="css/theme.css?v=20261217_11" />
@@ -755,21 +755,21 @@
       </div>
 
       <!-- รูปลักษณ์ (Appearance) -->
-      <div class="rounded-lg border border-border bg-card text-card-foreground shadow-sm shadow-card">
+      <div class="rounded-2xl border border-border bg-card text-card-foreground shadow-sm shadow-card">
         <div class="flex flex-col space-y-1.5 p-6 pb-3">
           <h3 class="font-semibold tracking-tight text-lg">รูปลักษณ์</h3>
           <p class="text-sm text-muted-foreground">เลือกธีมที่คุณต้องการ</p>
         </div>
         <div class="p-6 pt-0 grid gap-3">
-          <div onclick="setAppearance('light')" id="appOpt_light" class="flex items-center space-x-3 p-4 rounded-lg border-2 border-primary bg-primary/5 transition-all cursor-pointer">
+          <div onclick="setAppearance('light')" id="appOpt_light" class="flex items-center space-x-3 p-4 rounded-xl border-2 border-primary bg-primary/5 transition-all cursor-pointer">
             <i data-lucide="sun" class="h-5 w-5 shrink-0"></i>
             <span class="flex-1 font-medium">สว่าง</span>
           </div>
-          <div onclick="setAppearance('dark')" id="appOpt_dark" class="flex items-center space-x-3 p-4 rounded-lg border-2 border-border hover:border-primary/50 transition-all cursor-pointer">
+          <div onclick="setAppearance('dark')" id="appOpt_dark" class="flex items-center space-x-3 p-4 rounded-xl border-2 border-border hover:border-primary/50 transition-all cursor-pointer">
             <i data-lucide="moon" class="h-5 w-5 shrink-0"></i>
             <span class="flex-1 font-medium">มืด</span>
           </div>
-          <div onclick="setAppearance('system')" id="appOpt_system" class="flex items-center space-x-3 p-4 rounded-lg border-2 border-border hover:border-primary/50 transition-all cursor-pointer">
+          <div onclick="setAppearance('system')" id="appOpt_system" class="flex items-center space-x-3 p-4 rounded-xl border-2 border-border hover:border-primary/50 transition-all cursor-pointer">
             <i data-lucide="monitor" class="h-5 w-5 shrink-0"></i>
             <span class="flex-1 font-medium">ตามระบบ</span>
           </div>
@@ -777,44 +777,44 @@
       </div>
 
       <!-- ธีมสี (Color Theme) -->
-      <div class="rounded-lg border border-border bg-card text-card-foreground shadow-sm shadow-card">
+      <div class="rounded-2xl border border-border bg-card text-card-foreground shadow-sm shadow-card">
         <div class="flex flex-col space-y-1.5 p-6 pb-3">
           <h3 class="font-semibold tracking-tight text-lg">ธีมสี</h3>
           <p class="text-sm text-muted-foreground">เลือกชุดสีหลักของแอปพลิเคชัน</p>
         </div>
         <div class="p-6 pt-0">
           <div class="grid grid-cols-2 gap-2.5">
-            <div onclick="setColorPalette('default')" id="palOpt_default" class="flex items-center space-x-3 p-3 rounded-lg border-2 border-primary bg-primary/5 transition-all cursor-pointer">
+            <div onclick="setColorPalette('default')" id="palOpt_default" class="flex items-center space-x-3 p-3 rounded-xl border-2 border-primary bg-primary/5 transition-all cursor-pointer">
               <span class="h-6 w-6 rounded-full shrink-0 shadow-sm flex items-center justify-center text-white" style="background: linear-gradient(135deg, rgb(99, 102, 241), rgb(67, 56, 202));">
                 <i data-lucide="check" class="h-3.5 w-3.5 stroke-[3] check-icon"></i>
               </span>
               <span class="flex-1 font-medium text-sm">น้ำเงินคราม</span>
             </div>
-            <div onclick="setColorPalette('ocean')" id="palOpt_ocean" class="flex items-center space-x-3 p-3 rounded-lg border-2 border-border hover:border-primary/50 transition-all cursor-pointer">
+            <div onclick="setColorPalette('ocean')" id="palOpt_ocean" class="flex items-center space-x-3 p-3 rounded-xl border-2 border-border hover:border-primary/50 transition-all cursor-pointer">
               <span class="h-6 w-6 rounded-full shrink-0 shadow-sm flex items-center justify-center text-white" style="background: linear-gradient(135deg, rgb(14, 165, 233), rgb(37, 99, 235));">
                 <i data-lucide="check" class="h-3.5 w-3.5 stroke-[3] hidden check-icon"></i>
               </span>
               <span class="flex-1 font-medium text-sm">ฟ้าทะเล</span>
             </div>
-            <div onclick="setColorPalette('emerald')" id="palOpt_emerald" class="flex items-center space-x-3 p-3 rounded-lg border-2 border-border hover:border-primary/50 transition-all cursor-pointer">
+            <div onclick="setColorPalette('emerald')" id="palOpt_emerald" class="flex items-center space-x-3 p-3 rounded-xl border-2 border-border hover:border-primary/50 transition-all cursor-pointer">
               <span class="h-6 w-6 rounded-full shrink-0 shadow-sm flex items-center justify-center text-white" style="background: linear-gradient(135deg, rgb(16, 185, 129), rgb(13, 148, 136));">
                 <i data-lucide="check" class="h-3.5 w-3.5 stroke-[3] hidden check-icon"></i>
               </span>
               <span class="flex-1 font-medium text-sm">เขียวมรกต</span>
             </div>
-            <div onclick="setColorPalette('violet')" id="palOpt_violet" class="flex items-center space-x-3 p-3 rounded-lg border-2 border-border hover:border-primary/50 transition-all cursor-pointer">
+            <div onclick="setColorPalette('violet')" id="palOpt_violet" class="flex items-center space-x-3 p-3 rounded-xl border-2 border-border hover:border-primary/50 transition-all cursor-pointer">
               <span class="h-6 w-6 rounded-full shrink-0 shadow-sm flex items-center justify-center text-white" style="background: linear-gradient(135deg, rgb(139, 92, 246), rgb(147, 51, 234));">
                 <i data-lucide="check" class="h-3.5 w-3.5 stroke-[3] hidden check-icon"></i>
               </span>
               <span class="flex-1 font-medium text-sm">ม่วงไวโอเลต</span>
             </div>
-            <div onclick="setColorPalette('rose')" id="palOpt_rose" class="flex items-center space-x-3 p-3 rounded-lg border-2 border-border hover:border-primary/50 transition-all cursor-pointer">
+            <div onclick="setColorPalette('rose')" id="palOpt_rose" class="flex items-center space-x-3 p-3 rounded-xl border-2 border-border hover:border-primary/50 transition-all cursor-pointer">
               <span class="h-6 w-6 rounded-full shrink-0 shadow-sm flex items-center justify-center text-white" style="background: linear-gradient(135deg, rgb(244, 63, 94), rgb(219, 39, 119));">
                 <i data-lucide="check" class="h-3.5 w-3.5 stroke-[3] hidden check-icon"></i>
               </span>
               <span class="flex-1 font-medium text-sm">ชมพูกุหลาบ</span>
             </div>
-            <div onclick="setColorPalette('amber')" id="palOpt_amber" class="flex items-center space-x-3 p-3 rounded-lg border-2 border-border hover:border-primary/50 transition-all cursor-pointer">
+            <div onclick="setColorPalette('amber')" id="palOpt_amber" class="flex items-center space-x-3 p-3 rounded-xl border-2 border-border hover:border-primary/50 transition-all cursor-pointer">
               <span class="h-6 w-6 rounded-full shrink-0 shadow-sm flex items-center justify-center text-white" style="background: linear-gradient(135deg, rgb(245, 158, 11), rgb(234, 88, 12));">
                 <i data-lucide="check" class="h-3.5 w-3.5 stroke-[3] hidden check-icon"></i>
               </span>
@@ -825,7 +825,7 @@
       </div>
 
       <!-- ภาษา (Language) -->
-      <div class="rounded-lg border border-border bg-card text-card-foreground shadow-sm shadow-card">
+      <div class="rounded-2xl border border-border bg-card text-card-foreground shadow-sm shadow-card">
         <div class="flex flex-col space-y-1.5 p-6 pb-3">
           <h3 class="font-semibold tracking-tight text-lg">ภาษา</h3>
           <p class="text-sm text-muted-foreground">เลือกภาษาที่คุณต้องการ</p>
@@ -849,13 +849,13 @@
       </div>
 
       <!-- เอฟเฟกต์การแสดงผล (Visual Effects) -->
-      <div class="rounded-lg border border-border bg-card text-card-foreground shadow-sm shadow-card">
+      <div class="rounded-2xl border border-border bg-card text-card-foreground shadow-sm shadow-card">
         <div class="flex flex-col space-y-1.5 p-6 pb-3">
           <h3 class="font-semibold tracking-tight text-lg">เอฟเฟกต์การแสดงผล</h3>
           <p class="text-sm text-muted-foreground">ปรับแต่งลูกเล่นและแอนิเมชันของระบบ</p>
         </div>
         <div class="p-6 pt-0">
-          <div class="p-3.5 rounded-lg border border-border bg-card hover:bg-muted/30 transition flex items-center justify-between gap-3">
+          <div class="p-3.5 rounded-xl border border-border bg-card hover:bg-muted/30 transition flex items-center justify-between gap-3">
             <div class="flex items-center gap-3">
               <div class="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
                 <i data-lucide="sparkles" class="h-4 w-4"></i>
@@ -920,7 +920,7 @@
       </div>
 
       <!-- เกี่ยวกับ (About) -->
-      <div class="rounded-lg border border-border bg-card text-card-foreground shadow-sm shadow-card">
+      <div class="rounded-2xl border border-border bg-card text-card-foreground shadow-sm shadow-card">
         <div class="flex flex-col space-y-1.5 p-6 pb-2">
           <div class="flex items-center justify-between">
             <h3 class="font-semibold tracking-tight text-lg">เกี่ยวกับ</h3>
@@ -1204,11 +1204,11 @@
           <div>
             <div class="flex items-center gap-2">
               <h3 class="text-base sm:text-lg font-bold text-foreground">บันทึกการอัปเดตระบบ</h3>
-              <span id="userVersionNotesBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-primary/10 text-primary border border-primary/20">
-                เวอร์ชัน 2.0.1
+              <span id="userVersionNotesBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-primary/10 text-primary border border-primary/20 whitespace-nowrap shrink-0">
+                เวอร์ชัน 3.0.0
               </span>
             </div>
-            <p id="userVersionNotesDate" class="text-xs text-muted-foreground mt-0.5">Meeting by Comsan • อัปเดตล่าสุด 18 ตุลาคม 2569</p>
+            <p id="userVersionNotesDate" class="text-xs text-muted-foreground mt-0.5">บันทึกการเปลี่ยนแปลงล่าสุด</p>
           </div>
         </div>
         <button type="button" onclick="closeUserVersionNotesModal()" class="w-8 h-8 rounded-xl bg-muted/80 text-muted-foreground hover:text-foreground flex items-center justify-center transition shrink-0 cursor-pointer">
@@ -2928,7 +2928,7 @@
 
         <p class="text-[11px] text-muted-foreground mt-2.5 flex items-center gap-1.5">
           <i data-lucide="move" class="h-3 w-3 text-indigo-500"></i>
-          <span>คลิกลากเพื่อเลื่อนตำแหน่ง / หมุนล้อเมาส์ (Scroll) เพื่อซูม</span>
+          <span>คลิกลากเพื่อเลื่อนตำแหน่ง / หมุนล้อเมาส์เพื่อซูม</span>
         </p>
       </div>
 
@@ -4331,7 +4331,7 @@
                       </div>
                       <div class="min-w-0">
                         <div class="flex items-center gap-2 flex-wrap">
-                          <h4 class="text-sm font-bold text-foreground truncate">วงล้อสุ่มสมาชิกชมรม</h4>
+                          <h4 class="text-sm font-bold text-foreground truncate">วงล้อสุ่มสมาชิก</h4>
                           <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-primary/10 text-primary border border-primary/20 shrink-0">แนะนำ</span>
                         </div>
                         <p class="text-xs text-muted-foreground truncate">สุ่มผู้ตอบคำถามหรือกิจกรรมกลุ่มด้วยวงล้อแอนิเมชันสุดตื่นเต้น</p>
@@ -4348,7 +4348,7 @@
                       </div>
                       <div class="min-w-0">
                         <div class="flex items-center gap-2 flex-wrap">
-                          <h4 class="text-sm font-bold text-foreground truncate">ผังสมาชิกชมรมและที่นั่ง</h4>
+                          <h4 class="text-sm font-bold text-foreground truncate">ผังสมาชิกและที่นั่ง</h4>
                           <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-primary/10 text-primary border border-primary/20 shrink-0">แนะนำ</span>
                         </div>
                         <p class="text-xs text-muted-foreground truncate">ตรวจสอบตำแหน่งที่นั่งและสถานะการเข้าร่วมประชุมของเพื่อนสมาชิก</p>
@@ -4398,7 +4398,7 @@
                 </button>
                 <button type="button" onclick="switchUserToolSubTab('SEATS')" id="uToolBtn_SEATS"
                   class="flex-1 min-w-max lg:min-w-0 lg:w-full py-2.5 px-3 lg:px-2 xl:px-2.5 rounded-xl text-xs font-medium transition flex items-center justify-center gap-1.5 bg-card/70 hover:bg-card text-muted-foreground hover:text-foreground border border-border/70 hover:border-border shadow-2xs cursor-pointer whitespace-nowrap">
-                  <i data-lucide="users" class="pointer-events-none h-4 w-4 shrink-0"></i> <span class="whitespace-nowrap pointer-events-none">สมาชิกชมรม</span>
+                  <i data-lucide="users" class="pointer-events-none h-4 w-4 shrink-0"></i> <span class="whitespace-nowrap pointer-events-none">สมาชิก</span>
                 </button>
                 <button type="button" onclick="switchUserToolSubTab('RANDOM')" id="uToolBtn_RANDOM"
                   class="flex-1 min-w-max lg:min-w-0 lg:w-full py-2.5 px-3 lg:px-2 xl:px-2.5 rounded-xl text-xs font-medium transition flex items-center justify-center gap-1.5 bg-card/70 hover:bg-card text-muted-foreground hover:text-foreground border border-border/70 hover:border-border shadow-2xs cursor-pointer whitespace-nowrap">
@@ -4760,7 +4760,7 @@
                       <i data-lucide="users" class="h-4 w-4"></i>
                     </div>
                     <div>
-                      <h3 class="text-base sm:text-lg font-bold text-foreground">สมาชิกชมรมทั้งหมด</h3>
+                      <h3 class="text-base sm:text-lg font-bold text-foreground">สมาชิกทั้งหมด</h3>
                       <p class="text-xs text-muted-foreground">ตำแหน่งของคุณจะมีกรอบสีทองล้อมรอบ</p>
                     </div>
                   </div>
@@ -4784,8 +4784,8 @@
                   <div id="userSeatsVisibleContent" class="space-y-4">
                     <div id="userParliamentLegend" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
                     <div class="p-4 sm:p-6 bg-muted/20 rounded-xl border border-border space-y-5">
-                      <div class="w-56 mx-auto py-1.5 bg-primary/10 border border-primary/20 rounded-lg text-center text-xs font-semibold text-primary">
-                        ผังสมาชิกชมรมทั้งหมด
+                      <div class="w-56 mx-auto py-1.5 bg-primary/10 border border-primary/20 rounded-full text-center text-xs font-semibold text-primary">
+                        ผังสมาชิกทั้งหมด
                       </div>
                       <div id="userParliamentSeatsCanvas" class="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-8 gap-3 sm:gap-3.5 justify-items-center max-w-4xl mx-auto"></div>
                     </div>
@@ -4798,7 +4798,7 @@
             <!-- SUB-VIEW 5: ระบบสุ่มหรรษา & ประวัติการสุ่ม             -->
             <!-- =================================================== -->
             <div id="uToolSec_RANDOM" class="hidden space-y-4">
-              <div class="rounded-lg border border-border bg-card text-card-foreground p-5 sm:p-6 shadow-sm shadow-card space-y-5">
+              <div class="rounded-2xl border border-border bg-card text-card-foreground p-5 sm:p-6 shadow-sm shadow-card space-y-5">
                 <div class="text-center space-y-2">
                   <div class="w-14 h-14 mx-auto rounded-full bg-primary/10 text-primary flex items-center justify-center">
                     <i data-lucide="dices" class="h-7 w-7"></i>
@@ -4981,7 +4981,7 @@
           <!-- ===================================================== -->
           <section id="uTab_PROFILE" class="hidden space-y-6">
             <!-- Profile Hero Card (Matching choice_profile.html Centered Layout) -->
-            <div class="rounded-lg border border-border bg-card text-card-foreground shadow-sm shadow-card">
+            <div class="rounded-2xl border border-border bg-card text-card-foreground shadow-sm shadow-card">
               <div class="flex flex-col space-y-1.5 p-6 text-center">
                 <div class="flex justify-center mb-2">
                   <div onclick="openProfileAvatarEditorModal()" role="button" tabindex="0" title="คลิกเพื่อเปลี่ยนรูปโปรไฟล์"
@@ -5011,7 +5011,7 @@
                     <i data-lucide="pencil" class="h-4 w-4 mr-0.5"></i>
                     <span>แก้ไขโปรไฟล์</span>
                   </button>
-                  <button type="button" onclick="logoutUser()" class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 border border-input bg-background hover:bg-accent hover:text-white h-10 px-4 py-2 flex-1">
+                  <button type="button" onclick="logoutUser()" class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 border border-input bg-background hover:bg-accent hover:text-white h-10 px-4 py-2 flex-1 cursor-pointer">
                     <i data-lucide="log-out" class="h-4 w-4 mr-1"></i>
                     <span>ออกจากระบบ</span>
                   </button>
@@ -5020,7 +5020,7 @@
             </div>
 
             <!-- ข้อมูลสมาชิก (Membership Info Card) -->
-            <div class="rounded-lg border border-border bg-card text-card-foreground shadow-sm shadow-card">
+            <div class="rounded-2xl border border-border bg-card text-card-foreground shadow-sm shadow-card">
               <div class="flex flex-col space-y-1.5 p-6 pb-3">
                 <h3 class="font-semibold tracking-tight text-lg">ข้อมูลสมาชิก</h3>
               </div>
@@ -5035,8 +5035,8 @@
                 <div class="flex items-center space-x-3">
                   <i data-lucide="building" class="h-5 w-5 text-muted-foreground shrink-0"></i>
                   <div>
-                    <p class="text-sm text-muted-foreground">สังกัด / ชมรม</p>
-                    <p id="profileMajorYearText" class="font-medium text-foreground">ชมรมคมสัน วิทยาลัยการคอมพิวเตอร์</p>
+                    <p class="text-sm text-muted-foreground">สังกัด / องค์กร</p>
+                    <p id="profileMajorYearText" class="font-medium text-foreground">-</p>
                   </div>
                 </div>
                 <div class="flex items-center space-x-3">
@@ -5052,7 +5052,7 @@
             </div>
 
             <!-- ศูนย์ควบคุมและสถิติภาพรวม (Matching choice_profile.html 4-Grid Cards) -->
-            <div class="rounded-lg border border-border bg-card text-card-foreground shadow-sm shadow-card">
+            <div class="rounded-2xl border border-border bg-card text-card-foreground shadow-sm shadow-card">
               <div class="flex flex-col space-y-1.5 p-6 pb-3">
                 <h3 class="font-semibold tracking-tight text-lg flex items-center gap-2">
                   <i data-lucide="layout-dashboard" class="h-5 w-5 text-primary"></i> ศูนย์ควบคุมและสถิติภาพรวม
@@ -5102,7 +5102,7 @@
             </div>
 
             <!-- เมนูจัดการ (Matching choice_profile.html Action Links) -->
-            <div class="rounded-lg border border-border bg-card text-card-foreground shadow-sm shadow-card">
+            <div class="rounded-2xl border border-border bg-card text-card-foreground shadow-sm shadow-card">
               <div class="flex flex-col space-y-1.5 p-6 pb-3">
                 <h3 class="font-semibold tracking-tight text-lg">เมนูจัดการ</h3>
                 <p class="text-sm text-muted-foreground">เข้าถึงส่วนจัดการหลักของระบบได้อย่างรวดเร็ว</p>
@@ -5186,8 +5186,8 @@
           <!-- ========================================================= -->
           <div class="bg-card text-card-foreground border border-border rounded-2xl p-4 sm:p-6 shadow-sm space-y-5">
             <!-- Header & Controls -->
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3.5 pb-4 border-b border-border">
-              <div class="space-y-1">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3.5 pb-4 border-b border-border">
+              <div class="w-full lg:w-auto lg:flex-1 min-w-0 space-y-1">
                 <div class="flex items-center gap-2">
                   <div class="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center text-sm font-bold shrink-0">
                     <i data-lucide="pie-chart" class=""></i>
@@ -5198,15 +5198,15 @@
               </div>
 
               <!-- Main Metric Tab: [ อัตราการเข้าประชุม | สรุปผลโหวต ] -->
-              <div class="flex items-center bg-muted/60 p-1 rounded-xl border border-border/60 shrink-0 w-full sm:w-auto">
+              <div class="grid grid-cols-2 lg:flex items-center bg-muted/60 p-1 rounded-full border border-border/60 shrink-0 w-full lg:w-auto gap-1">
                 <button type="button" onclick="setAdminChartMetric('ATTENDANCE')" id="btnChartMetric_ATTENDANCE"
-                  class="flex-1 sm:flex-none px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 bg-card text-primary shadow-xs border border-primary/30 ring-1 ring-primary/20">
-                  <i data-lucide="users" class=""></i>
+                  class="h-9 px-3.5 rounded-full text-xs font-bold transition flex items-center justify-center gap-1.5 whitespace-nowrap bg-card text-primary shadow-xs border border-primary/30 ring-1 ring-primary/20 cursor-pointer">
+                  <i data-lucide="users" class="w-3.5 h-3.5 shrink-0"></i>
                   <span id="btnChartMetricAttendanceLabel">อัตราการเข้าประชุม</span>
                 </button>
                 <button type="button" onclick="setAdminChartMetric('VOTE')" id="btnChartMetric_VOTE"
-                  class="flex-1 sm:flex-none px-3.5 py-1.5 rounded-lg text-xs font-medium transition flex items-center justify-center gap-1.5 text-muted-foreground hover:text-foreground">
-                  <i data-lucide="vote" class=""></i>
+                  class="h-9 px-3.5 rounded-full text-xs font-medium transition flex items-center justify-center gap-1.5 whitespace-nowrap text-muted-foreground hover:text-foreground cursor-pointer">
+                  <i data-lucide="vote" class="w-3.5 h-3.5 shrink-0"></i>
                   <span>สรุปผลโหวต</span>
                 </button>
               </div>
@@ -5331,8 +5331,8 @@
             <div id="adminSeatingCollapsibleBody" class="mt-5 space-y-5">
               <div id="parliamentLegend" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3"></div>
               <div class="w-full bg-slate-50 dark:bg-slate-950/80 rounded-2xl border border-border p-4 sm:p-6 space-y-6">
-                <div id="parliamentSeatsTitlePill" class="w-auto max-w-sm mx-auto py-2 px-4 bg-primary/10 border border-primary/20 text-primary rounded-xl text-center text-xs font-bold flex items-center justify-center gap-1.5 shadow-2xs">
-                  <span id="parliamentSeatsTitlePillText">สมาชิกชมรมทั้งหมด</span>
+                <div id="parliamentSeatsTitlePill" class="w-auto max-w-sm mx-auto py-2 px-4 bg-primary/10 border border-primary/20 text-primary rounded-full text-center text-xs font-bold flex items-center justify-center gap-1.5 shadow-2xs">
+                  <span id="parliamentSeatsTitlePillText">สมาชิกทั้งหมด</span>
                 </div>
                 <div id="parliamentSeatsCanvas" class="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-8 gap-3 sm:gap-3.5 justify-items-center max-w-4xl mx-auto"></div>
               </div>
@@ -5343,25 +5343,25 @@
         <!-- ADMIN TAB: SETTINGS (ตั้งค่า) -->
         <section id="aTab_SETTINGS" class="hidden space-y-6">
           <div class="w-full bg-card text-card-foreground border border-border rounded-2xl p-5 sm:p-6 shadow-sm space-y-6">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-border gap-3">
-              <div>
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between pb-4 border-b border-border gap-3">
+              <div class="w-full lg:w-auto lg:flex-1 min-w-0">
                 <h2 id="cfgSettingsSectionTitle" class="font-bold text-lg sm:text-xl flex items-center gap-2.5 text-primary">
-                  <i data-lucide="sliders" class=""></i> <span id="cfgSettingsSectionTitleText">ตั้งค่าข้อมูลการประชุม</span>
+                  <i data-lucide="sliders" class="w-5 h-5 shrink-0"></i> <span id="cfgSettingsSectionTitleText">ตั้งค่าข้อมูลการประชุม</span>
                 </h2>
                 <p id="cfgSettingsSectionSub" class="text-xs text-muted-foreground mt-0.5">กำหนดหัวข้อ สถานที่ วันที่ และกรอบเวลาของการประชุม</p>
               </div>
-              <div class="flex items-center gap-2 sm:gap-3 flex-wrap justify-end">
-                <span id="adminSetupStatusBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-200 dark:bg-slate-800 text-muted-foreground">ยังไม่เริ่มประชุม</span>
+              <div class="flex items-center gap-2 sm:gap-2.5 flex-wrap lg:justify-end shrink-0">
+                <span id="adminSetupStatusBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-200 dark:bg-slate-800 text-muted-foreground whitespace-nowrap shrink-0">ยังไม่เริ่มประชุม</span>
                 <!-- iOS style toggle switch for Start/End Meeting -->
-                <div class="inline-flex items-center gap-2.5 bg-muted/60 p-1 pl-3 rounded-2xl border border-border">
-                  <span id="adminMeetingToggleLabel" class="text-xs font-bold text-foreground select-none">เปิดการประชุม</span>
-                  <label class="relative inline-flex items-center cursor-pointer select-none">
+                <div class="inline-flex items-center gap-2.5 bg-muted/60 h-10 pl-4 pr-2 rounded-full border border-border whitespace-nowrap shrink-0">
+                  <span id="adminMeetingToggleLabel" class="text-xs font-bold text-foreground select-none whitespace-nowrap">เปิดการประชุม</span>
+                  <label class="relative inline-flex items-center cursor-pointer select-none shrink-0">
                     <input type="checkbox" id="adminMeetingToggleSwitch" onchange="handleAdminMeetingToggle(this.checked)" class="sr-only peer" />
                     <div class="w-11 h-6 bg-slate-300 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500 shadow-inner"></div>
                   </label>
                 </div>
                 <!-- Compact Reset Button -->
-                <button type="button" onclick="resetMeetingToNotStarted()" title="ตั้งค่ากลับเป็นยังไม่เริ่มประชุม" class="p-2 rounded-xl border border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground text-xs transition cursor-pointer active:scale-95">
+                <button type="button" onclick="resetMeetingToNotStarted()" title="ตั้งค่ากลับเป็นยังไม่เริ่มประชุม" class="w-10 h-10 rounded-full border border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground text-xs inline-flex items-center justify-center transition cursor-pointer active:scale-95 shrink-0">
                   <i data-lucide="rotate-ccw" class="h-4 w-4"></i>
                 </button>
               </div>
@@ -5535,20 +5535,20 @@
         <section id="aTab_CUSTOMIZE" class="hidden space-y-6">
           <!-- Multi-Organization Management Card (Add / Edit / Delete / Switch Organizations) -->
           <div class="w-full bg-card text-card-foreground border border-border rounded-2xl p-5 sm:p-6 shadow-sm space-y-5">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-border gap-3">
-              <div class="min-w-0">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between pb-4 border-b border-border gap-3.5">
+              <div class="w-full lg:w-auto lg:flex-1 min-w-0">
                 <h2 class="font-bold text-lg sm:text-xl flex items-center flex-wrap gap-2 text-primary">
                   <i data-lucide="building-2" class="w-5 h-5 shrink-0"></i>
                   <span>จัดการองค์กรในระบบ</span>
                   <span id="adminOrgCountBadge" class="inline-flex items-center whitespace-nowrap shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold leading-none bg-primary/10 text-primary border border-primary/20">2 องค์กร</span>
                 </h2>
-                <p class="text-xs text-muted-foreground mt-0.5">
-                  เพิ่ม แก้ไข หรือลบองค์กร (เช่น ชมรมคมสัน, สโมสรนักศึกษา) โดยแต่ละองค์กรจะแยกข้อมูลการประชุมและสิทธิ์สมาชิกอิสระจากกัน
+                <p class="text-xs text-muted-foreground mt-0.5 leading-relaxed">
+                  เพิ่ม แก้ไข หรือลบองค์กร โดยแต่ละองค์กรจะแยกข้อมูลการประชุมและสิทธิ์สมาชิกอิสระจากกัน
                 </p>
               </div>
               <button type="button" onclick="openAdminOrgEditorModal()"
-                class="px-4 py-2.5 rounded-full gradient-primary text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 transition active:scale-95 cursor-pointer self-start sm:self-center shrink-0">
-                <i data-lucide="plus" class="w-4 h-4"></i>
+                class="h-10 px-5 rounded-full gradient-primary text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition active:scale-95 cursor-pointer self-start lg:self-center shrink-0">
+                <i data-lucide="plus" class="w-4 h-4 shrink-0"></i>
                 <span>เพิ่มองค์กรใหม่</span>
               </button>
             </div>
@@ -5578,20 +5578,20 @@
             </div>
 
             <!-- 3 Slide Editor Cards (Populated by js/components/onboardingSettings.js) -->
-            <div id="adminOnboardingSlidesGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+            <div id="adminOnboardingSlidesGrid" class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4"></div>
 
             <!-- Save & Reset Bar -->
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-border">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pt-3 border-t border-border">
               <div class="flex items-center gap-2 flex-wrap">
                 <button type="button" onclick="resetAllOnboardingDefaults()"
-                  class="px-3.5 py-2 rounded-xl border border-border bg-background hover:bg-muted text-xs font-semibold text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 transition cursor-pointer">
+                  class="h-10 px-4 rounded-full border border-border bg-background hover:bg-muted text-xs font-semibold text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 whitespace-nowrap transition cursor-pointer shrink-0">
                   <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
                   <span>คืนค่าเริ่มต้นทั้งหมด</span>
                 </button>
                 <span id="cfgOnboardingLastSaved" class="text-[11px] text-muted-foreground"></span>
               </div>
               <button type="button" id="btnSaveOnboardingSettings" onclick="saveAdminOnboardingSettings()"
-                class="px-5 py-2.5 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition shadow-sm cursor-pointer active:scale-[0.99]">
+                class="h-10 px-5 rounded-full gradient-primary text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 whitespace-nowrap transition shadow-sm cursor-pointer active:scale-[0.99] shrink-0">
                 <i data-lucide="save" class="w-4 h-4"></i>
                 <span>บันทึกการตั้งค่าหน้าต้อนรับ</span>
               </button>
@@ -5603,20 +5603,20 @@
         <section id="aTab_DATABASE" class="hidden space-y-6">
 
           <!-- Database Lock & Safety Bar -->
-          <div class="w-full bg-amber-500/10 border border-amber-500/25 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-card-foreground shadow-2xs">
-            <div class="flex items-center gap-3">
+          <div class="w-full bg-amber-500/10 border border-amber-500/25 rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-card-foreground shadow-2xs">
+            <div class="flex items-center gap-3 min-w-0">
               <div class="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
                 <i data-lucide="shield-check" class="h-5 w-5"></i>
               </div>
-              <div>
-                <h4 class="text-sm font-bold text-foreground flex items-center gap-2">
+              <div class="min-w-0">
+                <h4 class="text-sm font-bold text-foreground flex items-center gap-2 flex-wrap">
                   <span>ปลดล็อกหน้าจัดการฐานข้อมูลแล้ว</span>
-                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-700 dark:text-amber-300">Unlocked</span>
+                  <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-700 dark:text-amber-300 whitespace-nowrap shrink-0">ปลดล็อก</span>
                 </h4>
                 <p class="text-xs text-muted-foreground mt-0.5">คุณสามารถตรวจสอบและแก้ไขการเชื่อมต่อฐานข้อมูลได้ กรุณาล็อกหน้านี้เมื่อตั้งค่าเสร็จ</p>
               </div>
             </div>
-            <button type="button" onclick="lockDatabaseTab()" class="px-4 py-2 rounded-xl bg-card border border-border hover:bg-muted text-xs font-bold text-foreground flex items-center gap-2 transition cursor-pointer self-start sm:self-center active:scale-95 shadow-2xs">
+            <button type="button" onclick="lockDatabaseTab()" class="h-10 px-4 rounded-full bg-card border border-border hover:bg-muted text-xs font-bold text-foreground inline-flex items-center justify-center gap-2 whitespace-nowrap transition cursor-pointer self-start lg:self-center active:scale-95 shadow-2xs shrink-0">
               <i data-lucide="lock" class="w-4 h-4 text-amber-500"></i>
               <span>ล็อกการตั้งค่า</span>
             </button>
@@ -5624,17 +5624,17 @@
 
           <!-- 1. Cloud Database (Supabase) Settings -->
           <div id="settingAdminDatabaseCard" class="w-full bg-card text-card-foreground border border-border rounded-2xl p-5 sm:p-6 shadow-sm space-y-5">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-border gap-3">
-              <div class="flex items-center gap-3">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between pb-4 border-b border-border gap-3">
+              <div class="flex items-center gap-3 min-w-0">
                 <div class="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center shrink-0">
                   <i data-lucide="cloud" class="h-5 w-5"></i>
                 </div>
-                <div>
+                <div class="min-w-0">
                   <h3 class="text-base sm:text-lg font-bold text-foreground">ฐานข้อมูลคลาวด์ Supabase</h3>
                   <p class="text-xs text-muted-foreground mt-0.5">เชื่อมต่อ Database & Realtime 24/7 สำหรับ Vercel</p>
                 </div>
               </div>
-              <span id="settingSupabaseStatusBadge" class="supabase-status-badge inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 shrink-0">
+              <span id="settingSupabaseStatusBadge" class="supabase-status-badge inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 self-start lg:self-center whitespace-nowrap shrink-0">
                 <span class="w-2 h-2 rounded-full bg-amber-500"></span><span>ออฟไลน์</span>
               </span>
             </div>
@@ -5643,31 +5643,31 @@
               <div>
                 <label for="settingSupabaseUrl" class="block text-xs font-semibold text-muted-foreground mb-1.5">Supabase Project URL</label>
                 <div class="relative flex items-center">
-                  <i data-lucide="globe" class="absolute left-3 text-muted-foreground pointer-events-none" style="width:14px;height:14px;"></i>
-                  <input type="text" id="settingSupabaseUrl" value="https://ajqxzoiubsxvetexxnbq.supabase.co" placeholder="https://xxxxxxxx.supabase.co" class="w-full pl-8 pr-4 py-2.5 rounded-xl border border-input bg-slate-50 dark:bg-slate-800 text-foreground text-xs sm:text-sm font-mono focus:ring-2 focus:ring-primary focus:outline-none transition" />
+                  <i data-lucide="globe" class="absolute left-3.5 text-muted-foreground pointer-events-none" style="width:14px;height:14px;"></i>
+                  <input type="text" id="settingSupabaseUrl" value="https://ajqxzoiubsxvetexxnbq.supabase.co" placeholder="https://xxxxxxxx.supabase.co" class="w-full h-10 pl-9 pr-4 rounded-full border border-input bg-slate-50 dark:bg-slate-800 text-foreground text-xs sm:text-sm font-mono focus:ring-2 focus:ring-primary focus:outline-none transition" />
                 </div>
               </div>
               <div>
                 <label for="settingSupabaseKey" class="block text-xs font-semibold text-muted-foreground mb-1.5">Supabase Anon Public Key</label>
                 <div class="relative flex items-center">
-                  <i data-lucide="key-round" class="absolute left-3 text-muted-foreground pointer-events-none" style="width:14px;height:14px;"></i>
-                  <input type="password" id="settingSupabaseKey" value="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFqcXh6b2l1YnN4dmV0ZXh4bmJxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI4NjkzOTgsImV4cCI6MjEwODQ0NTM5OH0.xZBpsKg6gLMHevPssqDMy2l_nNbwXtVt3h_eqgXzxWY" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..." class="w-full pl-8 pr-4 py-2.5 rounded-xl border border-input bg-slate-50 dark:bg-slate-800 text-foreground text-xs sm:text-sm font-mono focus:ring-2 focus:ring-primary focus:outline-none transition" />
+                  <i data-lucide="key-round" class="absolute left-3.5 text-muted-foreground pointer-events-none" style="width:14px;height:14px;"></i>
+                  <input type="password" id="settingSupabaseKey" value="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFqcXh6b2l1YnN4dmV0ZXh4bmJxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI4NjkzOTgsImV4cCI6MjEwODQ0NTM5OH0.xZBpsKg6gLMHevPssqDMy2l_nNbwXtVt3h_eqgXzxWY" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..." class="w-full h-10 pl-9 pr-4 rounded-full border border-input bg-slate-50 dark:bg-slate-800 text-foreground text-xs sm:text-sm font-mono focus:ring-2 focus:ring-primary focus:outline-none transition" />
                 </div>
               </div>
               <div class="flex items-center gap-2.5 pt-1 flex-wrap">
-                <button type="button" onclick="saveSupabaseSettingsFromModal()" class="px-4 py-2.5 rounded-xl gradient-primary text-white font-bold text-xs sm:text-sm hover:opacity-95 transition flex items-center gap-1.5 cursor-pointer shadow-xs active:scale-95">
+                <button type="button" onclick="saveSupabaseSettingsFromModal()" class="h-10 px-4 rounded-full gradient-primary text-white font-bold text-xs sm:text-sm hover:opacity-95 transition inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer shadow-xs active:scale-95 shrink-0">
                   <i data-lucide="save" class="h-4 w-4"></i>
                   <span>บันทึกและเชื่อมต่อ</span>
                 </button>
-                <button type="button" onclick="testSupabaseConnectionFromModal()" class="px-4 py-2.5 rounded-xl border border-border bg-card hover:bg-muted text-foreground font-bold text-xs sm:text-sm transition flex items-center gap-1.5 cursor-pointer active:scale-95">
+                <button type="button" onclick="testSupabaseConnectionFromModal()" class="h-10 px-4 rounded-full border border-border bg-card hover:bg-muted text-foreground font-bold text-xs sm:text-sm transition inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer active:scale-95 shrink-0">
                   <i data-lucide="plug" class="h-4 w-4"></i>
                   <span>ทดสอบการเชื่อมต่อ</span>
                 </button>
-                <button type="button" onclick="uploadLocalStateToSupabase()" class="px-4 py-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-bold text-xs sm:text-sm transition flex items-center gap-1.5 hover:bg-emerald-500/15 cursor-pointer active:scale-95" title="อัปโหลดข้อมูลสมาชิกและสถานะปัจจุบันจากเครื่องขึ้น Supabase">
+                <button type="button" onclick="uploadLocalStateToSupabase()" class="h-10 px-4 rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-bold text-xs sm:text-sm transition inline-flex items-center gap-1.5 whitespace-nowrap hover:bg-emerald-500/15 cursor-pointer active:scale-95 shrink-0" title="อัปโหลดข้อมูลสมาชิกและสถานะปัจจุบันจากเครื่องขึ้น Supabase">
                   <i data-lucide="cloud-upload" class="h-4 w-4"></i>
                   <span>ซิงค์ข้อมูลขึ้น Cloud</span>
                 </button>
-                <button type="button" onclick="disconnectSupabaseFromModal()" class="px-4 py-2.5 rounded-xl border border-rose-500/30 text-rose-500 hover:bg-rose-500/10 text-xs sm:text-sm font-bold transition ml-auto flex items-center gap-1.5 cursor-pointer active:scale-95" title="ตัดการเชื่อมต่อ">
+                <button type="button" onclick="disconnectSupabaseFromModal()" class="h-10 px-4 rounded-full border border-rose-500/30 text-rose-500 hover:bg-rose-500/10 text-xs sm:text-sm font-bold transition ml-auto inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer active:scale-95 shrink-0" title="ตัดการเชื่อมต่อ">
                   <i data-lucide="unlink" class="h-4 w-4"></i>
                   <span>ตัดการเชื่อมต่อ</span>
                 </button>
@@ -5677,14 +5677,14 @@
 
           <!-- 2. MySQL / MariaDB Database Connection Card -->
           <div class="w-full bg-card text-card-foreground border border-border rounded-2xl p-5 sm:p-6 shadow-sm space-y-5">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-border gap-3">
-              <div>
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between pb-4 border-b border-border gap-3">
+              <div class="min-w-0">
                 <h2 class="font-bold text-lg sm:text-xl flex items-center gap-2.5 text-primary">
-                  <i data-lucide="database" class=""></i> เชื่อมต่อฐานข้อมูล MySQL / MariaDB
+                  <i data-lucide="database" class="w-5 h-5 shrink-0"></i> เชื่อมต่อฐานข้อมูล MySQL / MariaDB
                 </h2>
                 <p class="text-xs text-muted-foreground mt-0.5">กำหนดการเชื่อมต่อฐานข้อมูลสำหรับระบบ (ใช้ร่วมกับ config.php บน Hosting)</p>
               </div>
-              <span id="dbConnStatusBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-200 dark:bg-slate-800 text-muted-foreground whitespace-nowrap">ยังไม่ได้ทดสอบ</span>
+              <span id="dbConnStatusBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-200 dark:bg-slate-800 text-muted-foreground self-start lg:self-center whitespace-nowrap shrink-0">ยังไม่ได้ทดสอบ</span>
             </div>
 
             <div class="space-y-4">
@@ -6362,7 +6362,7 @@
             <div id="summaryStatCards" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 sm:gap-3"></div>
             <div class="space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <h3 class="font-bold text-sm text-foreground">รายชื่อสมาชิกชมรม</h3>
+                <h3 class="font-bold text-sm text-foreground">รายชื่อสมาชิก</h3>
                 <div class="flex gap-1.5 text-xs">
                   <button type="button" onclick="setSummaryFilter('ALL')" id="sumBtn_ALL" class="h-8 px-3.5 rounded-full font-bold bg-primary text-primary-foreground shadow-xs transition whitespace-nowrap cursor-pointer">แสดงทั้งหมด</button>
                   <button type="button" onclick="setSummaryFilter('ABSENT_LEAVE')" id="sumBtn_ABSENT_LEAVE" class="h-8 px-3.5 rounded-full font-semibold bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 transition whitespace-nowrap cursor-pointer">แสดงเฉพาะคนขาด / ลา</button>
@@ -6811,7 +6811,7 @@
             <p class="font-bold text-foreground text-xs">สีจะเปลี่ยนตามธีมสีที่ผู้ใช้งานแต่ละคนเลือกใช้งาน ณ ขณะนั้น</p>
           </div>
           <p class="text-[11px] text-muted-foreground leading-relaxed">
-            ทุกฝ่ายงานในโครงการนี้จะใช้สีหลัก (Primary) ประจำธีมที่ผู้ใช้กำลังเปิดใช้งานอยู่โดยอัตโนมัติ (เช่น ธีมมาตรฐาน, Ocean, Emerald, Violet, Rose, Amber)
+            ทุกฝ่ายงานในโครงการนี้จะใช้สีหลักประจำธีมที่ผู้ใช้กำลังเปิดใช้งานอยู่โดยอัตโนมัติ
           </p>
           <div class="pt-2 border-t border-border/50">
             <p class="text-[11px] font-semibold text-muted-foreground mb-1.5">ตัวอย่างการแสดงผลด้วยธีมปัจจุบันของคุณ:</p>
@@ -7062,7 +7062,7 @@
 <!-- ======================================================== -->
   <!-- MODULAR JAVASCRIPT ARCHITECTURE                          -->
   <!-- ======================================================== -->
-  <script src="js/services/actionReducer.js?v=20261219_07"></script>
+  <script src="js/services/actionReducer.js?v=20261225_01"></script>
   <script src="js/supabaseConfig.js?v=20261210_05"></script>
   <script src="js/orgManager.js?v=20261218_01"></script>
   <script src="js/services/supabaseAdapter.js?v=20261219_07"></script>
@@ -7080,14 +7080,14 @@
   <script src="js/components/seatingChart.js?v=20261104_08"></script>
   <script src="js/components/voting.js?v=20261219_06"></script>
   <script src="js/components/chat.js?v=20261219_06"></script>
-  <script src="js/components/files.js?v=20261219_06"></script>
+  <script src="js/components/files.js?v=20261225_01"></script>
   <script src="js/components/randomizer.js?v=20261104_08"></script>
   <script src="js/components/stream.js?v=20261219_06"></script>
   <script src="js/components/analyticsChart.js?v=20261218_07"></script>
   <script src="js/components/calendar.js?v=20261219_07"></script>
   <script src="js/components/availability.js?v=20261219_07"></script>
   <script src="js/components/projects.js?v=20261219_07"></script>
-  <script src="js/views/navigation.js?v=20261219_06"></script>
+  <script src="js/views/navigation.js?v=20261225_01"></script>
   <script src="js/views/userView.js?v=20261219_06"></script>
   <script src="js/views/adminView.js?v=20261219_06"></script>
   <script src="js/app.js?v=20261219_06"></script>

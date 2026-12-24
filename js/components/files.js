@@ -999,7 +999,7 @@ function escapeFileHtml(str) {
   });
 }
 
-function formatFileSize(bytes) {
+function formatMeetingFileSize(bytes) {
   if (!bytes) return 'Google Drive';
   const mb = bytes / (1024 * 1024);
   return mb >= 1 ? mb.toFixed(1) + ' MB' : Math.max(1, Math.round(bytes / 1024)) + ' KB';
@@ -1121,7 +1121,7 @@ async function previewSharedFile(fileId) {
   if (!modal || !bodyEl) return;
 
   const visual = getFileVisualInfo(f.name, f.type);
-  const sizeText = f.size ? formatFileSize(f.size) : (f.driveUrl ? 'Google Drive' : '-');
+  const sizeText = f.size ? formatMeetingFileSize(f.size) : (f.driveUrl ? 'Google Drive' : '-');
   if (titleEl) titleEl.textContent = f.name;
   if (metaEl) metaEl.textContent = visual.label + ' • ' + sizeText + ' • อัปโหลดโดย ' + (f.uploaderName || '-') + ' • ' + formatFileUploadStamp(f);
   if (typeLabelEl) typeLabelEl.textContent = 'ไฟล์ประเภท: ' + visual.label + ' (' + sizeText + ')';
@@ -1192,7 +1192,7 @@ async function previewSharedFile(fileId) {
       <div class="py-16 px-4 text-center space-y-4">
         <div class="w-10 h-10 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto"></div>
         <h4 class="text-sm font-bold text-foreground">กำลังดาวน์โหลดข้อมูลไฟล์...</h4>
-        <p class="text-xs text-muted-foreground">${escapeFileHtml(f.name)} (${formatFileSize(f.size)})</p>
+        <p class="text-xs text-muted-foreground">${escapeFileHtml(f.name)} (${formatMeetingFileSize(f.size)})</p>
       </div>
     `;
     f.dataUrl = await window.fetchFileContentFromCloud(fileId);
@@ -1254,7 +1254,7 @@ async function previewSharedFile(fileId) {
         </div>
         <div class="max-w-md">
           <h4 class="text-base font-bold text-foreground truncate">${escapeFileHtml(f.name)}</h4>
-          <p class="text-xs text-muted-foreground mt-1">${formatFileSize(f.size)} • กำลังเล่นไฟล์เสียง</p>
+          <p class="text-xs text-muted-foreground mt-1">${formatMeetingFileSize(f.size)} • กำลังเล่นไฟล์เสียง</p>
         </div>
         <audio controls autoplay class="w-full max-w-md shadow-xs" src="${f.dataUrl}"></audio>
       </div>
@@ -1273,7 +1273,7 @@ async function previewSharedFile(fileId) {
         </div>
         <div class="max-w-md space-y-1.5">
           <h4 class="text-base font-bold text-foreground">${escapeFileHtml(f.name)}</h4>
-          <p class="text-xs text-muted-foreground">ไฟล์ประเภท ${visual.label} (${formatFileSize(f.size)})</p>
+          <p class="text-xs text-muted-foreground">ไฟล์ประเภท ${visual.label} (${formatMeetingFileSize(f.size)})</p>
           <p class="text-xs text-muted-foreground/80">ระบบไม่สามารถแสดงตัวอย่างไฟล์ชนิดนี้โดยตรงได้ กรุณาดาวน์โหลดไฟล์เพื่อเปิดใช้งาน</p>
         </div>
         <button type="button" onclick="downloadSharedFile('${f.id}')" class="px-5 py-2.5 rounded-xl gradient-primary text-white font-semibold text-xs flex items-center gap-2 hover:opacity-90 transition shadow-xs mt-2">
@@ -1359,7 +1359,7 @@ function buildCards(files, isAdmin) {
               ${escapeFileHtml(f.name)}
             </p>
             <p class="text-[11px] sm:text-xs text-muted-foreground mt-0.5 truncate">
-              <span class="font-semibold text-foreground/80">${formatFileSize(f.size)}</span> • โดย ${escapeFileHtml(f.uploaderName || '')} • <span class="text-emerald-600 dark:text-emerald-400 font-medium">${formatFileUploadStamp(f)}</span>
+              <span class="font-semibold text-foreground/80">${formatMeetingFileSize(f.size)}</span> • โดย ${escapeFileHtml(f.uploaderName || '')} • <span class="text-emerald-600 dark:text-emerald-400 font-medium">${formatFileUploadStamp(f)}</span>
             </p>
           </div>
         </div>
@@ -1402,7 +1402,7 @@ function buildCards(files, isAdmin) {
           <p class="text-xs sm:text-sm font-semibold text-foreground truncate group-hover/file:text-primary transition-colors" title="${escapeFileHtml(f.name)}">
             ${escapeFileHtml(f.name)}
           </p>
-          <p class="text-[11px] sm:text-xs text-muted-foreground mt-0.5 truncate">${formatFileSize(f.size)} • โดย ${escapeFileHtml(f.uploaderName || '')} • <span class="text-emerald-600 dark:text-emerald-400 font-medium">${formatFileUploadStamp(f)}</span></p>
+          <p class="text-[11px] sm:text-xs text-muted-foreground mt-0.5 truncate">${formatMeetingFileSize(f.size)} • โดย ${escapeFileHtml(f.uploaderName || '')} • <span class="text-emerald-600 dark:text-emerald-400 font-medium">${formatFileUploadStamp(f)}</span></p>
         </div>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
@@ -1600,7 +1600,7 @@ window.uploadFileToGoogleDrive = uploadFileToGoogleDrive;
 window.downloadSharedFile = downloadSharedFile;
 window.previewSharedFile = previewSharedFile;
 window.closeFilePreview = closeFilePreview;
-window.formatFileSize = formatFileSize;
+window.formatMeetingFileSize = formatMeetingFileSize;
 window.requestFileDropPermission = requestFileDropPermission;
 window.releaseFilePermission = releaseFilePermission;
 window.adminSetFilePermission = adminSetFilePermission;

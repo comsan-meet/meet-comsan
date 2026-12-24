@@ -1269,7 +1269,7 @@
           const rtt = Math.max(1, Math.round(performance.now() - sentAt));
           diagReport.realtimePing = { ok: true, rttMs: rtt, channel: channelName };
           if (box) {
-            box.innerHTML = `<span class="text-emerald-600 dark:text-emerald-400 font-bold">Realtime Broadcast พร้อมใช้งาน!</span> · ความหน่วงไป-กลับ (RTT): <strong>${rtt} ms</strong> · ปิดห้องทดสอบชั่วคราวแล้ว`;
+            box.innerHTML = `<span class="text-emerald-600 dark:text-emerald-400 font-bold">Realtime Broadcast พร้อมใช้งาน!</span> · ความหน่วงไป-กลับ: <strong>${rtt} ms</strong> · ปิดห้องทดสอบชั่วคราวแล้ว`;
           }
           log(`Realtime Broadcast RTT = ${rtt} ms (ห้องทดสอบแยกอิสระ)`, 'PASS');
           setTimeout(() => { try { sb.removeChannel(ch); } catch (e) {} }, 200);
@@ -1305,7 +1305,7 @@
         });
 
         // Test 2: Strict Multi-Org Admin Isolation
-        run('การแยกสิทธิ์ผู้ดูแลระบบข้ามองค์กร (Strict adminOrgs)', () => {
+        run('การแยกสิทธิ์ผู้ดูแลระบบข้ามองค์กร', () => {
           const user = { id: 'U-1', isAdmin: true, orgAccess: ['org_comsan'], adminOrgs: ['org_comsan'] };
           const hasComsan = window.OrgManager ? window.OrgManager.userHasOrgAccess(user, 'org_comsan') : true;
           const hasSmo = window.OrgManager ? window.OrgManager.userHasOrgAccess(user, 'org_smo') : false;
@@ -1997,6 +1997,9 @@
       loadLiveOrganizations();
       log('ศูนย์ทดสอบและวินิจฉัยระบบพร้อมใช้งาน (รองรับทั้งส่งข้อมูลเข้าเว็บจริงและโหมด Sandbox)', 'PASS');
       if (window.lucide) window.lucide.createIcons();
+      window.addEventListener('load', () => {
+        if (window.lucide) window.lucide.createIcons();
+      });
     })();
   </script>
 </body>

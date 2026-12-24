@@ -244,6 +244,12 @@
         const leaveCount = usersSnapshot.filter(u => u.isLeave).length;
         const absentCount = usersSnapshot.filter(u => !u.checkedIn && !u.isLeave).length;
 
+        if (Array.isArray(state.motions)) {
+          state.motions.forEach(m => {
+            if (m && m.isOpen) m.isOpen = false;
+          });
+        }
+
         const summaryRecord = {
           id: (payload && payload.id) || ('MTG-' + endedAt),
           title: (payload && payload.title) || state.meeting.title || 'การประชุมชมรมสันทนาการ',
@@ -1355,6 +1361,11 @@
 
       case 'user:raiseHand': {
         const userId = payload;
+        if (!state.meeting || !state.meeting.isStarted || state.meeting.isEnded) {
+          shouldPersist = false;
+          result = { ok: false, error: 'Meeting is not active' };
+          break;
+        }
         const user = state.users.find(u => u.id === userId);
         if (user) {
           if (!user.checkedIn) {
@@ -1487,6 +1498,11 @@
 
       case 'user:vote': {
         const { userId, motionId, choice } = payload || {};
+        if (!state.meeting || !state.meeting.isStarted || state.meeting.isEnded) {
+          shouldPersist = false;
+          result = { ok: false, error: 'Meeting is not active' };
+          break;
+        }
         const user = state.users.find(u => u.id === userId);
         if (!user || !user.checkedIn) {
           shouldPersist = false;
@@ -1494,10 +1510,13 @@
           break;
         }
         const m = state.motions.find(item => item.id === motionId);
-        if (m && m.isOpen && userId) {
-          if (!m.votes) m.votes = {};
-          m.votes[userId] = choice;
+        if (!m || !m.isOpen || !userId) {
+          shouldPersist = false;
+          result = { ok: false, error: 'Motion is closed or unavailable' };
+          break;
         }
+        if (!m.votes) m.votes = {};
+        m.votes[userId] = choice;
         result = { ok: true };
         break;
       }
